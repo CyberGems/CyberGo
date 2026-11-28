@@ -884,6 +884,14 @@ body.pointer-reset .settings-header-close:hover {
   text-align: center;
 }
 .about-update-status.latest { color: var(--success); }
+.about-update-headline {
+  font-weight: 600;
+}
+.about-update-detail {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
 .about-update-status.available {
   display: flex;
   flex-direction: column;

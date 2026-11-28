@@ -150,7 +150,12 @@ export default function AboutModal({
 
           <section className="about-section" aria-label={about.maintenance}>
             <div className="about-section-heading">{about.maintenance}</div>
-            {update.state === 'latest' && <div className="about-update-status latest" role="status">{about.latestVersion}</div>}
+            {update.state === 'latest' && (
+              <div className="about-update-status latest" role="status">
+                <div className="about-update-headline">{about.upToDateHeadline}</div>
+                <div className="about-update-detail">{about.upToDateDetail.replace('{version}', version)}</div>
+              </div>
+            )}
             {update.state === 'available' && (
               <div className="about-update-status available" role="status">
                 {about.updateAvailable.replace('{version}', update.latest)}
