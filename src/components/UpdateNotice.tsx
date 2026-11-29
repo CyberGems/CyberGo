@@ -55,8 +55,23 @@ export default function UpdateNotice({
         <div>
           <h2 id="update-title" aria-live="polite">{title}</h2>
           <div className="update-notice-version">
-            {installed && <><span>v{installed.replace(/^v/i, '')}</span><ArrowRight size={13} aria-hidden="true" /></>}
-            <strong>v{release.latest.replace(/^v/i, '')}</strong>
+            {installed && (
+              <>
+                <span
+                  className="update-notice-version-badge update-notice-version-current"
+                  aria-label={ui.installedVersion.replace('{version}', installed.replace(/^v/i, ''))}
+                >
+                  v{installed.replace(/^v/i, '')}
+                </span>
+                <ArrowRight size={13} className="update-notice-version-arrow" aria-hidden="true" />
+              </>
+            )}
+            <strong
+              className="update-notice-version-badge update-notice-version-latest"
+              aria-label={ui.availableVersion.replace('{version}', release.latest.replace(/^v/i, ''))}
+            >
+              v{release.latest.replace(/^v/i, '')}
+            </strong>
             {published && Number.isFinite(published.getTime()) && (
               <time dateTime={release.publishedAt}>{published.toLocaleDateString(language)}</time>
             )}

@@ -922,6 +922,27 @@ body.pointer-reset .settings-header-close:hover {
 .update-notice-header h2 { margin: 0 0 3px; font-size: 15px; }
 .update-notice-version { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
 .update-notice-version time { margin-left: 4px; }
+/* Version tags: neutral installed badge, muted arrow, accent latest badge. */
+.update-notice-version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.update-notice-version-current { color: var(--text-secondary); background: var(--bg-input); }
+.update-notice-version-arrow { color: var(--text-muted); flex-shrink: 0; }
+.update-notice-version-latest {
+  color: var(--accent-light);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  font-weight: 700;
+}
 .update-notice-body { min-height: 0; overflow: auto; padding: 0 14px 12px; }
 .update-notice-notes { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); }
 .update-notice-notes h3 { margin: 0 0 4px; font-size: 12px; }
