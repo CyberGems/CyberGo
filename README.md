@@ -79,7 +79,7 @@ Most planners ask you to create an account before you can write down a dentist a
 
 ## 🖼️ Screenshots
 
-> Coming soon...
+See the full screenshot gallery on [cybergems.org](https://cybergems.org/apps/cybergo#screenshots).
 
 ---
 

@@ -79,7 +79,7 @@ La mayoría de los planificadores te piden una cuenta antes de dejarte anotar un
 
 ## 🖼️ Capturas
 
-> Próximamente...
+Consulta la galería completa de capturas en [cybergems.org](https://cybergems.org/es/apps/cybergo#capturas).
 
 ---
 
