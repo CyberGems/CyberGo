@@ -68,9 +68,47 @@ const trayMenuBridge = {
   },
 };
 
+const trayPinTipBridge = {
+  onState: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const handler = (_e, state) => cb(state);
+    ipcRenderer.on('tray-pin-tip-state', handler);
+    return () => ipcRenderer.removeListener('tray-pin-tip-state', handler);
+  },
+  requestState: () => {
+    try {
+      ipcRenderer.send('tray-pin-tip-request-state');
+    } catch (err) {
+      console.error('[TRAY-PRELOAD] request pin state error:', err);
+    }
+  },
+  ready: (height) => {
+    try {
+      ipcRenderer.send('tray-pin-tip-ready', { height });
+    } catch (err) {
+      console.error('[TRAY-PRELOAD] pin ready error:', err);
+    }
+  },
+  dismiss: (dontShow) => {
+    try {
+      ipcRenderer.send('tray-pin-tip-dismiss', Boolean(dontShow));
+    } catch (err) {
+      console.error('[TRAY-PRELOAD] pin dismiss error:', err);
+    }
+  },
+  openSettings: (dontShow) => {
+    try {
+      ipcRenderer.send('tray-pin-tip-open-settings', Boolean(dontShow));
+    } catch (err) {
+      console.error('[TRAY-PRELOAD] pin open settings error:', err);
+    }
+  },
+};
+
 try {
   contextBridge.exposeInMainWorld('trayMenu', trayMenuBridge);
-  contextBridge.exposeInMainWorld('electronAPI', { trayMenu: trayMenuBridge });
+  contextBridge.exposeInMainWorld('trayPinTip', trayPinTipBridge);
+  contextBridge.exposeInMainWorld('electronAPI', { trayMenu: trayMenuBridge, trayPinTip: trayPinTipBridge });
 } catch (err) {
   console.error('[TRAY-PRELOAD] Failed to expose bridges:', err);
 }

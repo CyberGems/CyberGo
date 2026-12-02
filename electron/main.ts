@@ -1460,6 +1460,10 @@ ipcMain.on('tray-menu-action', (_event, action: string, payload?: { site?: strin
     void shell.openExternal(TRAY_HELP_URLS.donate);
     return;
   }
+  if (action === 'show-tray-pin-tip') {
+    showTrayPinTip(false);
+    return;
+  }
 });
 
 ipcMain.on('tray-menu-hide', () => {
@@ -1496,6 +1500,134 @@ ipcMain.on('tray-menu-ready', (event, rect: { height: number; view?: string; pre
 
 ipcMain.on('tray-menu-request-state', (event) => {
   event.reply('tray-menu-state', buildTrayMenuState(false));
+});
+
+let trayPinTipWin: BrowserWindow | null = null;
+let trayPinTipTimer: ReturnType<typeof setTimeout> | null = null;
+let trayPinTipAutomatic = true;
+
+function hasSeenTrayPinTip(): boolean {
+  return db.getSetting('has_seen_tray_pin_tip') === 'true';
+}
+
+function markTrayPinTipSeen(): void {
+  db.setSetting('has_seen_tray_pin_tip', 'true');
+  db.flush();
+}
+
+function buildTrayPinTipState(automatic: boolean) {
+  const settings = db.readSettings(locale());
+  return {
+    lang: settings.language,
+    theme: settings.theme,
+    automatic,
+  };
+}
+
+function positionTrayPinTip(win: BrowserWindow, height: number): void {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = 380;
+  const clampedH = Math.max(240, Math.min(440, Math.round(height)));
+  const x = area.x + area.width - width - 12;
+  const y = area.y + area.height - clampedH - 8;
+  win.setBounds({ x, y, width, height: clampedH });
+}
+
+function closeTrayPinTip(): void {
+  if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
+    trayPinTipWin.close();
+  }
+}
+
+function showTrayPinTip(automatic: boolean): void {
+  if (quitting) return;
+  if (trayPinTipTimer) {
+    clearTimeout(trayPinTipTimer);
+    trayPinTipTimer = null;
+  }
+  trayPinTipAutomatic = automatic;
+  if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
+    trayPinTipWin.webContents.send('tray-pin-tip-state', buildTrayPinTipState(automatic));
+    if (!trayPinTipWin.isVisible()) {
+      trayPinTipWin.showInactive();
+    }
+    return;
+  }
+
+  const win = new BrowserWindow({
+    width: 380,
+    height: 360,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: true,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: fromPublic('tray/tray-preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  trayPinTipWin = win;
+  lockNavigation(win);
+  win.setAlwaysOnTop(true, 'pop-up-menu');
+  positionTrayPinTip(win, 360);
+
+  win.loadFile(fromPublic('tray/tray-pin-tip.html')).catch((error) => {
+    console.error('CyberGo: the tray pin tip could not be loaded.', error);
+    if (!win.isDestroyed()) win.destroy();
+  });
+
+  win.on('closed', () => {
+    if (trayPinTipWin === win) trayPinTipWin = null;
+  });
+}
+
+function scheduleTrayPinTip(delayMs = 2000): void {
+  if (quitting || process.platform !== 'win32' || hasSeenTrayPinTip()) return;
+  if (trayPinTipTimer) {
+    clearTimeout(trayPinTipTimer);
+    trayPinTipTimer = null;
+  }
+  trayPinTipTimer = setTimeout(() => {
+    trayPinTipTimer = null;
+    if (!quitting && !hasSeenTrayPinTip()) {
+      showTrayPinTip(true);
+    }
+  }, delayMs);
+}
+
+ipcMain.on('tray-pin-tip-request-state', (event) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
+  event.reply('tray-pin-tip-state', buildTrayPinTipState(trayPinTipAutomatic));
+});
+
+ipcMain.on('tray-pin-tip-ready', (event, payload: { height?: number }) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
+  const h = typeof payload?.height === 'number' && Number.isFinite(payload.height) ? payload.height : 360;
+  positionTrayPinTip(trayPinTipWin, h);
+  if (!trayPinTipWin.isVisible()) {
+    trayPinTipWin.showInactive();
+  }
+});
+
+ipcMain.on('tray-pin-tip-dismiss', (event, dontShow: boolean) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
+  if (dontShow) markTrayPinTipSeen();
+  closeTrayPinTip();
+});
+
+ipcMain.on('tray-pin-tip-open-settings', (event, dontShow: boolean) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
+  if (dontShow) markTrayPinTipSeen();
+  void shell.openExternal('ms-settings:taskbar');
+  closeTrayPinTip();
 });
 
 function registerIpc() {
@@ -1685,6 +1817,9 @@ function registerIpc() {
     if (clean.lockLevel === 'hard' && sessionLocked) hideReminders();
     if (clean.lockLevel === 'soft' && sessionLocked) void evaluateReminders('tick');
     changed();
+    if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
+      trayPinTipWin.webContents.send('tray-pin-tip-state', buildTrayPinTipState(trayPinTipAutomatic));
+    }
     return db.readSettings(locale());
   });
 
@@ -2138,6 +2273,9 @@ if (!gotLock) {
     registerIpc();
     createMain();
     createTray();
+    if (!verify && !hasSeenTrayPinTip()) {
+      scheduleTrayPinTip(2000);
+    }
     if (!globalShortcut.register('Alt+G', () => quickCapture())) {
       console.error('CyberGo: could not register the Alt+G quick-capture hotkey.');
     }
@@ -2192,6 +2330,8 @@ app.on('before-quit', () => {
   db.flush();
   quitting = true;
   if (trayMenuPrewarmTimer) { clearTimeout(trayMenuPrewarmTimer); trayMenuPrewarmTimer = null; }
+  if (trayPinTipTimer) { clearTimeout(trayPinTipTimer); trayPinTipTimer = null; }
+  if (trayPinTipWin && !trayPinTipWin.isDestroyed()) { trayPinTipWin.destroy(); trayPinTipWin = null; }
 });
 
 app.on('will-quit', () => {

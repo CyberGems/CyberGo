@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; font-src 'self';"
+  >
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberGo</title>
+  <link rel="stylesheet" href="tray-pin-tip.css">
+</head>
+<body>
+  <div class="pin-root">
+    <div id="tipCard" class="pin-card" role="dialog" aria-labelledby="pinTitle">
+      <div class="pin-header">
+        <div class="pin-app-badge">
+          <img class="pin-app-icon" src="../icon.png" alt="CyberGo" draggable="false">
+        </div>
+        <h2 id="pinTitle" class="pin-title"></h2>
+        <button id="closeBtn" class="pin-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2 2 L10 10 M10 2 L2 10"/>
+          </svg>
+        </button>
+      </div>
+
+      <p id="pinBody" class="pin-body"></p>
+
+      <div id="pinAnimStage" class="pin-anim-stage" aria-hidden="true">
+        <div class="pin-overflow-flyout">
+          <span class="pin-dummy-dot"></span>
+          <span class="pin-dummy-dot is-ghost"></span>
+          <span class="pin-dummy-dot"></span>
+          <span class="pin-dummy-dot"></span>
+          <span class="pin-dummy-dot"></span>
+        </div>
+
+        <div class="pin-taskbar">
+          <div class="pin-tb-chevron">
+            <svg viewBox="0 0 12 12">
+              <path d="M2.5 7.5 L6 4 L9.5 7.5"/>
+            </svg>
+          </div>
+          <div class="pin-tb-slot">
+            <div class="pin-pinned-check">
+              <svg viewBox="0 0 12 12">
+                <path d="M2.5 6.3 L5 8.8 L9.5 3.5"/>
+              </svg>
+            </div>
+          </div>
+          <div class="pin-tb-tray-icons">
+            <span class="pin-mini-bar"></span>
+            <span class="pin-mini-bar is-short"></span>
+          </div>
+          <div class="pin-tb-clock"></div>
+        </div>
+
+        <div class="pin-moving-icon">
+          <img src="../icon.png" alt="" draggable="false">
+        </div>
+
+        <div class="pin-cursor">
+          <span class="pin-click-ring"></span>
+          <svg viewBox="0 0 24 24">
+            <path d="M5 3 L5 19 L9.4 14.8 L12.3 20.8 L14.5 19.7 L11.6 13.8 L17 13.8 Z"/>
+          </svg>
+        </div>
+      </div>
+
+      <label id="dontShowRow" class="pin-dont-show" hidden>
+        <input id="dontShowCheck" type="checkbox">
+        <span id="dontShowText"></span>
+      </label>
+
+      <div class="pin-actions">
+        <button id="gotItBtn" class="pin-btn pin-btn-secondary" type="button"></button>
+        <button id="openSettingsBtn" class="pin-btn pin-btn-primary" type="button"></button>
+      </div>
+    </div>
+  </div>
+  <script src="tray-pin-tip.js"></script>
+</body>
+</html>

@@ -22,6 +22,7 @@ const ICONS = {
   chevron: '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>',
   chevronLeft: '<svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>',
   arrowRight: '<svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
   appDefault: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
 };
 
@@ -151,6 +152,7 @@ const I18N = {
     donate: 'Donate',
     suite: 'More from CyberGems',
     quit: 'Exit',
+    pinTray: 'Keep visible in tray...',
     about: 'About CyberGo...',
     viewAllSuite: 'More details online...',
   },
@@ -173,6 +175,7 @@ const I18N = {
     donate: 'Donar',
     suite: 'Más de CyberGems',
     quit: 'Salir',
+    pinTray: 'Mantener visible en bandeja...',
     about: 'Acerca de CyberGo...',
     viewAllSuite: 'Más detalles online...',
   },
@@ -473,6 +476,7 @@ function renderHelpFlyout() {
     makeItem({ action: 'help-changelog', icon: 'tag', label: t('changelog') }),
     makeItem({ action: 'help-website', icon: 'diamond', label: t('website') }),
     makeItem({ action: 'help-donate', icon: 'heart', label: t('donate'), donate: true }),
+    makeItem({ action: 'show-tray-pin-tip', icon: 'pin', label: t('pinTray') }),
     makeItem({ action: 'about', icon: 'info', label: t('about') })
   );
   flyoutHelpEl.replaceChildren(
