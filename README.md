@@ -40,6 +40,7 @@
 - [🧭 Using the App](#-using-the-app)
 - [🛠️ Tech Stack & Architecture](#️-tech-stack--architecture)
 - [⌨️ Keyboard Shortcuts](#️-keyboard-shortcuts)
+- [⭐ Give CyberGo a Star](#-give-cybergo-a-star)
 - [❤️ Donate](#️-donate)
 - [📄 License](#-license)
 - [❓ FAQ](#-faq)
@@ -284,6 +285,18 @@ Inside the reminder window:
 | `Delete` / `Backspace` | Dismiss the selected reminder |
 | `Ctrl+A` | Select every reminder |
 | `Ctrl+click` | Add or remove an item from the selection |
+
+---
+
+## ⭐ Give CyberGo a Star
+
+Enjoying **CyberGo**? Leave a ⭐ on GitHub to support development and help others find it.
+
+<p align="center">
+  <a href="https://github.com/CyberGems/CyberGo">
+    <img src="https://cybergems.org/media/star/cybergo-star-en.gif" alt="Give CyberGo a Star on GitHub" width="680" />
+  </a>
+</p>
 
 ---
 

@@ -40,6 +40,7 @@
 - [🧭 Cómo usar la app](#-cómo-usar-la-app)
 - [🛠️ Stack tecnológico y arquitectura](#️-stack-tecnológico-y-arquitectura)
 - [⌨️ Atajos de teclado](#️-atajos-de-teclado)
+- [⭐ Dale una estrella a CyberGo](#-dale-una-estrella-a-cybergo)
 - [❤️ Donar](#️-donar)
 - [📄 Licencia](#-licencia)
 - [❓ Preguntas frecuentes](#-preguntas-frecuentes)
@@ -284,6 +285,18 @@ Dentro de la ventana de avisos:
 | `Delete` / `Backspace` | Descarta el aviso seleccionado |
 | `Ctrl+A` | Selecciona todos los avisos |
 | `Ctrl+clic` | Añade o quita un elemento de la selección |
+
+---
+
+## ⭐ Dale una estrella a CyberGo
+
+¿Te sirve **CyberGo**? Deja una ⭐ en GitHub para apoyar el desarrollo y ayudar a más personas a encontrarla.
+
+<p align="center">
+  <a href="https://github.com/CyberGems/CyberGo">
+    <img src="https://cybergems.org/media/star/cybergo-star-es.gif" alt="Dale una estrella a CyberGo en GitHub" width="680" />
+  </a>
+</p>
 
 ---
 
