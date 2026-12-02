@@ -135,6 +135,7 @@ export interface PublicSettings {
   /** How the lock secret is entered. The hash itself stays out of this object. */
   authMethod: AuthMethod;
   accessLogEnabled: boolean;
+  onboardingDone: boolean;
 }
 
 export interface RecoveryNotice {

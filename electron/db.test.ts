@@ -656,3 +656,33 @@ test('a group color is only a plain color', async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('fresh database starts with onboarding pending and existing database migrates it done', async () => {
+  const dir = tempDir();
+  const freshFile = path.join(dir, 'fresh.db');
+  const legacyFile = path.join(dir, 'legacy.db');
+
+  try {
+    await db.initDatabase(freshFile, wasm, 'en');
+    assert.equal(db.readSettings('en').onboardingDone, false);
+    db.applySettingsPatch({ onboardingDone: true });
+    db.flush();
+    assert.equal(db.readSettings('en').onboardingDone, true);
+    db.close();
+
+    // Legacy database with schema + existing setting but no `onboarding_done` key.
+    const SQL = await loadSql();
+    const legacyDb = new SQL.Database();
+    legacyDb.exec(ALPHA_SCHEMA);
+    legacyDb.run("INSERT INTO settings (key, value) VALUES ('theme', 'gray')");
+    legacyDb.run('PRAGMA user_version = 1');
+    fs.writeFileSync(legacyFile, Buffer.from(legacyDb.export()));
+    legacyDb.close();
+
+    await db.initDatabase(legacyFile, wasm, 'es');
+    assert.equal(db.readSettings('es').onboardingDone, true);
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

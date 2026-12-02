@@ -134,6 +134,7 @@ export default function SettingsModal({
   updateNotifications,
   onUpdateNotificationsChange,
   onOpenAbout,
+  onOpenOnboarding,
 }: {
   copy: Copy;
   settings: PublicSettings;
@@ -144,6 +145,7 @@ export default function SettingsModal({
   updateNotifications: boolean;
   onUpdateNotificationsChange: (enabled: boolean) => void;
   onOpenAbout: () => void;
+  onOpenOnboarding: () => void;
 }) {
   const api = window.cyberGoAPI;
   const [tab, setTab] = useState<Tab>('general');
@@ -487,6 +489,11 @@ export default function SettingsModal({
               </span>
               <span aria-hidden="true" className="about-toggle-knob" />
             </button>
+            <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+              <button type="button" className="btn" onClick={() => { onClose(); onOpenOnboarding(); }}>
+                {copy.showWelcomeGuide}
+              </button>
+            </div>
           </div>
         )}
 

@@ -202,4 +202,11 @@ if (problems.length) {
 }
 console.log(`SMOKE PASS ${APP} (${cfg.files.length} paths, ${cfg.keywords.length} keywords)`);
 
+const mainTs = fs.readFileSync(path.resolve('electron/main.ts'), 'utf8');
+const dbTs = fs.readFileSync(path.resolve('electron/db.ts'), 'utf8');
+if (!mainTs.includes('isOnboardingDone') || !dbTs.includes('onboarding_done') || !fs.existsSync(path.resolve('src/components/OnboardingModal.tsx'))) {
+  console.error('SMOKE FAIL CyberGo onboarding integration missing');
+  process.exit(1);
+}
+
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });

@@ -104,6 +104,7 @@ export function asSettingsPatch(value: unknown): Partial<PublicSettings> | null 
     if (hint != null) out.passwordHint = hint;
   }
   if (typeof raw.accessLogEnabled === 'boolean') out.accessLogEnabled = raw.accessLogEnabled;
+  if (typeof raw.onboardingDone === 'boolean') out.onboardingDone = raw.onboardingDone;
   return out;
 }
 

@@ -15,6 +15,7 @@ import CommandPalette from './components/CommandPalette';
 import QuickAdd from './components/QuickAdd';
 import SettingsModal from './components/SettingsModal';
 import AboutModal from './components/AboutModal';
+import OnboardingModal from './components/OnboardingModal';
 import UpdateNotice from './components/UpdateNotice';
 import { useUpdateNotice } from './lib/useUpdateNotice';
 import LockScreen from './components/LockScreen';
@@ -60,6 +61,7 @@ function MainApp() {
   const [seed, setSeed] = useState<ItemDraft | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [onboardingReplayOpen, setOnboardingReplayOpen] = useState(false);
   const [updateNotifications, setUpdateNotifications] = useState(() => localStorage.getItem(UPDATE_NOTIFICATIONS_KEY) !== 'false');
 
   const [aboutCheck, setAboutCheck] = useState(0);
@@ -105,7 +107,8 @@ function MainApp() {
    * dialogs at once would fight over the focus and over the Enter key.
    */
   const dialogOpen = useRef(false);
-  dialogOpen.current = Boolean(editing) || settingsOpen || aboutOpen || Boolean(confirm);
+  const showOnboarding = Boolean(boot && !boot.locked && (!boot.settings.onboardingDone || onboardingReplayOpen));
+  dialogOpen.current = Boolean(editing) || settingsOpen || aboutOpen || Boolean(confirm) || showOnboarding;
 
   /** Runs a promise that nobody waits for, so a failure never becomes an unhandled rejection. */
   function detach(promise: Promise<unknown>, what: string) {
@@ -680,6 +683,14 @@ function MainApp() {
           updateNotifications={updateNotifications}
           onUpdateNotificationsChange={changeUpdateNotifications}
           onOpenAbout={openAbout}
+          onOpenOnboarding={() => setOnboardingReplayOpen(true)}
+        />
+      )}
+      {showOnboarding && boot && (
+        <OnboardingModal
+          copy={copy}
+          settings={boot.settings}
+          onClose={() => setOnboardingReplayOpen(false)}
         />
       )}
       {aboutOpen && (

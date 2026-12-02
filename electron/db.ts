@@ -697,6 +697,7 @@ export function readSettings(locale: 'es' | 'en'): PublicSettings {
     passwordHint: get('password_hint') ?? '',
     authMethod: get('auth_method') === 'pin' ? 'pin' : 'password',
     accessLogEnabled: bool('access_log_enabled', true),
+    onboardingDone: bool('onboarding_done', true),
   };
 }
 
@@ -728,6 +729,7 @@ export async function initDatabase(file: string, wasm: string, locale: 'es' | 'e
   dirty = false;
   dirtySince = 0;
 
+  const existedBeforeOpen = fs.existsSync(dbPath);
   const initSqlJs = require('sql.js');
   const init = initSqlJs.default ?? initSqlJs;
   SQL = await init({ locateFile: () => wasmPath });
@@ -744,6 +746,14 @@ export async function initDatabase(file: string, wasm: string, locale: 'es' | 'e
   // live database has to be written back even when the schema did not change.
   if (recovery) markDirty();
   if (schema === 'changed') markDirty();
+
+  if (getSetting('onboarding_done') == null) {
+    const existingData = existedBeforeOpen
+      || Number(queryGet('SELECT count(*) AS n FROM settings')?.n ?? 0) > 0
+      || Number(queryGet('SELECT count(*) AS n FROM items')?.n ?? 0) > 0
+      || Number(queryGet('SELECT count(*) AS n FROM groups')?.n ?? 0) > 0;
+    setSetting('onboarding_done', existingData ? '1' : '0');
+  }
 
   if (!getSetting('theme')) setSetting('theme', 'cybergo');
   if (!getSetting('language')) setSetting('language', locale);
@@ -1055,6 +1065,7 @@ export function applySettingsPatch(patch: Partial<PublicSettings>) {
     reminder_position: patch.reminderPosition,
     password_hint: patch.passwordHint,
     access_log_enabled: patch.accessLogEnabled == null ? undefined : patch.accessLogEnabled ? '1' : '0',
+    onboarding_done: patch.onboardingDone == null ? undefined : patch.onboardingDone ? '1' : '0',
   };
   for (const [key, value] of Object.entries(map)) {
     if (value === undefined) continue;

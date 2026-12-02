@@ -1510,6 +1510,10 @@ function hasSeenTrayPinTip(): boolean {
   return db.getSetting('has_seen_tray_pin_tip') === 'true';
 }
 
+function isOnboardingDone(): boolean {
+  return db.readSettings(locale()).onboardingDone;
+}
+
 function markTrayPinTipSeen(): void {
   db.setSetting('has_seen_tray_pin_tip', 'true');
   db.flush();
@@ -1590,14 +1594,14 @@ function showTrayPinTip(automatic: boolean): void {
 }
 
 function scheduleTrayPinTip(delayMs = 2000): void {
-  if (quitting || process.platform !== 'win32' || hasSeenTrayPinTip()) return;
+  if (quitting || process.platform !== 'win32' || !isOnboardingDone() || hasSeenTrayPinTip()) return;
   if (trayPinTipTimer) {
     clearTimeout(trayPinTipTimer);
     trayPinTipTimer = null;
   }
   trayPinTipTimer = setTimeout(() => {
     trayPinTipTimer = null;
-    if (!quitting && !hasSeenTrayPinTip()) {
+    if (!quitting && isOnboardingDone() && !hasSeenTrayPinTip()) {
       showTrayPinTip(true);
     }
   }, delayMs);
@@ -1802,6 +1806,7 @@ function registerIpc() {
     // payload: invalid fields are dropped instead of persisted.
     const clean = asSettingsPatch(patch);
     if (!clean || Object.keys(clean).length === 0) return db.readSettings(locale());
+    const wasOnboardingDone = isOnboardingDone();
     db.applySettingsPatch(clean);
     if (clean.openAtLogin != null) applyLogin(clean.openAtLogin);
     if (clean.reminderAlwaysOnTop != null && reminderWindow && !reminderWindow.isDestroyed()) {
@@ -1817,6 +1822,9 @@ function registerIpc() {
     if (clean.lockLevel === 'hard' && sessionLocked) hideReminders();
     if (clean.lockLevel === 'soft' && sessionLocked) void evaluateReminders('tick');
     changed();
+    if (!wasOnboardingDone && clean.onboardingDone === true && !hasSeenTrayPinTip()) {
+      scheduleTrayPinTip(1500);
+    }
     if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
       trayPinTipWin.webContents.send('tray-pin-tip-state', buildTrayPinTipState(trayPinTipAutomatic));
     }
@@ -2273,7 +2281,7 @@ if (!gotLock) {
     registerIpc();
     createMain();
     createTray();
-    if (!verify && !hasSeenTrayPinTip()) {
+    if (!verify && isOnboardingDone() && !hasSeenTrayPinTip()) {
       scheduleTrayPinTip(2000);
     }
     if (!globalShortcut.register('Alt+G', () => quickCapture())) {
