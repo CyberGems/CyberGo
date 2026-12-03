@@ -246,8 +246,20 @@ export function fireTimeFor(occurrenceIso: string | null, remindMinutes: number)
   return new Date(at.getTime() - minutes * 60_000).toISOString();
 }
 
+/**
+ * The longest a reminder can be postponed, in minutes.
+ *
+ * A year is far beyond any real use and keeps the arithmetic inside a valid
+ * date: without a ceiling a typed value such as 999999999 produced a year
+ * 3928, and a value that overflowed threw instead of postponing.
+ */
+export const MAX_SNOOZE_MINUTES = 366 * 24 * 60;
+
 export function snoozeUntilFromNow(minutes: number, now = new Date()): string {
-  const n = Math.max(1, Math.floor(minutes));
+  // A value that is not a finite number cannot become a date. Clamping it to
+  // the floor of one minute keeps the call total instead of throwing.
+  const raw = Number.isFinite(minutes) ? Math.floor(minutes) : 1;
+  const n = Math.min(MAX_SNOOZE_MINUTES, Math.max(1, raw));
   return new Date(now.getTime() + n * 60_000).toISOString();
 }
 

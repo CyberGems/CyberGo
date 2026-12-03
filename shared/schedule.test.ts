@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { afterDismiss, buildSchedule, isDue, nextDate, normalizeRecurrence, nthWeekdayOfMonth, parseLocal, tomorrowAtNine } from './schedule';
+import { afterDismiss, buildSchedule, isDue, MAX_SNOOZE_MINUTES, nextDate, normalizeRecurrence, nthWeekdayOfMonth, parseLocal, snoozeUntilFromNow, tomorrowAtNine } from './schedule';
 import type { Item, Recurrence } from './types';
 
 function item(partial: Partial<Item>): Item {
@@ -269,4 +269,23 @@ test('a fifth weekday that a month does not have is refused', () => {
   assert.equal(nthWeekdayOfMonth(2026, 1, 1, 4)?.getDate(), 23);
   assert.equal(nthWeekdayOfMonth(2026, 1, 1, 5), null);
   assert.equal(nthWeekdayOfMonth(2026, 1, 1, -1)?.getDate(), 23);
+});
+
+test('a snooze amount stays inside a usable date', () => {
+  const now = new Date(2026, 8, 26, 9, 0, 0);
+  const oneMinute = new Date(snoozeUntilFromNow(1, now));
+  assert.equal(oneMinute.getTime() - now.getTime(), 60_000);
+
+  // A typed value that would land in a far future year is clamped, so the
+  // reminder still schedules and the date stays valid.
+  const huge = new Date(snoozeUntilFromNow(9_999_999_999, now));
+  assert.equal(huge.getTime() - now.getTime(), MAX_SNOOZE_MINUTES * 60_000);
+  assert.ok(!Number.isNaN(huge.getTime()));
+
+  // A value that cannot become a date falls back to the smallest delay
+  // instead of throwing.
+  const broken = new Date(snoozeUntilFromNow(Number.POSITIVE_INFINITY, now));
+  assert.equal(broken.getTime() - now.getTime(), 60_000);
+  const zero = new Date(snoozeUntilFromNow(0, now));
+  assert.equal(zero.getTime() - now.getTime(), 60_000);
 });

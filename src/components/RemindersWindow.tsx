@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { Item, PublicSettings } from '@shared/types';
+import { MAX_SNOOZE_MINUTES } from '@shared/schedule';
 import { copyOf, type Copy } from '../i18n';
 import { duePhrase, dueState, shortDuePhrase } from '../lib/format';
 import { playAlert, stopAlert } from '../lib/sound';
@@ -869,7 +870,13 @@ function SnoozeMenu({
     };
   }, [onClose]);
 
-  const customMinutes = amount * (unit === 'hours' ? 60 : unit === 'days' ? 1440 : 1);
+  // The amount is a free number, but it has to stay usable: an empty field
+  // used to send NaN and the snooze was dropped without a word, and a huge
+  // value overflowed the date. The ceiling matches the shared helper.
+  const unitMinutes = unit === 'hours' ? 60 : unit === 'days' ? 1440 : 1;
+  const maxAmount = Math.max(1, Math.floor(MAX_SNOOZE_MINUTES / unitMinutes));
+  const safeAmount = Math.min(maxAmount, Math.max(1, Number.isFinite(amount) ? Math.floor(amount) : 1));
+  const customMinutes = safeAmount * unitMinutes;
 
   return createPortal(
     <div
@@ -891,7 +898,19 @@ function SnoozeMenu({
       </button>
       <div className="text-context-menu-separator" />
       <div className="snooze-menu-custom">
-        <input type="number" min={1} value={amount} aria-label={copy.snoozeAmount} onChange={(e) => onAmount(Number(e.target.value))} />
+        <input
+          type="number"
+          min={1}
+          max={maxAmount}
+          value={amount}
+          aria-label={copy.snoozeAmount}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            // An empty field would otherwise become NaN and the apply button
+            // would quietly do nothing.
+            onAmount(Number.isFinite(next) ? Math.min(maxAmount, Math.max(1, Math.floor(next))) : 1);
+          }}
+        />
         <select value={unit} aria-label={copy.snoozeUnit} onChange={(e) => onUnit(e.target.value as 'minutes' | 'hours' | 'days')}>
           <option value="minutes">{copy.minutes}</option>
           <option value="hours">{copy.hours}</option>

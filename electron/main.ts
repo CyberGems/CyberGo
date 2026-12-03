@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import { detectCsvFormat, itemToCsvRow, parseCsv, rowToDraft, toCsv } from '../shared/csv';
 import { parseIcs } from '../shared/ics';
-import { fireKey, isDue, parseLocal, tomorrowAtNine } from '../shared/schedule';
+import { fireKey, isDue, MAX_SNOOZE_MINUTES, parseLocal, tomorrowAtNine } from '../shared/schedule';
 import { hashSecret, normalizeAuthSecret, verifySecret as verifyStoredSecret } from '../shared/auth';
 import type { AuthMethod, DisplayBounds, DisplayInfo, Item, ItemDraft, PublicSettings, ReminderPosition, UpdateCheck, UpdateDownloadResult } from '../shared/types';
 import * as db from './db';
@@ -2068,7 +2068,9 @@ function registerIpc() {
     const clean = asId(id);
     const amount = asNumber(minutes);
     if (!clean || amount == null) return;
-    db.snoozeMinutes(clean, Math.max(1, Math.floor(amount)));
+    // The ceiling lives in the shared helper, so the renderer and this
+    // channel agree on the same limit instead of each inventing one.
+    db.snoozeMinutes(clean, Math.min(MAX_SNOOZE_MINUTES, Math.max(1, Math.floor(amount))));
     afterReminderChange();
   });
   ipcMain.handle('reminders:snooze-until', (e, id: unknown, iso: unknown) => {
@@ -2524,6 +2526,12 @@ if (!gotLock) {
             `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
           );
           await new Promise<void>((resolve) => setTimeout(resolve, 300));
+
+          // A missing field has to be reported, not counted as a pass. The
+          // selector below matches nothing, so this proves the guard itself:
+          // if the helper ever returned an empty list instead of its own
+          // message, this line would read "[]" and the check would be a lie.
+          bootLog(`missing field probe: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.no-such-field-in-this-app')`)}`);
 
           await evaluateReminders('show');
           await new Promise<void>((resolve) => setTimeout(resolve, 900));
