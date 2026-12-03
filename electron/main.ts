@@ -2428,6 +2428,27 @@ if (!gotLock) {
           const calendarShot = await win.capturePage();
           if (calendarShot) fs.writeFileSync(path.join(shots, `boot-calendar-${lang}.png`), calendarShot.toPNG());
 
+          // Quick Add reads the four new languages through the real input,
+          // not only in the unit tests. The preview line is derived from the
+          // parser, so it proves the title, the date and the repeat at once.
+          for (const phrase of [
+            'Zahnarzt morgen um 15 Uhr',
+            'Dentiste demain à 15 h',
+            'Dentista domani alle 15',
+            'Dentista amanhã às 15h',
+          ]) {
+            await win.webContents.executeJavaScript(`(() => {
+              const input = document.querySelector('.quick-field input');
+              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+              setter.call(input, ${JSON.stringify(phrase)});
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            })()`);
+            await new Promise<void>((resolve) => setTimeout(resolve, 250));
+            bootLog(`quick preview: ${await win.webContents.executeJavaScript(
+              "document.querySelector('.quick-preview')?.textContent ?? ''",
+            )}`);
+          }
+
           await evaluateReminders('show');
           setTimeout(async () => {
             const shot2 = await reminderWindow?.capturePage();
