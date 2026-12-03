@@ -76,7 +76,8 @@
         "it",
         "pt"
       ],
-      "multiLanguageInstaller": true
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": true
     },
     "extraResources": [
       {
