@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import { detectCsvFormat, itemToCsvRow, parseCsv, rowToDraft, toCsv } from '../shared/csv';
 import { parseIcs } from '../shared/ics';
-import { fireKey, isDue, MAX_SNOOZE_MINUTES, parseLocal, tomorrowAtNine } from '../shared/schedule';
+import { fireKey, isDue, MAX_SNOOZE_MINUTES, parseLocal, tomorrowAtNine, validSnoozeUntil } from '../shared/schedule';
 import { hashSecret, normalizeAuthSecret, verifySecret as verifyStoredSecret } from '../shared/auth';
 import type { AuthMethod, DisplayBounds, DisplayInfo, Item, ItemDraft, PublicSettings, ReminderPosition, UpdateCheck, UpdateDownloadResult } from '../shared/types';
 import * as db from './db';
@@ -2076,7 +2076,10 @@ function registerIpc() {
   ipcMain.handle('reminders:snooze-until', (e, id: unknown, iso: unknown) => {
     refuseWhenLocked(e);
     const clean = asId(id);
-    const until = asIsoDate(iso);
+    const raw = asIsoDate(iso);
+    // A past moment would bring the reminder straight back as due, so the
+    // request is refused instead of stored. The caller keeps its reminder.
+    const until = validSnoozeUntil(raw);
     if (!clean || !until) return;
     db.snoozeItem(clean, until);
     afterReminderChange();
@@ -2553,6 +2556,41 @@ if (!gotLock) {
               })()`);
               await new Promise<void>((resolve) => setTimeout(resolve, 320));
               bootLog(`snooze menu [${code}]: ${await reminderWindow.webContents.executeJavaScript(`${fieldMenuLabels}('.snooze-menu input[type=number]')`)}`);
+              // The menu helper closes the popup when it finishes, so it is
+              // opened again before the edges of the amount are exercised:
+              // empty, zero, negative and absurd. Each value goes into the real
+              // input and is read back, which proves the clamp the user hits.
+              await reminderWindow.webContents.executeJavaScript(`(() => {
+                const target = document.querySelector('.reminder-summary-actions .btn')
+                  ?? document.querySelector('.inspector-action[aria-expanded]');
+                target?.click();
+              })()`);
+              await new Promise<void>((resolve) => setTimeout(resolve, 300));
+              for (const probe of ['', '0', '-5', '999999999']) {
+                bootLog(`snooze amount [${code}] "${probe}" -> ${await reminderWindow.webContents.executeJavaScript(`(async () => {
+                  const input = document.querySelector('.snooze-menu input[type=number]');
+                  if (!input) return 'missing field';
+                  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+                  const before = input.value;
+                  setter.call(input, ${JSON.stringify(probe)});
+                  input.dispatchEvent(new Event('input', { bubbles: true }));
+                  const immediate = input.value;
+                  // A second read after a render tick tells whether React took
+                  // the change or put the controlled value back.
+                  await new Promise((resolve) => setTimeout(resolve, 400));
+                  return JSON.stringify({ before, immediate, settled: input.value });
+                })()`)}`);
+              }
+              // The popup is a portal over a frameless window, and capturePage
+              // does not composite it: a screenshot here showed the reminder
+              // list without the menu. Claiming it as visual proof would be a
+              // lie, so the rect and the clamped value are logged instead, and
+              // the screenshot is left to the list itself.
+              if (code === 'en') {
+                bootLog(`snooze popup rect: ${await reminderWindow.webContents.executeJavaScript(
+                  "JSON.stringify(document.querySelector('.snooze-menu')?.getBoundingClientRect() ?? null)",
+                )}`);
+              }
               await reminderWindow.webContents.executeJavaScript(
                 `document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`,
               );

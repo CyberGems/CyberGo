@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { afterDismiss, buildSchedule, isDue, MAX_SNOOZE_MINUTES, nextDate, normalizeRecurrence, nthWeekdayOfMonth, parseLocal, snoozeUntilFromNow, tomorrowAtNine } from './schedule';
+import { afterDismiss, buildSchedule, isDue, MAX_SNOOZE_MINUTES, nextDate, normalizeRecurrence, nthWeekdayOfMonth, parseLocal, snoozeUntilFromNow, tomorrowAtNine, validSnoozeUntil } from './schedule';
 import type { Item, Recurrence } from './types';
 
 function item(partial: Partial<Item>): Item {
@@ -288,4 +288,22 @@ test('a snooze amount stays inside a usable date', () => {
   assert.equal(broken.getTime() - now.getTime(), 60_000);
   const zero = new Date(snoozeUntilFromNow(0, now));
   assert.equal(zero.getTime() - now.getTime(), 60_000);
+});
+
+test('a snooze until a date refuses a past or an absurd moment', () => {
+  const now = new Date(2026, 8, 26, 9, 0, 0);
+  const inAnHour = new Date(2026, 8, 26, 10, 0, 0).toISOString();
+  assert.equal(validSnoozeUntil(inAnHour, now), inAnHour);
+
+  // A moment already gone would come back as due on the next tick, so the
+  // click would look broken.
+  assert.equal(validSnoozeUntil(new Date(2026, 8, 26, 8, 0, 0).toISOString(), now), null);
+  assert.equal(validSnoozeUntil(new Date(2026, 8, 26, 9, 0, 0).toISOString(), now), null);
+
+  // The same ceiling as a typed amount, so both paths agree.
+  const beyond = new Date(now.getTime() + (MAX_SNOOZE_MINUTES + 60) * 60_000).toISOString();
+  assert.equal(validSnoozeUntil(beyond, now), null);
+
+  assert.equal(validSnoozeUntil('not a date', now), null);
+  assert.equal(validSnoozeUntil(null, now), null);
 });

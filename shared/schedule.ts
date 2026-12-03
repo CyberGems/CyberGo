@@ -263,6 +263,23 @@ export function snoozeUntilFromNow(minutes: number, now = new Date()): string {
   return new Date(now.getTime() + n * 60_000).toISOString();
 }
 
+/**
+ * The ISO moment a "snooze until this date" request really means.
+ *
+ * A moment in the past cannot postpone anything: the reminder would come back
+ * as due on the next tick, so the click would look broken. It is refused
+ * instead of stored. The same one year ceiling as the typed amount applies,
+ * so both snooze paths agree on what a valid snooze is.
+ */
+export function validSnoozeUntil(value: string | null | undefined, now = new Date()): string | null {
+  if (!value) return null;
+  const until = new Date(value);
+  if (Number.isNaN(until.getTime())) return null;
+  const ceiling = now.getTime() + MAX_SNOOZE_MINUTES * 60_000;
+  if (until.getTime() <= now.getTime() || until.getTime() > ceiling) return null;
+  return until.toISOString();
+}
+
 export function tomorrowAtNine(now = new Date()): string {
   const d = new Date(now.getTime());
   d.setDate(d.getDate() + 1);
