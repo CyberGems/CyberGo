@@ -11,45 +11,97 @@ export interface QuickDraft {
 
 export type QuickPreset = '10m' | '1h' | 'tonight' | 'tomorrow9';
 
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
-const WEEKDAYS_EN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/**
+ * Word edges that work around accents.
+ *
+ * JavaScript's `\b` is ASCII only: it never matches before "übermorgen" or
+ * after "lunedì", so a phrase in German, French, Italian or Portuguese kept
+ * its day word in the title. These lookarounds treat any letter or digit as a
+ * word character.
+ */
+const WB = String.raw`(?<![\p{L}\p{N}])`;
+const WE = String.raw`(?![\p{L}\p{N}])`;
+
+/**
+ * Weekday names of every language Quick Add reads, folded, with the
+ * `Date.getDay()` index. A word shared by two languages means the same day.
+ */
+const WEEKDAY_INDEX: Record<string, number> = {
+  domingo: 0, sunday: 0, sonntag: 0, dimanche: 0, domenica: 0,
+  lunes: 1, monday: 1, montag: 1, lundi: 1, lunedi: 1, 'lunedì': 1, segunda: 1,
+  martes: 2, tuesday: 2, dienstag: 2, mardi: 2, martedi: 2, 'martedì': 2, terca: 2,
+  miercoles: 3, 'miércoles': 3, wednesday: 3, mittwoch: 3, mercredi: 3, mercoledi: 3,
+  'mercoledì': 3, quarta: 3,
+  jueves: 4, thursday: 4, donnerstag: 4, jeudi: 4, giovedi: 4, 'giovedì': 4, quinta: 4,
+  viernes: 5, friday: 5, freitag: 5, vendredi: 5, venerdi: 5, 'venerdì': 5, sexta: 5,
+  sabado: 6, 'sábado': 6, saturday: 6, samstag: 6, samedi: 6, sabato: 6,
+};
+
+/**
+ * Number words. The alternation is longest first, so a compound such as
+ * "treinta y uno" is not cut down to "treinta" before it can match.
+ */
 const NUMBER_WORDS: Record<string, number> = {
   cero: 0, zero: 0,
-  uno: 1, una: 1, un: 1, one: 1,
-  dos: 2, two: 2,
-  tres: 3, three: 3,
-  cuatro: 4, four: 4,
-  cinco: 5, five: 5,
-  seis: 6, six: 6,
-  siete: 7, seven: 7,
-  ocho: 8, eight: 8,
-  nueve: 9, nine: 9,
-  diez: 10, ten: 10,
-  once: 11, eleven: 11,
-  doce: 12, twelve: 12,
-  trece: 13, thirteen: 13,
-  catorce: 14, fourteen: 14,
-  quince: 15, fifteen: 15,
-  dieciseis: 16, dieciséis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19,
-  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
-  veinte: 20, twenty: 20,
-  veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25,
-  veintiseis: 26, veintiséis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
-  twentyone: 21, twentytwo: 22, twentythree: 23, twentyfour: 24, twentyfive: 25,
-  twentysix: 26, twentyseven: 27, twentyeight: 28, twentynine: 29,
-  treinta: 30, thirty: 30,
+  uno: 1, una: 1, un: 1, one: 1, eins: 1, ein: 1, eine: 1, une: 1, uma: 1,
+  dos: 2, two: 2, zwei: 2, deux: 2, dois: 2, duas: 2,
+  tres: 3, three: 3, drei: 3, trois: 3, tre: 3,
+  cuatro: 4, four: 4, vier: 4, quattro: 4, quatro: 4,
+  cinco: 5, five: 5, fünf: 5, funf: 5, cinq: 5, cinque: 5,
+  seis: 6, six: 6, sechs: 6, sei: 6,
+  siete: 7, seven: 7, sieben: 7, sept: 7, sette: 7, sete: 7,
+  ocho: 8, eight: 8, acht: 8, huit: 8, otto: 8, oito: 8,
+  nueve: 9, nine: 9, neun: 9, neuf: 9, nove: 9,
+  diez: 10, ten: 10, zehn: 10, dix: 10, dieci: 10, dez: 10,
+  once: 11, eleven: 11, elf: 11, onze: 11, undici: 11,
+  doce: 12, twelve: 12, zwölf: 12, zwolf: 12, douze: 12, dodici: 12, doze: 12,
+  trece: 13, thirteen: 13, dreizehn: 13, treize: 13, tredici: 13, treze: 13,
+  catorce: 14, fourteen: 14, vierzehn: 14, quatorze: 14, quattordici: 14, catorze: 14,
+  quince: 15, fifteen: 15, fünfzehn: 15, funfzehn: 15, quinze: 15, quindici: 15,
+  dieciseis: 16, dieciséis: 16, sixteen: 16, sechzehn: 16, seize: 16, sedici: 16,
+  dezesseis: 16, dezasseis: 16,
+  diecisiete: 17, seventeen: 17, siebzehn: 17, diciassette: 17, dezessete: 17,
+  dixsept: 17, 'dix-sept': 17,
+  dieciocho: 18, eighteen: 18, achtzehn: 18, diciotto: 18, dezoito: 18,
+  dixhuit: 18, 'dix-huit': 18,
+  diecinueve: 19, nineteen: 19, neunzehn: 19, diciannove: 19, dezenove: 19,
+  dixneuf: 19, 'dix-neuf': 19,
+  veinte: 20, twenty: 20, zwanzig: 20, vingt: 20, venti: 20, vinte: 20,
+  veintiuno: 21, veintidos: 21, veintidós: 21, twentyone: 21, einundzwanzig: 21,
+  ventuno: 21, 'vingt et un': 21, 'vinte e um': 21,
+  veintitres: 23, veintitrés: 23, twentythree: 23, dreiundzwanzig: 23, ventitre: 23,
+  veinticuatro: 24, twentyfour: 24, vierundzwanzig: 24, ventiquattro: 24,
+  veinticinco: 25, twentyfive: 25, fünfundzwanzig: 25, funfundzwanzig: 25, venticinque: 25,
+  veintiseis: 26, veintiséis: 26, twentysix: 26, ventisei: 26,
+  veintisiete: 27, twentyseven: 27, ventisette: 27,
+  veintiocho: 28, twentyeight: 28, ventotto: 28,
+  veintinueve: 29, twentynine: 29, ventinove: 29,
+  treinta: 30, thirty: 30, dreissig: 30, dreißig: 30, trente: 30, trenta: 30, trinta: 30,
   treintauno: 31, treintayuno: 31, 'treinta y uno': 31, thirtyone: 31, 'thirty one': 31,
+  einunddreissig: 31, einunddreißig: 31, 'trente et un': 31, trentuno: 31,
+  'trinta e um': 31,
 };
-const NUMBER_TOKEN = String.raw`(?:\d{1,2}|${Object.keys(NUMBER_WORDS).join('|')})`;
-const WEEKDAY_TOKEN = String.raw`(?:domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|sunday|monday|tuesday|wednesday|thursday|friday|saturday)`;
+
+const NUMBER_TOKEN = String.raw`(?:\d{1,2}|${
+  Object.keys(NUMBER_WORDS)
+    .sort((a, b) => b.length - a.length)
+    .join('|')
+})`;
+
+const WEEKDAY_TOKEN = String.raw`(?:${
+  Object.keys(WEEKDAY_INDEX)
+    .sort((a, b) => b.length - a.length)
+    .join('|')
+})(?:-feira)?`;
 
 /**
  * Words that turn a plain hour into a moment of the day. A bare number is
  * never a time, so "buy 3 apples" stays intact.
  */
-const TIME_MARKER = String.raw`(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm|in\s+the\s+(?:morning|afternoon|evening)|in\s+(?:morning|afternoon|evening)|morning|afternoon|evening|night|de\s+la\s+ma[nñ]ana|por\s+la\s+ma[nñ]ana|de\s+la\s+tarde|por\s+la\s+tarde|de\s+la\s+noche|por\s+la\s+noche|la\s+ma[nñ]ana|la\s+tarde|la\s+noche)(?![\p{L}\d])`;
+const TIME_MARKER = String.raw`(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm|in\s+the\s+(?:morning|afternoon|evening)|in\s+(?:morning|afternoon|evening)|morning|afternoon|evening|night|de\s+la\s+ma[nñ]ana|por\s+la\s+ma[nñ]ana|de\s+la\s+tarde|por\s+la\s+tarde|de\s+la\s+noche|por\s+la\s+noche|la\s+ma[nñ]ana|la\s+tarde|la\s+noche|morgens|vormittags|mittags|nachmittags|abends|nachts|fr[uü]h|du\s+matin|de\s+l'apr[eè]s-midi|du\s+soir|le\s+matin|l'apr[eè]s-midi|le\s+soir|la\s+nuit|matin|apr[eè]s-midi|soir|nuit|di\s+mattina|del\s+mattino|di\s+pomeriggio|del\s+pomeriggio|di\s+sera|della\s+sera|di\s+notte|della\s+notte|mattina|mattino|pomeriggio|sera|notte|da\s+manh[aã]|[aà]\s+tarde|da\s+tarde|de\s+tarde|[aà]\s+noite|da\s+noite|de\s+noite|manh[aã]|tarde|noite)${WE}`;
+
 /** Prepositions that introduce an hour on their own. */
-const TIME_PREFIX = String.raw`(?:a\s+las?|at|from|desde|de\s+las)`;
+const TIME_PREFIX = String.raw`(?:a\s+las?|at|from|desde|de\s+las|um|alle|ore|às|as\s+la)`;
 
 function fold(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -70,12 +122,19 @@ function at(day: Date, hour: number, minute: number): Date {
 function isPmMarker(marker: string): boolean {
   const mark = fold(marker).replace(/[.\s]/g, '');
   return mark.includes('pm') || mark.includes('tarde') || mark.includes('noche')
-    || mark.includes('evening') || mark.includes('afternoon') || mark.includes('night');
+    || mark.includes('evening') || mark.includes('afternoon') || mark.includes('night')
+    || mark.includes('nachmittag') || mark.includes('abend') || mark.includes('nacht')
+    || mark.includes('apresmidi') || mark.includes('soir') || mark.includes('nuit')
+    || mark.includes('pomeriggio') || mark.includes('sera') || mark.includes('notte')
+    || mark.includes('noite');
 }
 
 function isAmMarker(marker: string): boolean {
   const mark = fold(marker).replace(/[.\s]/g, '');
-  return mark.includes('am') || mark.includes('manana') || mark.includes('morning');
+  return mark.includes('am') || mark.includes('manana') || mark.includes('morning')
+    || mark.includes('morgens') || mark.includes('vormittag') || mark.includes('fruh')
+    || mark.includes('matin') || mark.includes('mattina') || mark.includes('mattino')
+    || mark.includes('manha');
 }
 
 /**
@@ -104,11 +163,18 @@ interface TimeFragment {
 /** Pulls a time out of the sentence, wherever it sits, and removes it. */
 function extractTime(rest: string): TimeFragment | null {
   // Each pattern is tried against the untouched text, so a match that turns
-  // out to be an impossible hour leaves the sentence alone.
+  // out to be an impossible hour leaves the sentence alone. The language
+  // specific shapes come first: German "um 15 Uhr" and French "15h30" would
+  // otherwise leave "Uhr" or "h30" behind in the title.
   const patterns: { source: string; marker: boolean }[] = [
-    { source: String.raw`\b${TIME_PREFIX}\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*(${TIME_MARKER}))?`, marker: true },
-    { source: String.raw`\b(\d{1,2})(?:[:.](\d{2}))?\s*(${TIME_MARKER})`, marker: true },
-    { source: String.raw`\b(\d{1,2}):(\d{2})`, marker: false },
+    { source: String.raw`${WB}(?:um\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*uhr${WE}`, marker: false },
+    // Portuguese "às 15h" has to be tried before the French "15h" shape,
+    // because that one would match the hour and leave "às" in the title.
+    { source: String.raw`${WB}(?:às|as)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:horas?|h)${WE}`, marker: false },
+    { source: String.raw`${WB}(?:à\s+)?(\d{1,2})\s*h(?:\s*(\d{2}))?${WE}`, marker: false },
+    { source: String.raw`${WB}${TIME_PREFIX}\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*(${TIME_MARKER}))?`, marker: true },
+    { source: String.raw`${WB}(\d{1,2})(?:[:.](\d{2}))?\s*(${TIME_MARKER})`, marker: true },
+    { source: String.raw`${WB}(\d{1,2}):(\d{2})`, marker: false },
   ];
   for (const pattern of patterns) {
     const hit = consume(rest, pattern.source);
@@ -137,35 +203,71 @@ interface DayFragment {
   day: DaySpec;
 }
 
+/**
+ * Day words, most specific first.
+ *
+ * Compounds have to be checked before their parts: "heute Abend" contains
+ * "heute", "dopodomani" contains "domani" and "übermorgen" contains "morgen".
+ * The morning forms come before the tomorrow forms for the same reason in
+ * Spanish ("esta mañana" is this morning, "mañana" is tomorrow).
+ */
+const DAY_PATTERNS: { source: string; day: DaySpec }[] = [
+  {
+    source: String.raw`${WB}(?:pasado\s+ma[nñ]ana|day\s+after\s+tomorrow|[uü]bermorgen|apr[eè]s-demain|dopodomani|depois\s+de\s+amanh[aã])${WE}`,
+    day: { kind: 'offset', days: 2 },
+  },
+  {
+    source: String.raw`${WB}(?:esta\s+ma[nñ]ana|this\s+morning|heute\s+(?:morgen|fr[uü]h)|ce\s+matin|stamattina|stamani|questa\s+mattina|esta\s+manh[aã]|hoje\s+de\s+manh[aã])${WE}`,
+    day: { kind: 'fixed', hour: 9, minute: 0 },
+  },
+  {
+    source: String.raw`${WB}(?:esta\s+noche|tonight|heute\s+(?:abend|nacht)|ce\s+soir|stasera|questa\s+sera|hoje\s+[aà]\s+noite|esta\s+noite)${WE}`,
+    day: { kind: 'fixed', hour: 21, minute: 0 },
+  },
+  {
+    source: String.raw`${WB}(?:esta\s+tarde|this\s+afternoon|this\s+evening|heute\s+nachmittag|cet\s+apr[eè]s-midi|questo\s+pomeriggio|oggi\s+pomeriggio|hoje\s+[aà]\s+tarde)${WE}`,
+    day: { kind: 'fixed', hour: 18, minute: 0 },
+  },
+  {
+    // Spanish keeps its guard against "de la mañana" and "por la mañana",
+    // which are time markers; German keeps its guard against "heute morgen".
+    source: String.raw`${WB}(?:(?<!de\s)(?<!por\s)(?<!esta\s)(?:la\s+ma[nñ]ana|ma[nñ]ana)|tomorrow|(?<!heute\s)morgen|demain|domani|amanh[aã])${WE}`,
+    day: { kind: 'offset', days: 1 },
+  },
+  {
+    // The typographic apostrophe (’) is what a French keyboard produces, so
+    // both spellings are accepted.
+    source: String.raw`${WB}(?:hoy|today|heute|aujourd['’]?hui|oggi|hoje)${WE}`,
+    day: { kind: 'offset', days: 0 },
+  },
+];
+
 /** Pulls a day out of the sentence, wherever it sits, and removes it. */
 function extractDay(rest: string): DayFragment | null {
-  const two = consume(rest, String.raw`\b(?:pasado\s+ma[nñ]ana|day\s+after\s+tomorrow)\b`);
-  if (two) return { rest: two.rest, day: { kind: 'offset', days: 2 } };
-  // "esta mañana" is this morning, not tomorrow.
-  const morning = consume(rest, String.raw`\besta\s+ma[nñ]ana\b`);
-  if (morning) return { rest: morning.rest, day: { kind: 'fixed', hour: 9, minute: 0 } };
-  const one = consume(rest, String.raw`\b(?<!\bde\s)(?<!\bpor\s)(?<!esta\s)(?:la\s+ma[nñ]ana|ma[nñ]ana|tomorrow)\b`);
-  if (one) return { rest: one.rest, day: { kind: 'offset', days: 1 } };
-  const zero = consume(rest, String.raw`\b(?:hoy|today)\b`);
-  if (zero) return { rest: zero.rest, day: { kind: 'offset', days: 0 } };
-  const night = consume(rest, String.raw`\b(?:esta\s+noche|tonight)\b`);
-  if (night) return { rest: night.rest, day: { kind: 'fixed', hour: 21, minute: 0 } };
-  const evening = consume(rest, String.raw`\b(?:esta\s+tarde|this\s+afternoon|this\s+evening)\b`);
-  if (evening) return { rest: evening.rest, day: { kind: 'fixed', hour: 18, minute: 0 } };
+  for (const pattern of DAY_PATTERNS) {
+    const hit = consume(rest, pattern.source);
+    if (hit) return { rest: hit.rest, day: pattern.day };
+  }
   const weekday = consume(
     rest,
-    String.raw`\b(?:el\s+|la\s+|los\s+|on\s+|the\s+)?(?:pr[oó]xim[oa]?|next|este|esta|this)?\s*(${WEEKDAY_TOKEN})\b`,
+    String.raw`${WB}(?:el\s+|la\s+|los\s+|on\s+|the\s+|am\s+|an\s+|ce\s+|le\s+|il\s+|na\s+|no\s+|o\s+|questo\s+|questa\s+|neste\s+|nesta\s+)?(?:pr[oó]xim[oa]?|next|este|esta|this|n[aä]chsten|naechsten|prochain|prossim[oa]|pr[oó]xim[ao])?\s*(${WEEKDAY_TOKEN})${WE}`,
   );
   if (weekday) {
     const name = fold(weekday.match[1]);
-    const index = WEEKDAYS.includes(name) ? WEEKDAYS.indexOf(name) : WEEKDAYS_EN.indexOf(name);
-    if (index >= 0) {
-      const strict = /\b(?:proximo|next)\b/.test(fold(weekday.match[0]));
+    const index = WEEKDAY_INDEX[name];
+    if (index !== undefined) {
+      const strict = /\b(?:proximo|next|n[aä]chsten|naechsten|prochain|prossimo)\b/.test(fold(weekday.match[0]));
       return { rest: weekday.rest, day: { kind: 'weekday', index, strict } };
     }
   }
-  const days = consume(rest, String.raw`\b(?:en|dentro\s+de|in)\s+(\d+)\s*(?:d[ií]as?|days?)\b`);
-  if (days) return { rest: days.rest, day: { kind: 'offset', days: Number(days.match[1]) } };
+  const days = consume(
+    rest,
+    String.raw`${WB}(?:en|dentro\s+de|in|dans|tra|fra|em)\s+(${NUMBER_TOKEN})\s*(?:d[ií]as?|days?|tage?n?|jours?|giorni|dias?)${WE}`,
+  );
+  const dayCount = days ? numberValue(days.match[1]) : null;
+  if (days && dayCount !== null) {
+    return { rest: days.rest, day: { kind: 'offset', days: dayCount } };
+  }
   return null;
 }
 
@@ -200,13 +302,31 @@ interface RelativeFragment {
 
 /** Pulls an offset from now, such as "en 10 minutos" or "in 2 hours". */
 function extractRelative(rest: string, now: Date): RelativeFragment | null {
-  const minutes = consume(rest, String.raw`\b(?:en|dentro\s+de|in)\s+(\d+)\s*(?:minutos?|mins?|min|minutes?)\b`);
-  if (minutes) return { rest: minutes.rest, start: new Date(now.getTime() + Number(minutes.match[1]) * 60_000) };
-  const half = consume(rest, String.raw`\b(?:en\s+media\s+hora|en\s+medio\s+hora|in\s+half\s+an\s+hour)\b`);
+  const minutes = consume(
+    rest,
+    String.raw`${WB}(?:en|dentro\s+de|in|dans|tra|fra|em)\s+(${NUMBER_TOKEN})\s*(?:minutos?|mins?|min|minutes?|minuten?|minuti)${WE}`,
+  );
+  const minuteCount = minutes ? numberValue(minutes.match[1]) : null;
+  if (minutes && minuteCount !== null) {
+    return { rest: minutes.rest, start: new Date(now.getTime() + minuteCount * 60_000) };
+  }
+  const half = consume(
+    rest,
+    String.raw`${WB}(?:en\s+media\s+hora|en\s+medio\s+hora|in\s+half\s+an\s+hour|in\s+einer\s+halben\s+stunde|dans\s+une\s+demi-heure|mezz'?ora|meia\s+hora)${WE}`,
+  );
   if (half) return { rest: half.rest, start: new Date(now.getTime() + 30 * 60_000) };
-  const hours = consume(rest, String.raw`\b(?:en|dentro\s+de|in)\s+(\d+)\s*(?:horas?|hrs?|hours?)\b`);
-  if (hours) return { rest: hours.rest, start: new Date(now.getTime() + Number(hours.match[1]) * 3_600_000) };
-  const oneHour = consume(rest, String.raw`\b(?:en\s+una\s+hora|en\s+1\s+hora|dentro\s+de\s+una\s+hora|in\s+an\s+hour|in\s+1\s+hour)\b`);
+  const hours = consume(
+    rest,
+    String.raw`${WB}(?:en|dentro\s+de|in|dans|tra|fra|em)\s+(${NUMBER_TOKEN})\s*(?:horas?|hrs?|hours?|stunden?|heures?|ore)${WE}`,
+  );
+  const hourCount = hours ? numberValue(hours.match[1]) : null;
+  if (hours && hourCount !== null) {
+    return { rest: hours.rest, start: new Date(now.getTime() + hourCount * 3_600_000) };
+  }
+  const oneHour = consume(
+    rest,
+    String.raw`${WB}(?:en\s+una\s+hora|en\s+1\s+hora|dentro\s+de\s+una\s+hora|in\s+an\s+hour|in\s+1\s+hour|in\s+einer\s+stunde|dans\s+une\s+heure|tra\s+un'?ora|em\s+uma\s+hora)${WE}`,
+  );
   if (oneHour) return { rest: oneHour.rest, start: new Date(now.getTime() + 3_600_000) };
   return null;
 }
@@ -226,10 +346,23 @@ function numberValue(raw: string | undefined): number | null {
 
 function frequencyForUnit(raw: string): Freq | null {
   const unit = fold(raw);
-  if (unit.startsWith('dia') || unit.startsWith('diari') || unit === 'daily' || unit.startsWith('day')) return 'daily';
-  if (unit.startsWith('semana') || unit.startsWith('semanal') || unit.startsWith('week')) return 'weekly';
-  if (unit.startsWith('mes') || unit.startsWith('mensual') || unit.startsWith('month')) return 'monthly';
-  if (unit.startsWith('ano') || unit.startsWith('anual') || unit.startsWith('year')) return 'yearly';
+  if (
+    unit.startsWith('dia') || unit.startsWith('diari') || unit === 'daily' || unit.startsWith('day')
+    || unit.startsWith('tag') || unit.startsWith('jour') || unit.startsWith('quotidien')
+    || unit.startsWith('giorn')
+  ) return 'daily';
+  if (
+    unit.startsWith('semana') || unit.startsWith('semanal') || unit.startsWith('week')
+    || unit.startsWith('woche') || unit.startsWith('hebdo') || unit.startsWith('settiman')
+  ) return 'weekly';
+  if (
+    unit.startsWith('mes') || unit.startsWith('mensual') || unit.startsWith('month')
+    || unit.startsWith('monat') || unit.startsWith('mois') || unit.startsWith('mensil')
+  ) return 'monthly';
+  if (
+    unit.startsWith('ano') || unit.startsWith('anual') || unit.startsWith('year')
+    || unit.startsWith('jahr') || unit.startsWith('annee') || unit.startsWith('ann')
+  ) return 'yearly';
   return null;
 }
 
@@ -262,8 +395,14 @@ function nextWeekday(weekday: number, hour: number, minute: number, now: Date): 
   return candidate;
 }
 
+/** Every word that can introduce a repeat, in any shipped language. */
+const EVERY_MARKER = String.raw`(?:cada|todos\s+los|todas\s+as|todos\s+os|todo|toda|los|every|each|jeden|jede|jedes|alle|chaque|tous\s+les|toutes\s+les|ogni|tutti\s+i|tutte\s+le)`;
+
 function consumeRecurrenceUntil(rest: string): { rest: string; until: string } | null {
-  const hit = consume(rest, String.raw`\b(?:hasta|until)(?:\s+(?:el|the))?\s+(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b`);
+  const hit = consume(
+    rest,
+    String.raw`${WB}(?:hasta|until|bis|jusqu'au|jusqu\s+au|fino\s+al|at[eé])(?:\s+(?:el|the|dem|le|il|o))?\s+(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})${WE}`,
+  );
   if (!hit) return null;
   const until = recurrenceUntil(hit.match[1]);
   return until ? { rest: hit.rest, until } : null;
@@ -272,23 +411,21 @@ function consumeRecurrenceUntil(rest: string): { rest: string; until: string } |
 function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
   const dayMonthly = consume(
     rest,
-    String.raw`\b(?:cada\s+)?(?:el\s+|los\s+|the\s+|on\s+the\s+)?(?:d[ií]a|day)?\s*(${NUMBER_TOKEN})(?:st|nd|rd|th)?\s+(?:de\s+cada\s+mes(?:es)?|of\s+every\s+month(?:s)?)\b`,
+    String.raw`${WB}(?:cada\s+|an\s+jedem\s+|jedem\s+|jeden\s+|no\s+dia\s+|o\s+dia\s+|dia\s+)?(?:el\s+|los\s+|the\s+|on\s+the\s+|il\s+|le\s+|dem\s+|den\s+|am\s+)?(?:d[ií]a|day|tag)?\s*(${NUMBER_TOKEN})(?:st|nd|rd|th|\.)?\s+(?:de\s+cada\s+mes(?:es)?|of\s+every\s+month(?:s)?|de\s+chaque\s+mois|di\s+ogni\s+mese|de\s+cada\s+m[eê]s|des\s+monats)${WE}`,
   );
   // "on monday" is a single day, not a repeat, so "on" is not a repeat marker.
   const weekday = dayMonthly
     ? null
-    : consume(rest, String.raw`\b(?:cada|todos\s+los|los|every|each)\s+(${WEEKDAY_TOKEN})s?\b`);
+    : consume(rest, String.raw`${WB}${EVERY_MARKER}\s+(${WEEKDAY_TOKEN})s?${WE}`);
   const interval = dayMonthly || weekday
     ? null
     : consume(
       rest,
-      String.raw`\b(?:cada|todos\s+los|every|each)\s+(?:(` + NUMBER_TOKEN + String.raw`)\s+)?(d[ií]a?s?|diari[oa]s?|daily|days?|semanas?|semanal(?:es)?|weekly|weeks?|mes(?:es)?|mensual(?:es)?|monthly|months?|a[nñ]os?|anual(?:es)?|yearly|years?)\b`,
+      String.raw`${WB}${EVERY_MARKER}\s+(?:(` + NUMBER_TOKEN + String.raw`)\s+)?(d[ií]a?s?|diari[oa]s?|daily|days?|semanas?|semanal(?:es)?|weekly|weeks?|m[eê]s(?:es)?|mensual(?:es)?|monthly|months?|a[nñ]os?|anual(?:es)?|yearly|years?|tage?n?|t[aä]glich|wochen?|w[oö]chentlich|monate?n?|monatlich|jahre?n?|j[aä]hrlich|jours?|quotidien(?:ne)?|semaines?|hebdomadaire|mois|mensuel(?:le)?|ann[eé]es?|ans?|annuel(?:le)?|giorn[oi]|giornalier[oa]|settimane?|settimanale|mese|mesi|mensile|anni|annuale|dias?|diariamente|semanalmente|mensalmente|anualmente)${WE}`,
     );
-  const monthlyDay = dayMonthly ? numberValue(dayMonthly.match[1].replace(/(?:st|nd|rd|th)$/i, '')) : null;
+  const monthlyDay = dayMonthly ? numberValue(dayMonthly.match[1].replace(/(?:st|nd|rd|th|\.)$/i, '')) : null;
   const weekdayName = weekday ? fold(weekday.match[1]) : null;
-  const weekdayIndex = weekdayName
-    ? (WEEKDAYS.includes(weekdayName) ? WEEKDAYS.indexOf(weekdayName) : WEEKDAYS_EN.indexOf(weekdayName))
-    : -1;
+  const weekdayIndex = weekdayName !== null ? (WEEKDAY_INDEX[weekdayName] ?? -1) : -1;
   const unit = interval ? frequencyForUnit(interval.match[2]) : null;
   if (!dayMonthly && !weekday && !interval) return null;
   if (dayMonthly && (!monthlyDay || monthlyDay < 1 || monthlyDay > 31)) return null;
@@ -332,7 +469,9 @@ function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
 }
 
 function consume(rest: string, source: string): { rest: string; match: RegExpExecArray } | null {
-  const match = new RegExp(source, 'i').exec(rest);
+  // The `u` flag is required: without it p{L} is read as a literal class of
+  // the letters p, L, N, and the accent-aware word edges stop working.
+  const match = new RegExp(source, 'iu').exec(rest);
   if (!match) return null;
   const blank = ' '.repeat(match[0].length);
   return { rest: `${rest.slice(0, match.index)}${blank}${rest.slice(match.index + match[0].length)}`, match };
@@ -356,12 +495,18 @@ export function parseQuick(text: string, now = new Date()): QuickDraft {
   let start: Date | null = null;
   let recurrence: Recurrence | null = null;
 
-  const important = consume(rest, String.raw`\b(importante|urgente|alta importancia|important|urgent|high importance)\b`);
+  const important = consume(
+    rest,
+    String.raw`${WB}(importante|urgente|alta\s+importancia|important|urgent|high\s+importance|wichtig|dringend|prioritaire)${WE}`,
+  );
   if (important) {
     rest = important.rest;
     importance = 'high';
   }
-  const dayLong = consume(rest, String.raw`\b(todo el d[ií]a|all day)\b`);
+  const dayLong = consume(
+    rest,
+    String.raw`${WB}(todo\s+el\s+d[ií]a|all\s+day|ganzt[aä]gig|den\s+ganzen\s+tag|toute\s+la\s+journ[eé]e|tutto\s+il\s+giorno|dia\s+inteiro|o\s+dia\s+inteiro)${WE}`,
+  );
   if (dayLong) {
     rest = dayLong.rest;
     allDay = true;
@@ -389,7 +534,10 @@ export function parseQuick(text: string, now = new Date()): QuickDraft {
   }
 
   const title = rest
-    .replace(/^\s*(?:recordarme|recuérdame|recordar|tarea|task|remind me to|remind me)\b\s*/i, '')
+    .replace(
+      /^\s*(?:recordarme|recuérdame|recordar|tarea|task|remind me to|remind me|erinnere\s+mich\s+an|erinnere\s+mich|erinnerung|aufgabe|rappelle-moi\s+de|rappelle\s+moi\s+de|rappel|t[aâ]che|ricordami\s+di|promemoria|attivit[aà]|lembre-me\s+de|lembrar-me\s+de|lembrete|tarefa)\b\s*/i,
+      '',
+    )
     .replace(/\s+/g, ' ')
     .replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '')
     .trim();

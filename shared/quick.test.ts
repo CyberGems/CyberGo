@@ -395,3 +395,191 @@ test('"this morning" is this morning and not tomorrow', () => {
   assert.equal(tomorrow.title, 'Reunion');
   assert.equal(stamp(tomorrow.start), '2026-09-27 09:00');
 });
+
+/* -------------------------------------------------------------------------- */
+/* German                                                                      */
+/* -------------------------------------------------------------------------- */
+
+test('german relative and hour phrases are read', () => {
+  assert.equal(stamp(parseQuick('Apotheke in 10 Minuten', now).start), '2026-09-26 17:10');
+  assert.equal(stamp(parseQuick('Apotheke in zehn Minuten', now).start), '2026-09-26 17:10');
+  assert.equal(parseQuick('Apotheke in 10 Minuten', now).title, 'Apotheke');
+
+  assert.equal(stamp(parseQuick('Zahnarzt morgen um 15 Uhr', now).start), '2026-09-27 15:00');
+  assert.equal(stamp(parseQuick('Zahnarzt morgen um 15:30 Uhr', now).start), '2026-09-27 15:30');
+  assert.equal(parseQuick('Zahnarzt morgen um 15 Uhr', now).title, 'Zahnarzt');
+});
+
+test('german day words, including the compound ones, are read', () => {
+  assert.equal(stamp(parseQuick('Zahnarzt übermorgen', now).start), '2026-09-28 09:00');
+  assert.equal(stamp(parseQuick('Arzt heute', now).start), '2026-09-26 09:00');
+  assert.equal(stamp(parseQuick('Heute Abend', now).start), '2026-09-26 21:00');
+  assert.equal(stamp(parseQuick('Heute Morgen', now).start), '2026-09-26 09:00');
+  // "morgen" on its own is tomorrow, "heute morgen" is this morning.
+  assert.equal(stamp(parseQuick('Arzt morgen', now).start), '2026-09-27 09:00');
+  assert.equal(stamp(parseQuick('in zehn Tagen zum Zahnarzt', now).start), '2026-10-06 09:00');
+});
+
+test('german weekdays and repeats are read', () => {
+  assert.equal(stamp(parseQuick('Bank am Montag um 10 Uhr', now).start), '2026-09-28 10:00');
+  assert.equal(stamp(parseQuick('Bank am nächsten Montag', now).start), '2026-09-28 09:00');
+
+  const daily = parseQuick('jeden Tag', now);
+  assert.deepEqual(daily.recurrence, { freq: 'daily', interval: 1, until: null });
+  assert.equal(daily.title, '');
+
+  const weekly = parseQuick('jeden Montag um 8 Uhr', now);
+  assert.deepEqual(weekly.recurrence, { freq: 'weekly', interval: 1, until: null });
+  assert.equal(stamp(weekly.start), '2026-09-28 08:00');
+
+  const monthly = parseQuick('an jedem 15. des Monats', now);
+  assert.equal(monthly.recurrence?.freq, 'monthly');
+  assert.equal(monthly.recurrence?.dayOfMonth, 15);
+  assert.equal(monthly.title, '');
+});
+
+test('german filler and all-day words stay out of the title', () => {
+  assert.equal(parseQuick('Erinnere mich an Apotheke in 10 Minuten', now).title, 'Apotheke');
+  assert.equal(parseQuick('Aufgabe: Zahnarzt morgen', now).title, 'Zahnarzt');
+  const allDay = parseQuick('ganztägig Steuer erklären', now);
+  assert.equal(allDay.allDay, true);
+  assert.equal(allDay.title, 'Steuer erklären');
+});
+
+/* -------------------------------------------------------------------------- */
+/* French                                                                      */
+/* -------------------------------------------------------------------------- */
+
+test('french relative and hour phrases are read', () => {
+  assert.equal(stamp(parseQuick('Pharmacie dans 10 minutes', now).start), '2026-09-26 17:10');
+  assert.equal(parseQuick('Pharmacie dans 10 minutes', now).title, 'Pharmacie');
+
+  assert.equal(stamp(parseQuick('Dentiste demain à 15h', now).start), '2026-09-27 15:00');
+  assert.equal(stamp(parseQuick('Dentiste demain à 15h30', now).start), '2026-09-27 15:30');
+  assert.equal(parseQuick('Dentiste demain à 15h', now).title, 'Dentiste');
+  // A French keyboard writes a space before the h, and the catalog example
+  // uses that spelling.
+  assert.equal(stamp(parseQuick('Dentiste demain à 15 h', now).start), '2026-09-27 15:00');
+  assert.equal(parseQuick('Dentiste demain à 15 h', now).title, 'Dentiste');
+  assert.equal(stamp(parseQuick('Banque lundi à 10 h', now).start), '2026-09-28 10:00');
+});
+
+test('french day words and weekdays are read', () => {
+  assert.equal(stamp(parseQuick('Dentiste après-demain', now).start), '2026-09-28 09:00');
+  assert.equal(stamp(parseQuick('Arroser les plantes aujourd’hui', now).start), '2026-09-26 09:00');
+  assert.equal(stamp(parseQuick('Ce soir', now).start), '2026-09-26 21:00');
+  assert.equal(stamp(parseQuick('Banque lundi à 10h', now).start), '2026-09-28 10:00');
+  assert.equal(stamp(parseQuick('Banque le prochain lundi', now).start), '2026-09-28 09:00');
+});
+
+test('french repeats and all-day phrases are read', () => {
+  const daily = parseQuick('tous les jours', now);
+  assert.deepEqual(daily.recurrence, { freq: 'daily', interval: 1, until: null });
+  assert.equal(daily.title, '');
+
+  const weekly = parseQuick('chaque lundi à 8h', now);
+  assert.deepEqual(weekly.recurrence, { freq: 'weekly', interval: 1, until: null });
+  assert.equal(stamp(weekly.start), '2026-09-28 08:00');
+
+  const monthly = parseQuick('le 15 de chaque mois', now);
+  assert.equal(monthly.recurrence?.freq, 'monthly');
+  assert.equal(monthly.recurrence?.dayOfMonth, 15);
+
+  const allDay = parseQuick('toute la journée réunion', now);
+  assert.equal(allDay.allDay, true);
+  assert.equal(allDay.title, 'Réunion');
+});
+
+test('french filler words stay out of the title', () => {
+  assert.equal(parseQuick('Rappelle-moi de appeler maman demain', now).title, 'Appeler maman');
+  assert.equal(parseQuick('Tâche: appeler le dentiste', now).title, 'Appeler le dentiste');
+});
+
+/* -------------------------------------------------------------------------- */
+/* Italian                                                                     */
+/* -------------------------------------------------------------------------- */
+
+test('italian relative and hour phrases are read', () => {
+  assert.equal(stamp(parseQuick('Farmacia tra 10 minuti', now).start), '2026-09-26 17:10');
+  assert.equal(parseQuick('Farmacia tra 10 minuti', now).title, 'Farmacia');
+
+  assert.equal(stamp(parseQuick('Dentista domani alle 15', now).start), '2026-09-27 15:00');
+  assert.equal(parseQuick('Dentista domani alle 15', now).title, 'Dentista');
+});
+
+test('italian accented weekdays are read', () => {
+  assert.equal(stamp(parseQuick('Banca lunedì alle 10', now).start), '2026-09-28 10:00');
+  assert.equal(parseQuick('Banca lunedì alle 10', now).title, 'Banca');
+  assert.equal(stamp(parseQuick('Riunione giovedì', now).start), '2026-10-01 09:00');
+  assert.equal(stamp(parseQuick('Banca il prossimo lunedì', now).start), '2026-09-28 09:00');
+});
+
+test('italian day words and repeats are read', () => {
+  assert.equal(stamp(parseQuick('Dentista dopodomani', now).start), '2026-09-28 09:00');
+  assert.equal(stamp(parseQuick('Stasera', now).start), '2026-09-26 21:00');
+  assert.equal(stamp(parseQuick('Stamattina', now).start), '2026-09-26 09:00');
+
+  const daily = parseQuick('ogni giorno', now);
+  assert.deepEqual(daily.recurrence, { freq: 'daily', interval: 1, until: null });
+  assert.equal(daily.title, '');
+
+  const weekly = parseQuick('ogni lunedì alle 8', now);
+  assert.deepEqual(weekly.recurrence, { freq: 'weekly', interval: 1, until: null });
+  assert.equal(stamp(weekly.start), '2026-09-28 08:00');
+
+  const monthly = parseQuick('il 15 di ogni mese', now);
+  assert.equal(monthly.recurrence?.freq, 'monthly');
+  assert.equal(monthly.recurrence?.dayOfMonth, 15);
+  assert.equal(monthly.title, '');
+
+  const everyMonth = parseQuick('Fattura ogni mese', now);
+  assert.equal(everyMonth.recurrence?.freq, 'monthly');
+  assert.equal(everyMonth.title, 'Fattura');
+
+  assert.equal(parseQuick('Ricordami di chiamare la banca domani', now).title, 'Chiamare la banca');
+});
+
+/* -------------------------------------------------------------------------- */
+/* Portuguese                                                                  */
+/* -------------------------------------------------------------------------- */
+
+test('portuguese relative and hour phrases are read', () => {
+  assert.equal(stamp(parseQuick('Farmácia em 10 minutos', now).start), '2026-09-26 17:10');
+  assert.equal(parseQuick('Farmácia em 10 minutos', now).title, 'Farmácia');
+
+  assert.equal(stamp(parseQuick('Dentista amanhã às 15', now).start), '2026-09-27 15:00');
+  assert.equal(parseQuick('Dentista amanhã às 15', now).title, 'Dentista');
+
+  // The catalog example writes the hour without a space, and "às" has to stay
+  // out of the title in that shape too.
+  assert.equal(stamp(parseQuick('Dentista amanhã às 15h', now).start), '2026-09-27 15:00');
+  assert.equal(parseQuick('Dentista amanhã às 15h', now).title, 'Dentista');
+});
+
+test('portuguese day words and weekdays are read', () => {
+  assert.equal(stamp(parseQuick('Dentista depois de amanhã', now).start), '2026-09-28 09:00');
+  assert.equal(stamp(parseQuick('Hoje à noite', now).start), '2026-09-26 21:00');
+  assert.equal(stamp(parseQuick('Banco segunda às 10', now).start), '2026-09-28 10:00');
+  assert.equal(stamp(parseQuick('Banco na próxima segunda', now).start), '2026-09-28 09:00');
+});
+
+test('portuguese repeats are read', () => {
+  const daily = parseQuick('todos os dias', now);
+  assert.deepEqual(daily.recurrence, { freq: 'daily', interval: 1, until: null });
+  assert.equal(daily.title, '');
+
+  const weekly = parseQuick('toda segunda às 8', now);
+  assert.deepEqual(weekly.recurrence, { freq: 'weekly', interval: 1, until: null });
+  assert.equal(stamp(weekly.start), '2026-09-28 08:00');
+
+  const monthly = parseQuick('no dia 15 de cada mês', now);
+  assert.equal(monthly.recurrence?.freq, 'monthly');
+  assert.equal(monthly.recurrence?.dayOfMonth, 15);
+  assert.equal(monthly.title, '');
+
+  const everyMonth = parseQuick('Fatura todo mês', now);
+  assert.equal(everyMonth.recurrence?.freq, 'monthly');
+  assert.equal(everyMonth.title, 'Fatura');
+
+  assert.equal(parseQuick('Lembre-me de ligar para a Laura amanhã', now).title, 'Ligar para a Laura');
+});
