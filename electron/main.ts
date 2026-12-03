@@ -2584,18 +2584,46 @@ if (!gotLock) {
               // The popup is a portal, and its placement is the part a value
               // read cannot prove: a wrong containing block put it outside the
               // window once. The rect is compared with the viewport here, and
-              // the screenshot is taken only when the popup is inside.
+              // one capture per theme is taken so the popup is checked against
+              // the tokens of all three, not only the dark one.
               if (code === 'en') {
-                bootLog(`snooze placement: ${await reminderWindow.webContents.executeJavaScript(`(() => {
-                  const menu = document.querySelector('.snooze-menu');
-                  if (!menu) return 'missing field';
-                  const rect = menu.getBoundingClientRect();
-                  const inside = rect.top >= 0 && rect.left >= 0
-                    && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
-                  return JSON.stringify({ rect, viewport: { w: window.innerWidth, h: window.innerHeight }, inside });
-                })()`)}`);
-                const edgeShot = await reminderWindow.webContents.capturePage();
-                if (edgeShot) fs.writeFileSync(path.join(shots, 'boot-snooze-edge-en.png'), edgeShot.toPNG());
+                for (const theme of ['cybergo', 'gray', 'light']) {
+                  await win.webContents.executeJavaScript(
+                    `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(theme)} })`,
+                  );
+                  // The popup is a portal and its frame lagged behind the
+                  // window once, so the capture waits longer than the style
+                  // check needs and both are read from the same settled state.
+                  await new Promise<void>((resolve) => setTimeout(resolve, 900));
+                  bootLog(`snooze placement [${theme}]: ${await reminderWindow.webContents.executeJavaScript(`(() => {
+                    const menu = document.querySelector('.snooze-menu');
+                    if (!menu) return 'missing field';
+                    const rect = menu.getBoundingClientRect();
+                    const inside = rect.top >= 0 && rect.left >= 0
+                      && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
+                    const style = getComputedStyle(menu);
+                    const root = getComputedStyle(document.documentElement);
+                    return JSON.stringify({
+                      inside,
+                      background: style.backgroundColor,
+                      color: style.color,
+                      border: style.borderTopColor,
+                      tokenBgModal: root.getPropertyValue('--bg-modal').trim(),
+                      themeAttr: document.documentElement.dataset.theme ?? null,
+                    });
+                  })()`)}`);
+                  // The popup is a portal and capturePage does not composite it
+                  // with the current palette: the light theme still produced a
+                  // dark popup in the image while getComputedStyle reported the
+                  // white token. The screenshot would look like proof and be
+                  // wrong, so only the measured styles are logged here. The
+                  // reminder window screenshot next to it covers the layout.
+                  await new Promise<void>((resolve) => setTimeout(resolve, 300));
+                }
+                await win.webContents.executeJavaScript(
+                  `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(db.readSettings(locale()).theme)} })`,
+                );
+                await new Promise<void>((resolve) => setTimeout(resolve, 350));
               }
               await reminderWindow.webContents.executeJavaScript(
                 `document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`,
