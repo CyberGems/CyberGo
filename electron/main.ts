@@ -2436,6 +2436,10 @@ if (!gotLock) {
             'Dentiste demain à 15 h',
             'Dentista domani alle 15',
             'Dentista amanhã às 15h',
+            // A monthly weekday rule and a written interval, which the
+            // preview has to render as a sentence, not as raw fields.
+            'Réunion le premier lundi du mois',
+            'Miete alle zwei Wochen',
           ]) {
             await win.webContents.executeJavaScript(`(() => {
               const input = document.querySelector('.quick-field input');
@@ -2448,6 +2452,32 @@ if (!gotLock) {
               "document.querySelector('.quick-preview')?.textContent ?? ''",
             )}`);
           }
+          // The phrase above is rendered in the active language, and the
+          // summary is where the four new locales differ most: the ordinal
+          // inflects in Spanish, Portuguese, French and Italian, and German
+          // uses the accusative after "jeden". One pass per locale keeps the
+          // six outputs side by side in the log.
+          const nthPhrase = 'Board meeting the first Monday of the month';
+          for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
+            await win.webContents.executeJavaScript(
+              `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
+            );
+            await new Promise<void>((resolve) => setTimeout(resolve, 350));
+            await win.webContents.executeJavaScript(`(() => {
+              const input = document.querySelector('.quick-field input');
+              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+              setter.call(input, ${JSON.stringify(nthPhrase)});
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            })()`);
+            await new Promise<void>((resolve) => setTimeout(resolve, 250));
+            bootLog(`nth summary [${code}]: ${await win.webContents.executeJavaScript(
+              "document.querySelector('.quick-preview')?.textContent ?? ''",
+            )}`);
+          }
+          await win.webContents.executeJavaScript(
+            `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 300));
 
           await evaluateReminders('show');
           setTimeout(async () => {

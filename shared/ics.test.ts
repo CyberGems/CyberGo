@@ -200,3 +200,16 @@ test('an end date in UTC keeps its UTC day', () => {
   const { events } = oneEvent('DTSTART:20260927T100000Z\nRRULE:FREQ=DAILY;UNTIL=20261231T235959Z\nSUMMARY:End');
   assert.equal(events[0].draft.recurrence?.until, '2026-12-31');
 });
+
+test('an ordinal weekday rule is kept as a monthly rule', () => {
+  // The first Monday of October 2026 is the 5th.
+  const first = oneEvent('DTSTART:20261005T100000\nRRULE:FREQ=MONTHLY;BYDAY=1MO\nSUMMARY:First Monday');
+  assert.equal(first.events[0].draft.recurrence?.freq, 'monthly');
+  assert.equal(first.events[0].draft.recurrence?.weekday, 1);
+  assert.equal(first.events[0].draft.recurrence?.weekOfMonth, 1);
+  assert.equal(first.events[0].draft.recurrence?.dayOfMonth, null);
+
+  const last = oneEvent('DTSTART:20261030T100000\nRRULE:FREQ=MONTHLY;BYDAY=-1FR\nSUMMARY:Last Friday');
+  assert.equal(last.events[0].draft.recurrence?.weekday, 5);
+  assert.equal(last.events[0].draft.recurrence?.weekOfMonth, -1);
+});

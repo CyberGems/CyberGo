@@ -88,13 +88,20 @@ export function nextDate(from: Date, rec: Recurrence): Date | null {
   if (rec.freq === 'daily') d.setDate(d.getDate() + n);
   else if (rec.freq === 'weekly') d.setDate(d.getDate() + 7 * n);
   else if (rec.freq === 'monthly') {
-    const monthIndex = d.getMonth() + n;
-    const year = d.getFullYear() + Math.floor(monthIndex / 12);
-    const month = monthIndex % 12;
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    // The day anchor lives in the recurrence, so clamping a short month never
-    // moves the series to the 28th for good.
-    d.setFullYear(year, month, Math.min(anchor ?? d.getDate(), lastDay));
+    const rule = weekdayRule(rec);
+    if (rule) {
+      const next = nthWeekdayOfMonth(d.getFullYear(), d.getMonth() + n, rule.weekday, rule.weekOfMonth);
+      if (!next) return null;
+      d.setFullYear(next.getFullYear(), next.getMonth(), next.getDate());
+    } else {
+      const monthIndex = d.getMonth() + n;
+      const year = d.getFullYear() + Math.floor(monthIndex / 12);
+      const month = monthIndex % 12;
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      // The day anchor lives in the recurrence, so clamping a short month never
+      // moves the series to the 28th for good.
+      d.setFullYear(year, month, Math.min(anchor ?? d.getDate(), lastDay));
+    }
   }
   else if (rec.freq === 'yearly') {
     // Yearly keeps the calendar month. setFullYear alone would roll February 29
@@ -122,6 +129,37 @@ function anchorDay(rec: Recurrence): number | null {
   return day >= 1 && day <= 31 ? Math.floor(day) : null;
 }
 
+/** The weekday and ordinal of a monthly rule, or null when the day anchor rules. */
+function weekdayRule(rec: Recurrence): { weekday: number; weekOfMonth: number } | null {
+  const day = Number(rec.weekday);
+  const week = Number(rec.weekOfMonth);
+  if (!Number.isInteger(day) || day < 0 || day > 6) return null;
+  if (!Number.isInteger(week) || week === 0 || week < -1 || week > 4) return null;
+  return { weekday: day, weekOfMonth: week };
+}
+
+/**
+ * The n-th weekday of a month, or the last one when `weekOfMonth` is -1.
+ *
+ * The month is a plain 0-based index and may fall outside 0..11: the date
+ * constructor normalizes it, so the caller does not have to do the arithmetic.
+ */
+export function nthWeekdayOfMonth(year: number, month: number, weekday: number, weekOfMonth: number): Date | null {
+  if (weekOfMonth === -1) {
+    const last = new Date(year, month + 1, 0);
+    const delta = (last.getDay() - weekday + 7) % 7;
+    return new Date(year, month, last.getDate() - delta, 0, 0, 0, 0);
+  }
+  const first = new Date(year, month, 1);
+  const delta = (weekday - first.getDay() + 7) % 7;
+  const day = 1 + delta + (weekOfMonth - 1) * 7;
+  const candidate = new Date(year, month, day);
+  // A fifth occurrence does not exist in every month, and the date would roll
+  // into the next one, so it is refused instead of being silently moved.
+  if (candidate.getMonth() !== ((month % 12) + 12) % 12) return null;
+  return new Date(year, month, day, 0, 0, 0, 0);
+}
+
 /**
  * Fills in the calendar day a monthly series must return to. Without it a
  * January 31 event would settle on the 28th of February and stay there.
@@ -132,6 +170,12 @@ export function normalizeRecurrence(rec: Recurrence | null, startLocal: string |
   if (freq !== 'daily' && freq !== 'weekly' && freq !== 'monthly' && freq !== 'yearly') return null;
   const interval = Math.max(1, Math.floor(Number(rec.interval) || 1));
   const until = validUntil(rec.until);
+  // A weekday rule only makes sense on a monthly series. Anything else keeps
+  // the fields empty instead of carrying a rule the engine would ignore.
+  const rule = freq === 'monthly' ? weekdayRule(rec) : null;
+  if (rule) {
+    return { freq, interval, until, dayOfMonth: null, weekday: rule.weekday, weekOfMonth: rule.weekOfMonth };
+  }
   let dayOfMonth = anchorDay(rec);
   if ((freq === 'monthly' || freq === 'yearly') && dayOfMonth == null && startLocal) {
     const day = Number(startLocal.slice(8, 10));

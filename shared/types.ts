@@ -71,6 +71,14 @@ export interface Recurrence {
   until: string | null;
   /** Optional calendar day to preserve for monthly recurrences, from 1 to 31. */
   dayOfMonth?: number | null;
+  /**
+   * Optional weekday rule for monthly recurrences, such as the first Monday or
+   * the last Friday. `weekday` is 0 for Sunday. `weekOfMonth` is 1 to 4, or -1
+   * for the last one. When this rule is set, `dayOfMonth` stays null: the
+   * weekday and its ordinal already pick the day.
+   */
+  weekday?: number | null;
+  weekOfMonth?: number | null;
 }
 
 export interface Group {

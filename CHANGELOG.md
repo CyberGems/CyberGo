@@ -6,6 +6,7 @@ Six-language UI. The interface, the tray menu, the native dialogs and the instal
 
 - The app, the tray menu, the settings panel, the reminder window and the About dialog are available in six languages.
 - Quick Add parses natural-language phrases in all six languages, including relative dates, weekdays with or without accents, times and recurrence in German, French, Italian and Portuguese.
+- A monthly series can repeat on the first, second, third or fourth weekday of the month, or on the last one, with the phrase understood in all six languages and the rule edited and shown in the item dialog.
 
 ## 0.1.0-alpha.9 - 2026-11-22
 

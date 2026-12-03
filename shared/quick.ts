@@ -1,5 +1,5 @@
 import type { Freq, Importance, Recurrence } from './types';
-import { formatLocalInput, nextDate, normalizeRecurrence } from './schedule';
+import { formatLocalInput, nextDate, nthWeekdayOfMonth, normalizeRecurrence } from './schedule';
 
 export interface QuickDraft {
   title: string;
@@ -44,9 +44,9 @@ const WEEKDAY_INDEX: Record<string, number> = {
 const NUMBER_WORDS: Record<string, number> = {
   cero: 0, zero: 0,
   uno: 1, una: 1, un: 1, one: 1, eins: 1, ein: 1, eine: 1, une: 1, uma: 1,
-  dos: 2, two: 2, zwei: 2, deux: 2, dois: 2, duas: 2,
+  dos: 2, two: 2, zwei: 2, deux: 2, due: 2, dois: 2, duas: 2,
   tres: 3, three: 3, drei: 3, trois: 3, tre: 3,
-  cuatro: 4, four: 4, vier: 4, quattro: 4, quatro: 4,
+  cuatro: 4, four: 4, vier: 4, quatre: 4, quattro: 4, quatro: 4,
   cinco: 5, five: 5, fünf: 5, funf: 5, cinq: 5, cinque: 5,
   seis: 6, six: 6, sechs: 6, sei: 6,
   siete: 7, seven: 7, sieben: 7, sept: 7, sette: 7, sete: 7,
@@ -355,13 +355,19 @@ function frequencyForUnit(raw: string): Freq | null {
     unit.startsWith('semana') || unit.startsWith('semanal') || unit.startsWith('week')
     || unit.startsWith('woche') || unit.startsWith('hebdo') || unit.startsWith('settiman')
   ) return 'weekly';
+  // "semaine" is the French week, and "mois" the French month; both are
+  // separate words from the Spanish and Italian ones, so they need their own
+  // prefix here instead of matching a shared stem.
+  if (unit.startsWith('semaine')) return 'weekly';
   if (
     unit.startsWith('mes') || unit.startsWith('mensual') || unit.startsWith('month')
     || unit.startsWith('monat') || unit.startsWith('mois') || unit.startsWith('mensil')
+    || unit === 'mese' || unit === 'mesi'
   ) return 'monthly';
   if (
     unit.startsWith('ano') || unit.startsWith('anual') || unit.startsWith('year')
     || unit.startsWith('jahr') || unit.startsWith('annee') || unit.startsWith('ann')
+    || unit === 'an' || unit.startsWith('ans') || unit.startsWith('anno') || unit.startsWith('anni')
   ) return 'yearly';
   return null;
 }
@@ -395,8 +401,65 @@ function nextWeekday(weekday: number, hour: number, minute: number, now: Date): 
   return candidate;
 }
 
+/**
+ * The first occurrence of an ordinal weekday on or after now, looking ahead a
+ * whole year so a monthly rule always finds one.
+ */
+function nextWeekdayOccurrence(weekday: number, weekOfMonth: number, hour: number, minute: number, now: Date): Date | null {
+  const baseMonth = now.getMonth();
+  for (let offset = 0; offset <= 12; offset += 1) {
+    const month = baseMonth + offset;
+    const day = nthWeekdayOfMonth(now.getFullYear(), month, weekday, weekOfMonth);
+    if (!day) continue;
+    const candidate = at(day, hour, minute);
+    if (candidate.getTime() > now.getTime()) return candidate;
+  }
+  return null;
+}
+
 /** Every word that can introduce a repeat, in any shipped language. */
-const EVERY_MARKER = String.raw`(?:cada|todos\s+los|todas\s+as|todos\s+os|todo|toda|los|every|each|jeden|jede|jedes|alle|chaque|tous\s+les|toutes\s+les|ogni|tutti\s+i|tutte\s+le)`;
+const EVERY_MARKER = String.raw`(?:a\s+cada|cada|todos\s+los|todas\s+as|todos\s+os|todo|toda|los|every|each|jeden|jede|jedes|alle|chaque|tous\s+les|toutes\s+les|ogni|tutti\s+i|tutte\s+le)`;
+
+/**
+ * The ordinal that names an occurrence inside a month, such as "the first
+ * Monday" or "the last Friday". `-1` marks the last one, the other values are
+ * the 1-based position. `fold` strips the accents before this table is read.
+ */
+const WEEK_ORDINAL: Record<string, number> = {
+  primer: 1, primero: 1, primera: 1, first: 1, erste: 1, erster: 1, erstes: 1,
+  premier: 1, premiere: 1, 'première': 1, primo: 1, prima: 1, primeiro: 1, primeira: 1,
+  segundo: 2, segunda: 2, second: 2, seconde: 2, zweite: 2, zweiter: 2, zweites: 2,
+  secondo: 2, seconda: 2,
+  tercer: 3, tercero: 3, tercera: 3, third: 3, dritte: 3, dritter: 3, drittes: 3,
+  troisieme: 3, 'troisième': 3, terzo: 3, terza: 3, terceiro: 3, terceira: 3,
+  cuarto: 4, cuarta: 4, fourth: 4, vierte: 4, vierter: 4, viertes: 4,
+  quatrieme: 4, 'quatrième': 4, quarto: 4, quarta: 4,
+  ultimo: -1, 'último': -1, ultima: -1, 'última': -1, last: -1,
+  letzte: -1, letzter: -1, letztes: -1,
+  dernier: -1, derniere: -1, 'dernière': -1,
+};
+
+/** The set of writeable ordinals for the month rule regex. */
+const ORDINAL_TOKEN = Object.keys(WEEK_ORDINAL).sort((a, b) => b.length - a.length).join('|');
+
+const MONTH_SUFFIX = String.raw`(?:del\s+mes|of\s+the\s+month|des\s+monats|du\s+mois|del\s+mese|do\s+m[eê]s|de\s+cada\s+mes(?:es)?|of\s+every\s+month(?:s)?|de\s+chaque\s+mois|di\s+ogni\s+mese|de\s+cada\s+m[eê]s)`;
+
+/**
+ * Reads "the first Monday of the month" and its equivalents, which the plain
+ * day-of-month anchor cannot express. The article in front of the ordinal is
+ * part of the phrase and is removed with it.
+ */
+function extractNthWeekday(rest: string): { rest: string; weekday: number; weekOfMonth: number } | null {
+  const hit = consume(
+    rest,
+    String.raw`${WB}(?:el\s+|los\s+|la\s+|las\s+|the\s+|il\s+|le\s+|la\s+|l['’]|una\s+|der\s+|den\s+|am\s+|o\s+|a\s+|na\s+|no\s+)?(${ORDINAL_TOKEN})\s+(${WEEKDAY_TOKEN})\s+${MONTH_SUFFIX}${WE}`,
+  );
+  if (!hit) return null;
+  const ordinal = WEEK_ORDINAL[fold(hit.match[1])];
+  const weekday = WEEKDAY_INDEX[fold(hit.match[2])];
+  if (ordinal == null || weekday == null) return null;
+  return { rest: hit.rest, weekday, weekOfMonth: ordinal };
+}
 
 function consumeRecurrenceUntil(rest: string): { rest: string; until: string } | null {
   const hit = consume(
@@ -409,6 +472,29 @@ function consumeRecurrenceUntil(rest: string): { rest: string; until: string } |
 }
 
 function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
+  const nth = extractNthWeekday(rest);
+  if (nth) {
+    // "the first Monday of the month" pins the day by weekday and ordinal, so
+    // it is a monthly series with no day-of-month anchor.
+    let remaining = nth.rest;
+    const until = consumeRecurrenceUntil(remaining);
+    if (until) remaining = until.rest;
+    const time = extractTime(remaining);
+    if (time) remaining = time.rest;
+    const hour = time ? resolveHour(time.hour, time.marker) : 9;
+    const minute = time?.minute ?? 0;
+    const recurrence: Recurrence = {
+      freq: 'monthly',
+      interval: 1,
+      until: until?.until ?? null,
+      dayOfMonth: null,
+      weekday: nth.weekday,
+      weekOfMonth: nth.weekOfMonth,
+    };
+    const start = nextWeekdayOccurrence(nth.weekday, nth.weekOfMonth, hour, minute, now);
+    if (!start) return null;
+    return { rest: remaining, recurrence, start };
+  }
   const dayMonthly = consume(
     rest,
     String.raw`${WB}(?:cada\s+|an\s+jedem\s+|jedem\s+|jeden\s+|no\s+dia\s+|o\s+dia\s+|dia\s+)?(?:el\s+|los\s+|the\s+|on\s+the\s+|il\s+|le\s+|dem\s+|den\s+|am\s+)?(?:d[ií]a|day|tag)?\s*(${NUMBER_TOKEN})(?:st|nd|rd|th|\.)?\s+(?:de\s+cada\s+mes(?:es)?|of\s+every\s+month(?:s)?|de\s+chaque\s+mois|di\s+ogni\s+mese|de\s+cada\s+m[eê]s|des\s+monats)${WE}`,
@@ -421,7 +507,7 @@ function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
     ? null
     : consume(
       rest,
-      String.raw`${WB}${EVERY_MARKER}\s+(?:(` + NUMBER_TOKEN + String.raw`)\s+)?(d[ií]a?s?|diari[oa]s?|daily|days?|semanas?|semanal(?:es)?|weekly|weeks?|m[eê]s(?:es)?|mensual(?:es)?|monthly|months?|a[nñ]os?|anual(?:es)?|yearly|years?|tage?n?|t[aä]glich|wochen?|w[oö]chentlich|monate?n?|monatlich|jahre?n?|j[aä]hrlich|jours?|quotidien(?:ne)?|semaines?|hebdomadaire|mois|mensuel(?:le)?|ann[eé]es?|ans?|annuel(?:le)?|giorn[oi]|giornalier[oa]|settimane?|settimanale|mese|mesi|mensile|anni|annuale|dias?|diariamente|semanalmente|mensalmente|anualmente)${WE}`,
+      String.raw`${WB}${EVERY_MARKER}\s+(?:(` + NUMBER_TOKEN + String.raw`)\s+)?(d[ií]a?s?|diari[oa]s?|daily|days?|semanas?|semanal(?:es)?|weekly|weeks?|m[eê]s(?:es)?|mensual(?:es)?|monthly|months?|a[nñ]os?|anual(?:es)?|yearly|years?|tage?n?|t[aä]glich|wochen?|w[oö]chentlich|monate?n?|monatlich|jahre?n?|j[aä]hrlich|jours?|quotidien(?:ne)?|semaines?|hebdomadaire|mois|mensuel(?:le)?|ann[eé]es?|ans?|annuel(?:le)?|giorn[oi]|giornalier[oa]|settimane?|settimanale|mese|mesi|mensile|anno|anni|annuale|dias?|diariamente|semanalmente|mensalmente|anualmente)${WE}`,
     );
   const monthlyDay = dayMonthly ? numberValue(dayMonthly.match[1].replace(/(?:st|nd|rd|th|\.)$/i, '')) : null;
   const weekdayName = weekday ? fold(weekday.match[1]) : null;

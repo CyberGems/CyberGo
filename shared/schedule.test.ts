@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { afterDismiss, buildSchedule, isDue, nextDate, normalizeRecurrence, parseLocal, tomorrowAtNine } from './schedule';
+import { afterDismiss, buildSchedule, isDue, nextDate, normalizeRecurrence, nthWeekdayOfMonth, parseLocal, tomorrowAtNine } from './schedule';
 import type { Item, Recurrence } from './types';
 
 function item(partial: Partial<Item>): Item {
@@ -219,4 +219,54 @@ test('a frequency nobody knows about is not guessed', () => {
   const unknown = normalizeRecurrence({ freq: 'hourly' as never, interval: 1, until: null }, '2026-01-05T10:00');
   assert.equal(unknown, null);
   assert.equal(nextDate(new Date(2026, 0, 5), { freq: 'hourly' as never, interval: 1, until: null }), null);
+});
+
+test('a monthly weekday rule lands on the nth weekday of each month', () => {
+  const firstMonday: Recurrence = { freq: 'monthly', interval: 1, until: null, weekday: 1, weekOfMonth: 1 };
+  const october = nextDate(new Date(2026, 8, 26, 9, 0, 0), firstMonday);
+  assert.equal(october?.getMonth(), 9);
+  assert.equal(october?.getDate(), 5);
+  const november = nextDate(october!, firstMonday);
+  assert.equal(november?.getDate(), 2);
+  const december = nextDate(november!, firstMonday);
+  assert.equal(december?.getDate(), 7);
+});
+
+test('the last weekday of a month stays on the last one', () => {
+  const lastFriday: Recurrence = { freq: 'monthly', interval: 1, until: null, weekday: 5, weekOfMonth: -1 };
+  const october = nextDate(new Date(2026, 8, 26, 9, 0, 0), lastFriday);
+  assert.equal(october?.getMonth(), 9);
+  assert.equal(october?.getDate(), 30);
+  const november = nextDate(october!, lastFriday);
+  assert.equal(november?.getMonth(), 10);
+  assert.equal(november?.getDate(), 27);
+});
+
+test('a weekday rule replaces the day anchor when it is normalized', () => {
+  const rule = normalizeRecurrence(
+    { freq: 'monthly', interval: 2, until: null, dayOfMonth: 15, weekday: 3, weekOfMonth: 2 },
+    '2026-09-15T09:00',
+  );
+  assert.equal(rule?.weekday, 3);
+  assert.equal(rule?.weekOfMonth, 2);
+  assert.equal(rule?.dayOfMonth, null);
+  assert.equal(rule?.interval, 2);
+});
+
+test('a weekday rule on a series that is not monthly is dropped', () => {
+  const weekly = normalizeRecurrence(
+    { freq: 'weekly', interval: 1, until: null, weekday: 1, weekOfMonth: 1 },
+    '2026-09-28T09:00',
+  );
+  assert.equal(weekly?.weekday, undefined);
+  assert.equal(weekly?.weekOfMonth, undefined);
+  assert.equal(weekly?.dayOfMonth, null);
+});
+
+test('a fifth weekday that a month does not have is refused', () => {
+  // February 2026 has four Mondays, so a fifth one has no date, while the
+  // fourth one is still found.
+  assert.equal(nthWeekdayOfMonth(2026, 1, 1, 4)?.getDate(), 23);
+  assert.equal(nthWeekdayOfMonth(2026, 1, 1, 5), null);
+  assert.equal(nthWeekdayOfMonth(2026, 1, 1, -1)?.getDate(), 23);
 });

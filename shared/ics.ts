@@ -239,11 +239,38 @@ function parseByMonthDay(rrule: string): number | null {
 }
 
 /**
+ * Reads an ordinal BYDAY part, such as `1MO` for the first Monday or `-1FR`
+ * for the last Friday. A plain weekday has no ordinal and returns null, since
+ * that shape describes a weekly rule instead.
+ */
+function parseOrdinalByDay(rrule: string): { weekday: number; weekOfMonth: number } | null {
+  const raw = /BYDAY=([^;]+)/i.exec(rrule)?.[1];
+  if (!raw) return null;
+  const match = /^([+-]?[1-4])(SU|MO|TU|WE|TH|FR|SA)$/i.exec(raw.trim());
+  if (!match) return null;
+  const ordinal = Number(match[1]);
+  const weekday = WEEKDAYS[match[2].toUpperCase()];
+  // The model stores -1 for the last occurrence. Negative ordinals beyond the
+  // last one have no equivalent here.
+  if (ordinal < -1) return null;
+  return { weekday, weekOfMonth: ordinal };
+}
+
+/**
  * Projects the series forward to the last occurrence of a counted rule and
  * returns that day, so a rule with COUNT does not become an endless series.
  */
-function countUntil(start: Date, freq: Freq, interval: number, count: number, dayOfMonth: number | null): string {
-  const recurrence: Recurrence = { freq, interval, until: null, dayOfMonth };
+function countUntil(
+  start: Date,
+  freq: Freq,
+  interval: number,
+  count: number,
+  dayOfMonth: number | null,
+  rule: { weekday: number; weekOfMonth: number } | null = null,
+): string {
+  const recurrence: Recurrence = rule
+    ? { freq: 'monthly', interval, until: null, dayOfMonth: null, weekday: rule.weekday, weekOfMonth: rule.weekOfMonth }
+    : { freq, interval, until: null, dayOfMonth };
   let current = new Date(start.getTime());
   for (let index = 1; index < count; index += 1) {
     const next = nextDate(current, recurrence);
@@ -272,6 +299,7 @@ function buildDraft(props: Prop[], index: number, errors: string[]): ItemDraft {
   const interval = Math.max(1, Number(/INTERVAL=(\d+)/.exec(rrule)?.[1] || '1') || 1);
   const byDay = parseByDay(rrule);
   const byMonthDay = parseByMonthDay(rrule);
+  const ordinalByDay = parseOrdinalByDay(rrule);
   const untilRaw = /UNTIL=([^;]+)/i.exec(rrule)?.[1] ?? '';
   const count = Number(/COUNT=(\d+)/i.exec(rrule)?.[1] ?? '0') || 0;
 
@@ -337,12 +365,16 @@ function buildDraft(props: Prop[], index: number, errors: string[]): ItemDraft {
 
   let recurrence: Recurrence | null = null;
   if (freq) {
-    // A monthly series without a calendar day drifts to the 28th of February
-    // and stays there, so the day of the start is used as the anchor.
-    const dayOfMonth = byMonthDay ?? ((freq === 'monthly' || freq === 'yearly') ? start.getDate() : null);
+    // An ordinal BYDAY, such as 1MO or -1FR, is a monthly weekday rule and
+    // needs no day-of-month anchor. Everything else keeps the calendar day.
+    const dayOfMonth = ordinalByDay
+      ? null
+      : byMonthDay ?? ((freq === 'monthly' || freq === 'yearly') ? start.getDate() : null);
     let until = untilRaw ? parseUntil(untilRaw) : null;
-    if (!until && count > 0) until = countUntil(start, freq, interval, count, dayOfMonth);
-    recurrence = { freq, interval, until, dayOfMonth };
+    if (!until && count > 0) until = countUntil(start, freq, interval, count, dayOfMonth, ordinalByDay);
+    recurrence = ordinalByDay
+      ? { freq: 'monthly', interval, until, dayOfMonth: null, weekday: ordinalByDay.weekday, weekOfMonth: ordinalByDay.weekOfMonth }
+      : { freq, interval, until, dayOfMonth };
   }
 
   const draft: ItemDraft = {

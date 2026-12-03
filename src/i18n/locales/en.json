@@ -590,5 +590,29 @@
   "filterCsv": "CSV",
   "filterCalendar": "Calendar",
   "mainWindowLoadFailed": "The CyberGo main window could not be loaded.",
-  "startFailed": "CyberGo could not start:"
+  "startFailed": "CyberGo could not start:",
+  "recurNthPattern": "every {ordinal} {weekday} of the month",
+  "recurNthFirst": "first",
+  "recurNthFirstF": "first",
+  "recurNthSecond": "second",
+  "recurNthSecondF": "second",
+  "recurNthThird": "third",
+  "recurNthThirdF": "third",
+  "recurNthFourth": "fourth",
+  "recurNthFourthF": "fourth",
+  "recurNthLast": "last",
+  "recurNthLastF": "last",
+  "recurNthWeekdays": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "recurNthGenders": "mmmmmmm",
+  "recurMonthlyRule": "Monthly rule",
+  "recurDayOfMonth": "Day of the month",
+  "recurWeekday": "Weekday"
 }

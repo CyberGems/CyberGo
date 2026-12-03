@@ -155,6 +155,8 @@ export function asDraft(value: unknown): ItemDraft | null {
         interval: Math.max(1, Math.floor(Number(recurrence.interval) || 1)),
         until: recurrence.until == null ? null : asText(recurrence.until, 10),
         dayOfMonth: recurrence.dayOfMonth == null ? null : Number(recurrence.dayOfMonth),
+        weekday: recurrence.weekday == null ? null : Number(recurrence.weekday),
+        weekOfMonth: recurrence.weekOfMonth == null ? null : Number(recurrence.weekOfMonth),
       }
       : null,
     remindMinutes: Math.max(0, Math.floor(Number(raw.remindMinutes) || 0)),

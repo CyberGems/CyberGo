@@ -168,6 +168,35 @@ test('a valid end of a recurrence is kept', () => {
   assert.equal(draft.recurrence?.until, '2026-12-31');
 });
 
+test('a monthly weekday rule survives the CSV round trip', () => {
+  const item = {
+    ...{
+      id: '1', kind: 'event' as const, title: 'Board', notes: '', allDay: false,
+      startAt: '2026-10-05T07:00:00.000Z', endAt: null, importance: 'normal' as const,
+      color: '', groupId: null, remindMinutes: 0, occurrenceAt: null, nextFireAt: null,
+      snoozeUntil: null, alertKey: null, completedAt: null, deletedAt: null, remoteId: null,
+      syncRev: 0, createdAt: '', updatedAt: '',
+    },
+    recurrence: { freq: 'monthly' as const, interval: 1, until: null, weekday: 1, weekOfMonth: -1 },
+  };
+  const row = itemToCsvRow(item, []);
+  assert.equal(row.recurrence_weekday, '1');
+  assert.equal(row.recurrence_week_of_month, '-1');
+  const csv = toCsv([row]);
+  const rows = parseCsv(csv);
+  const { draft } = rowToDraft(rows[0], []);
+  assert.equal(draft.recurrence?.weekday, 1);
+  assert.equal(draft.recurrence?.weekOfMonth, -1);
+  assert.equal(draft.recurrence?.dayOfMonth, null);
+});
+
+test('a weekday rule without its ordinal falls back to the day of the start', () => {
+  const rows = parseCsv('kind,title,start_at,recurrence_freq,recurrence_day_of_month,recurrence_weekday\nevent,Half,2026-01-31 09:00,monthly,,3\n');
+  const { draft } = rowToDraft(rows[0], []);
+  assert.equal(draft.recurrence?.weekday, undefined);
+  assert.equal(draft.recurrence?.dayOfMonth, 31);
+});
+
 test('a monthly rule without a day of the month takes the day of the start', () => {
   const rows = parseCsv('kind,title,start_at,recurrence_freq\nevent,Monthly,2026-01-31 09:00,monthly\n');
   const { draft } = rowToDraft(rows[0], []);

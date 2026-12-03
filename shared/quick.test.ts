@@ -583,3 +583,72 @@ test('portuguese repeats are read', () => {
 
   assert.equal(parseQuick('Lembre-me de ligar para a Laura amanhã', now).title, 'Ligar para a Laura');
 });
+
+/* -------------------------------------------------------------------------- */
+/* Ordinal weekdays and written intervals                                      */
+/* -------------------------------------------------------------------------- */
+
+test('the nth weekday of the month is read in every language', () => {
+  const cases: [string, string, number, number][] = [
+    ['Cita el primer lunes del mes', 'Cita', 1, 1],
+    ['Cita el último viernes del mes', 'Cita', 5, -1],
+    ['Cita el segundo martes del mes', 'Cita', 2, 2],
+    ['Rendez-vous le premier lundi du mois', 'Rendez-vous', 1, 1],
+    ['Rendez-vous le dernier vendredi du mois', 'Rendez-vous', 5, -1],
+    ['Appuntamento il primo lunedì del mese', 'Appuntamento', 1, 1],
+    ["Appuntamento l'ultimo venerdì del mese", 'Appuntamento', 5, -1],
+    ['Termin der erste Montag des Monats', 'Termin', 1, 1],
+    ['Termin der letzte Freitag des Monats', 'Termin', 5, -1],
+    ['Meeting the first Monday of the month', 'Meeting', 1, 1],
+    ['Meeting the last Friday of the month', 'Meeting', 5, -1],
+  ];
+  for (const [phrase, title, weekday, weekOfMonth] of cases) {
+    const parsed = parseQuick(phrase, now);
+    assert.equal(parsed.title, title, phrase);
+    assert.equal(parsed.recurrence?.freq, 'monthly', phrase);
+    assert.equal(parsed.recurrence?.weekday, weekday, phrase);
+    assert.equal(parsed.recurrence?.weekOfMonth, weekOfMonth, phrase);
+    assert.equal(parsed.recurrence?.dayOfMonth, null, phrase);
+  }
+  // Saturday 26 September 2026: the first Monday is 5 October.
+  assert.equal(stamp(parseQuick('Cita el primer lunes del mes', now).start), '2026-10-05 09:00');
+  assert.equal(stamp(parseQuick('Meeting the last Friday of the month', now).start), '2026-10-30 09:00');
+});
+
+test('a written interval works in the four new languages', () => {
+  const cases: [string, string, number][] = [
+    ['Reunión cada dos semanas', 'Reunión', 2],
+    ['Réunion toutes les deux semaines', 'Réunion', 2],
+    ['Riunione ogni due settimane', 'Riunione', 2],
+    ['Reunião a cada duas semanas', 'Reunião', 2],
+    ['Miete alle zwei Wochen', 'Miete', 2],
+    ['Tous les deux ans', '', 2],
+    ['ogni due anni', '', 2],
+    ['cada dois anos', '', 2],
+  ];
+  for (const [phrase, title, interval] of cases) {
+    const parsed = parseQuick(phrase, now);
+    assert.equal(parsed.title, title, phrase);
+    assert.equal(parsed.recurrence?.interval, interval, phrase);
+  }
+});
+
+test('a single word monthly and yearly repeat is read', () => {
+  const frenchWeek = parseQuick('chaque semaine', now);
+  assert.equal(frenchWeek.recurrence?.freq, 'weekly');
+  assert.equal(frenchWeek.title, '');
+
+  const frenchYear = parseQuick('chaque an', now);
+  assert.equal(frenchYear.recurrence?.freq, 'yearly');
+
+  const italianYear = parseQuick('ogni anno', now);
+  assert.equal(italianYear.recurrence?.freq, 'yearly');
+
+  const italianMonth = parseQuick('Fattura ogni mese', now);
+  assert.equal(italianMonth.recurrence?.freq, 'monthly');
+  assert.equal(italianMonth.title, 'Fattura');
+
+  const portugueseMonth = parseQuick('Fatura todo mês', now);
+  assert.equal(portugueseMonth.recurrence?.freq, 'monthly');
+  assert.equal(portugueseMonth.title, 'Fatura');
+});

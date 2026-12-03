@@ -31,7 +31,37 @@ function draftFrom(text: string, armed: QuickPreset | null, groupId: string | nu
   };
 }
 
+/** The masculine and feminine ordinal of each position, read statically so the guard sees both. */
+function ordinalWords(copy: Copy): [string, string][] {
+  return [
+    [copy.recurNthFirst, copy.recurNthFirstF],
+    [copy.recurNthSecond, copy.recurNthSecondF],
+    [copy.recurNthThird, copy.recurNthThirdF],
+    [copy.recurNthFourth, copy.recurNthFourthF],
+    [copy.recurNthLast, copy.recurNthLastF],
+  ];
+}
+
+/**
+ * The phrase for a monthly weekday rule, such as "every first Monday of the
+ * month". The ordinal is picked in the gender of the weekday, because Spanish,
+ * Portuguese, French and Italian inflect it: "el primer lunes" but "la primera
+ * segunda-feira". German uses the accusative after "jeden", so both forms are
+ * the same there.
+ */
+function nthPhrase(copy: Copy, weekday: number, weekOfMonth: number): string {
+  const index = weekOfMonth === -1 ? 4 : Math.min(4, Math.max(0, weekOfMonth - 1));
+  const [masculine, feminine] = ordinalWords(copy)[index];
+  const ordinal = copy.recurNthGenders[weekday] === 'f' ? feminine : masculine;
+  return copy.recurNthPattern
+    .replace('{ordinal}', ordinal)
+    .replace('{weekday}', copy.recurNthWeekdays[weekday] ?? '');
+}
+
 function recurrenceSummary(copy: Copy, recurrence: NonNullable<ReturnType<typeof parseQuick>['recurrence']>) {
+  if (recurrence.weekday != null && recurrence.weekOfMonth != null) {
+    return `${copy.repeat}: ${nthPhrase(copy, recurrence.weekday, recurrence.weekOfMonth)}`;
+  }
   if (recurrence.dayOfMonth) return `${copy.repeat}: ${copy.recurOnDay} ${recurrence.dayOfMonth}`;
   const unit = recurrence.freq === 'daily'
     ? copy.daily

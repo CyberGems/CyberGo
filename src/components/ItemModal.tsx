@@ -82,6 +82,19 @@ function monthlyAnchor(draft: ItemDraft): ItemDraft['recurrence'] {
 }
 
 /**
+ * The weekday of the start date, used as the first guess when the user turns
+ * a monthly series into a "first Monday" rule. Falls back to Monday when the
+ * draft has no readable start yet.
+ */
+function weekdayOfStart(draft: ItemDraft): number {
+  try {
+    return parseLocal(draft.startLocal || '', draft.allDay).getDay();
+  } catch {
+    return 1;
+  }
+}
+
+/**
  * Moving the start drags the end along by the same amount, so the item keeps
  * its duration instead of turning into "end before start". An end that was
  * already behind the start is clamped onto the new start, which also clears
@@ -313,9 +326,17 @@ export default function ItemModal({
               <input type="number" min={1} value={draft.recurrence.interval} onChange={(e) => set({ recurrence: { ...draft.recurrence!, interval: Number(e.target.value) || 1 } })} />
               <select value={draft.recurrence.freq} onChange={(e) => {
                 const freq = e.target.value as 'daily' | 'weekly' | 'monthly' | 'yearly';
-                const anchor = freq === 'monthly' && draft.recurrence?.dayOfMonth == null
-                  ? monthlyAnchor(draft)?.dayOfMonth ?? null
-                  : draft.recurrence!.dayOfMonth ?? null;
+                // A weekday rule only exists on a monthly series. Leaving
+                // monthly drops it, and coming back must not invent a day
+                // anchor next to a rule that is no longer there.
+                if (freq !== 'monthly') {
+                  set({ recurrence: { ...draft.recurrence!, freq, weekday: null, weekOfMonth: null } });
+                  return;
+                }
+                const keepsRule = draft.recurrence?.weekday != null;
+                const anchor = keepsRule
+                  ? null
+                  : draft.recurrence!.dayOfMonth ?? monthlyAnchor(draft)?.dayOfMonth ?? null;
                 set({ recurrence: { ...draft.recurrence!, freq, dayOfMonth: anchor } });
               }}>
                 <option value="daily">{copy.daily}</option>
@@ -329,6 +350,68 @@ export default function ItemModal({
             <span>{copy.until} ({copy.optional})</span>
             <input type="date" value={draft.recurrence.until || ''} onChange={(e) => set({ recurrence: { ...draft.recurrence!, until: e.target.value || null } })} />
           </label>
+          {/* A monthly series can pin a calendar day or a weekday rule, and
+              both are edited here. The weekday rule wins when it is set, so
+              choosing one clears the other. */}
+          {draft.recurrence.freq === 'monthly' && (
+            <>
+              <label className="field">
+                <span>{copy.recurMonthlyRule}</span>
+                <select
+                  value={draft.recurrence.weekday != null ? 'weekday' : 'day'}
+                  onChange={(e) => {
+                    if (e.target.value === 'weekday') {
+                      set({
+                        recurrence: {
+                          ...draft.recurrence!,
+                          dayOfMonth: null,
+                          weekday: draft.recurrence!.weekday ?? weekdayOfStart(draft),
+                          weekOfMonth: draft.recurrence!.weekOfMonth ?? 1,
+                        },
+                      });
+                    } else {
+                      set({
+                        recurrence: {
+                          ...draft.recurrence!,
+                          weekday: null,
+                          weekOfMonth: null,
+                          dayOfMonth: monthlyAnchor(draft)?.dayOfMonth ?? null,
+                        },
+                      });
+                    }
+                  }}
+                >
+                  <option value="day">{copy.recurDayOfMonth}</option>
+                  <option value="weekday">{copy.recurWeekday}</option>
+                </select>
+              </label>
+              {draft.recurrence.weekday != null && (
+                <div className="field">
+                  <span>{copy.recurWeekday}</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <select
+                      value={draft.recurrence.weekOfMonth ?? 1}
+                      onChange={(e) => set({ recurrence: { ...draft.recurrence!, weekOfMonth: Number(e.target.value) } })}
+                    >
+                      <option value={1}>{copy.recurNthFirst}</option>
+                      <option value={2}>{copy.recurNthSecond}</option>
+                      <option value={3}>{copy.recurNthThird}</option>
+                      <option value={4}>{copy.recurNthFourth}</option>
+                      <option value={-1}>{copy.recurNthLast}</option>
+                    </select>
+                    <select
+                      value={draft.recurrence.weekday ?? 1}
+                      onChange={(e) => set({ recurrence: { ...draft.recurrence!, weekday: Number(e.target.value) } })}
+                    >
+                      {copy.recurNthWeekdays.map((name, index) => (
+                        <option key={index} value={index}>{name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
       <div className="error">{endInvalid ? copy.badEnd : error}</div>

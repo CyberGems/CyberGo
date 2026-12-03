@@ -16,6 +16,10 @@ export const CSV_HEADERS = [
   'recurrence_day_of_month',
   'recurrence_until',
   'remind_minutes',
+  // Appended rather than inserted, so a file written by an older build keeps
+  // its column order and still imports.
+  'recurrence_weekday',
+  'recurrence_week_of_month',
 ] as const;
 
 const LEGACY_HEADERS = ['start date', 'subject', 'group'];
@@ -435,6 +439,24 @@ function parseDayOfMonth(value: string): number | null {
   return day >= 1 && day <= 31 ? day : null;
 }
 
+/** Reads the optional weekday of a monthly rule, 0 for Sunday through 6. */
+function parseWeekday(value: string): number | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  const day = Number(raw);
+  if (!Number.isInteger(day) || day < 0 || day > 6) return null;
+  return day;
+}
+
+/** Reads the optional ordinal of a monthly rule, 1 to 4 or -1 for the last one. */
+function parseWeekOfMonth(value: string): number | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  const week = Number(raw);
+  if (!Number.isInteger(week)) return null;
+  return week === -1 || (week >= 1 && week <= 4) ? week : null;
+}
+
 /**
  * A monthly series without a calendar day slides to the 28th of February and
  * stays there, so the day of the start date is used as the anchor.
@@ -479,6 +501,8 @@ export function itemToCsvRow(item: Item, groups: Group[]): Record<string, string
     recurrence_day_of_month: item.recurrence?.dayOfMonth ? String(item.recurrence.dayOfMonth) : '',
     recurrence_until: item.recurrence?.until ?? '',
     remind_minutes: String(item.remindMinutes ?? 0),
+    recurrence_weekday: item.recurrence?.weekday == null ? '' : String(item.recurrence.weekday),
+    recurrence_week_of_month: item.recurrence?.weekOfMonth == null ? '' : String(item.recurrence.weekOfMonth),
   };
 }
 
@@ -513,10 +537,13 @@ export function rowToDraft(row: Record<string, string>, groups: Group[]): { draf
   const freq = asFreq(field(row, 'recurrence_freq'));
   const interval = Math.max(1, Number(field(row, 'recurrence_interval') || '1') || 1);
   const dayOfMonth = parseDayOfMonth(field(row, 'recurrence_day_of_month'));
+  const weekday = parseWeekday(field(row, 'recurrence_weekday'));
+  const weekOfMonth = parseWeekOfMonth(field(row, 'recurrence_week_of_month'));
   const until = parseUntil(field(row, 'recurrence_until'));
   const groupName = field(row, 'group').trim();
   const existing = groups.find((g) => g.name.toLowerCase() === groupName.toLowerCase());
   const remind = Math.max(0, Number(field(row, 'remind_minutes') || '0') || 0);
+  const rule = weekday != null && weekOfMonth != null ? { weekday, weekOfMonth } : null;
   const draft: ItemDraft = {
     kind,
     title,
@@ -531,7 +558,8 @@ export function rowToDraft(row: Record<string, string>, groups: Group[]): { draf
       freq,
       interval,
       until,
-      dayOfMonth: dayOfMonth ?? anchorFromStart(freq, startRaw),
+      dayOfMonth: rule ? null : dayOfMonth ?? anchorFromStart(freq, startRaw),
+      ...(rule ?? {}),
     } : null,
     remindMinutes: remind,
   };

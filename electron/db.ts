@@ -523,6 +523,20 @@ function validDay(value: unknown): number | null {
   return day >= 1 && day <= 31 ? Math.floor(day) : null;
 }
 
+/** A weekday rule reads 0 for Sunday through 6 for Saturday. */
+function validWeekday(value: unknown): number | null {
+  const day = Number(value);
+  if (!Number.isInteger(day)) return null;
+  return day >= 0 && day <= 6 ? day : null;
+}
+
+/** A month rule reads 1 to 4 for the nth occurrence, or -1 for the last one. */
+function validWeekOfMonth(value: unknown): number | null {
+  const week = Number(value);
+  if (!Number.isInteger(week)) return null;
+  return week === -1 || (week >= 1 && week <= 4) ? week : null;
+}
+
 /** The local calendar day of an ISO timestamp, used to anchor a monthly series. */
 function localDateString(iso: string | null): string | null {
   if (!iso) return null;
@@ -560,6 +574,8 @@ function parseRecurrence(
     interval: Math.max(1, Number(parsed.interval) || 1),
     until: parsed.until || null,
     dayOfMonth: validDay(parsed.dayOfMonth) ?? validDay(anchorColumn),
+    weekday: validWeekday(parsed.weekday),
+    weekOfMonth: validWeekOfMonth(parsed.weekOfMonth),
   };
   return normalizeRecurrence(base, startLocal);
 }

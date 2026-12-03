@@ -549,6 +549,44 @@ test('a database from a newer build is left untouched', async () => {
   }
 });
 
+test('a monthly weekday rule survives a save and a reload', async () => {
+  const dir = tempDir();
+  const database = path.join(dir, 'cybergo.db');
+
+  try {
+    await db.initDatabase(database, wasm, 'en');
+    const item = db.saveItem({
+      kind: 'event',
+      title: 'Junta',
+      notes: '',
+      allDay: false,
+      startLocal: '2026-10-05T10:00',
+      endLocal: null,
+      importance: 'normal',
+      color: '',
+      groupId: null,
+      recurrence: { freq: 'monthly', interval: 1, until: null, weekday: 1, weekOfMonth: -1 },
+      remindMinutes: 0,
+    });
+    db.flush();
+
+    const stored = db.listItems().find((row) => row.id === item.id);
+    assert.equal(stored?.recurrence?.weekday, 1);
+    assert.equal(stored?.recurrence?.weekOfMonth, -1);
+    assert.equal(stored?.recurrence?.dayOfMonth, null);
+
+    const handle = await openFile(database);
+    const row = valuesOf(handle.exec('SELECT recurrence FROM items WHERE id = ?', [item.id]));
+    const json = JSON.parse(String(row[0]?.[0]));
+    assert.equal(json.weekday, 1);
+    assert.equal(json.weekOfMonth, -1);
+    handle.close();
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('changing only the reminder keeps the occurrence the series had reached', async () => {
   const dir = tempDir();
   const database = path.join(dir, 'cybergo.db');
