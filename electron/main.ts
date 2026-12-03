@@ -17,6 +17,9 @@ import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, 
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
 import { findReleaseInstaller, UpdateInstaller, type ReleaseInstaller } from './updater';
+import { copyOf } from '../src/i18n';
+import { intlLocale, resolveLanguage } from '../shared/languages';
+import type { Lang } from '../shared/types';
 import { isPortableBuild, portableExecutableFile, portableUserDataPath } from './portable';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberGo'));
@@ -67,7 +70,25 @@ const REMINDER_MIN_WIDTH = 340;
 const REMINDER_MIN_HEIGHT = 380;
 const REMINDER_MAX_HEIGHT = 900;
 const REMINDER_PREVIEW_DURATION = 3_000;
-const locale = () => (app.getLocale().toLowerCase().startsWith('es') ? 'es' : 'en') as 'es' | 'en';
+/**
+ * The language the main process speaks: the stored setting when it is readable,
+ * otherwise the OS locale. The database is opened after the first calls, so
+ * `db.getSetting` is guarded instead of reading a half-initialized module.
+ */
+function locale(): Lang {
+  let stored: string | null = null;
+  try {
+    stored = db.getSetting('language');
+  } catch {
+    stored = null;
+  }
+  return resolveLanguage(stored, app.getLocale());
+}
+
+/** The catalog the main process renders from, same one the renderer uses. */
+function mainCopy() {
+  return copyOf(locale());
+}
 
 function fromPublic(rel: string): string {
   const candidates = [
@@ -232,13 +253,13 @@ function persistMainWindowState() {
 function displayInfoList(): DisplayInfo[] {
   const primary = screen.getPrimaryDisplay();
   const displays = screen.getAllDisplays();
-  const es = locale() === 'es';
+  const copy = mainCopy();
   return [
     ...displays.filter((display) => display.id === primary.id),
     ...displays.filter((display) => display.id !== primary.id),
   ].map((display, index) => ({
     id: display.id,
-    label: `${es ? 'Pantalla' : 'Display'} ${index + 1} · ${display.bounds.width}×${display.bounds.height}${display.id === primary.id ? ` (${es ? 'Principal' : 'Primary'})` : ''}`,
+    label: `${copy.displayLabel.replace('{n}', String(index + 1))} · ${display.bounds.width}×${display.bounds.height}${display.id === primary.id ? ` (${copy.displayPrimary})` : ''}`,
     isPrimary: display.id === primary.id,
     ...display.bounds,
     workArea: display.workArea,
@@ -359,9 +380,10 @@ function previewReminderItems(): Item[] {
       updatedAt: now.toISOString(),
     };
   };
+  const copy = mainCopy();
   return [
-    make('preview-reminder-1', locale() === 'es' ? 'Revisar el informe semanal' : 'Review the weekly report', 20, 'task'),
-    make('preview-reminder-2', locale() === 'es' ? 'Llamar a Laura' : 'Call Laura', 90, 'event'),
+    make('preview-reminder-1', copy.previewReminderTask, 20, 'task'),
+    make('preview-reminder-2', copy.previewReminderEvent, 90, 'event'),
   ];
 }
 
@@ -432,7 +454,7 @@ async function createReminderWindow(alwaysOnTop: boolean) {
   // The renderer loads the main bundle, so its document title would otherwise
   // replace the window title with the plain app name after navigation.
   win.webContents.on('did-finish-load', () => {
-    if (!win.isDestroyed()) win.setTitle('CyberGo · Reminders');
+    if (!win.isDestroyed()) win.setTitle(mainCopy().reminderWindowTitle);
   });
   // The window opens with this size, so the first resize that the system
   // may report is not taken for a size of the user.
@@ -543,15 +565,15 @@ function hideReminders() {
 function toastFor(fresh: Item[]) {
   if (!fresh.length || !Notification.isSupported()) return;
   const settings = db.readSettings(locale());
-  const es = locale() === 'es';
+  const copy = mainCopy();
   // The title of a reminder is part of the agenda, so it is not written
   // where anyone can read it while the session is locked.
   const title = fresh.length === 1 && !(sessionLocked && !remindersReadableWhileLocked())
     ? fresh[0].title
-    : es ? `${fresh.length} avisos pendientes` : `${fresh.length} pending reminders`;
+    : pluralPending(copy, fresh.length);
   const note = new Notification({
     title: `CyberGo: ${title}`,
-    body: es ? 'Clic para ver los avisos' : 'Click to view reminders',
+    body: copy.toastClick,
     silent: !settings.soundEnabled,
     icon: fromPublic('icon.png'),
     // No actions here: Electron only delivers toast buttons on macOS, and
@@ -839,7 +861,7 @@ function createMain() {
     // restarting, and there the log is enough.
     console.error('CyberGo: the main window could not be loaded.', error);
     if (!dev) {
-      dialog.showErrorBox('CyberGo', 'No se pudo cargar la ventana principal de CyberGo.\nThe CyberGo main window could not be loaded.');
+      dialog.showErrorBox('CyberGo', mainCopy().mainWindowLoadFailed);
       app.exit(1);
     }
   });
@@ -854,18 +876,47 @@ function createMain() {
 // pushed over 'tray-menu-state' and items report back through
 // 'tray-menu-action'.
 
-const SUITE_SHORT_DESCS: Record<string, { es: string; en: string }> = {
-  cyberclock: { es: 'Reloj de escritorio', en: 'Desktop Clock' },
-  cyberfeeds: { es: 'Lector RSS', en: 'RSS Reader' },
-  cybergo: { es: 'Avisos y eventos', en: 'Events and reminders' },
-  cyberlauncher: { es: 'Lanzador de apps', en: 'App Launcher' },
-  cybermanager: { es: 'Administrador de tareas', en: 'Task Manager' },
-  cybernotes: { es: 'Notas', en: 'Note Taking' },
-  cyberpaste: { es: 'Portapapeles', en: 'Clipboard Manager' },
-  cybersnap: { es: 'Captura de pantalla', en: 'Screen Capture' },
-  cybertray: { es: 'Accesos directos', en: 'Shortcut Manager' },
-  cyberwall: { es: 'Firewall', en: 'Firewall' },
-};
+/**
+ * Slugs of the suite apps, in the order the tray flyout lists them when
+ * `suite/suite.json` is unavailable.
+ */
+const SUITE_SLUGS = [
+  'cyberclock',
+  'cyberfeeds',
+  'cybergo',
+  'cyberlauncher',
+  'cybermanager',
+  'cybernotes',
+  'cyberpaste',
+  'cybersnap',
+  'cybertray',
+  'cyberwall',
+] as const;
+
+/**
+ * Short description of a suite app, read from the same catalog as the UI.
+ *
+ * This used to be a second `{ es, en }` table here, which meant a new language
+ * could reach the window and never the tray flyout.
+ */
+function suiteDesc(copy: ReturnType<typeof mainCopy>, slug: string): string {
+  const pitches = copy.about.suitePitches as Record<string, string | undefined>;
+  return pitches[slug] ?? pitches.cyberclock ?? slug;
+}
+
+/**
+ * A counted reminder title.
+ *
+ * Spanish, French, Italian and Portuguese select a `many` category at a
+ * million, and a two-way singular/plural branch would drop it. The category
+ * comes from `Intl.PluralRules`, and the fallback keeps a language whose
+ * catalog has no family readable instead of blank.
+ */
+function pluralPending(copy: ReturnType<typeof mainCopy>, count: number): string {
+  const family = copy.toastPending as Record<string, string | undefined>;
+  const category = new Intl.PluralRules(intlLocale(locale())).select(count);
+  return (family[category] ?? family.other ?? '').replace('{count}', String(count));
+}
 
 // Help destinations for the tray menu; every URL points at a page that exists.
 const TRAY_HELP_URLS = {
@@ -983,29 +1034,28 @@ async function checkForUpdates(): Promise<UpdateCheck & { installer?: ReleaseIns
   }
 }
 
-function getSuiteAppsList(lang: 'es' | 'en') {
+function getSuiteAppsList(lang: Lang) {
+  const copy = copyOf(lang);
   try {
     const dataPath = fromPublic('suite/suite.json');
     if (fs.existsSync(dataPath)) {
       const raw = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as {
-        apps?: Array<{ slug: string; name: string; tagline?: { es?: string; en?: string }; site?: string }>;
+        apps?: Array<{ slug: string; name: string; site?: string }>;
       };
-      if (raw && Array.isArray(raw.apps)) {
+      if (raw && Array.isArray(raw.apps) && raw.apps.length > 0) {
         return raw.apps.map((a) => ({
           slug: a.slug,
           name: a.name,
-          desc: (SUITE_SHORT_DESCS[a.slug] && SUITE_SHORT_DESCS[a.slug][lang])
-            || (a.tagline && a.tagline[lang])
-            || a.name,
+          desc: suiteDesc(copy, a.slug),
           site: a.site || `https://cybergems.org/apps/${a.slug}/`,
         }));
       }
     }
   } catch { /* fall back to the built-in list */ }
-  return Object.entries(SUITE_SHORT_DESCS).map(([slug, descObj]) => ({
+  return SUITE_SLUGS.map((slug) => ({
     slug,
     name: slug.charAt(0).toUpperCase() + slug.slice(1),
-    desc: descObj[lang] || descObj.en,
+    desc: suiteDesc(copy, slug),
     site: `https://cybergems.org/apps/${slug}/`,
   }));
 }
@@ -1040,6 +1090,7 @@ function buildTrayMenuState(resetView: boolean) {
     isVisible: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()),
     shortcut: 'Alt+G',
     hasPassword: db.hasPassword(),
+    text: copyOf(lang).tray,
     suiteApps: getSuiteAppsList(lang),
     flyoutSide: trayMenuFlyoutSide,
     verticalAlign: trayMenuVerticalAlign,
@@ -1525,6 +1576,7 @@ function buildTrayPinTipState(automatic: boolean) {
     lang: settings.language,
     theme: settings.theme,
     automatic,
+    text: copyOf(settings.language).pinTip,
   };
 }
 
@@ -1828,6 +1880,10 @@ function registerIpc() {
     if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
       trayPinTipWin.webContents.send('tray-pin-tip-state', buildTrayPinTipState(trayPinTipAutomatic));
     }
+    // The tray menu of the next right click is built from the new setting, and
+    // a window that is already prewarmed is updated in place, so the language
+    // change is visible without a restart.
+    updateCustomTrayMenuState();
     return db.readSettings(locale());
   });
 
@@ -2060,11 +2116,11 @@ function registerIpc() {
     refuseWhenLocked(e);
     const result = mainWindow
       ? await dialog.showOpenDialog(mainWindow, {
-        filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg'] }],
+        filters: [{ name: mainCopy().filterAudio, extensions: ['mp3', 'wav', 'ogg'] }],
         properties: ['openFile'],
       })
       : await dialog.showOpenDialog({
-        filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg'] }],
+        filters: [{ name: mainCopy().filterAudio, extensions: ['mp3', 'wav', 'ogg'] }],
         properties: ['openFile'],
       });
     if (result.canceled || !result.filePaths[0]) return null;
@@ -2141,11 +2197,11 @@ function registerIpc() {
     const result = mainWindow
       ? await dialog.showSaveDialog(mainWindow, {
         defaultPath: 'cybergo.csv',
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        filters: [{ name: mainCopy().filterCsv, extensions: ['csv'] }],
       })
       : await dialog.showSaveDialog({
         defaultPath: 'cybergo.csv',
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        filters: [{ name: mainCopy().filterCsv, extensions: ['csv'] }],
       });
     if (result.canceled || !result.filePath) return false;
     const dumped = db.exportRows();
@@ -2162,11 +2218,11 @@ function registerIpc() {
     refuseWhenLocked(e);
     const result = mainWindow
       ? await dialog.showOpenDialog(mainWindow, {
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        filters: [{ name: mainCopy().filterCsv, extensions: ['csv'] }],
         properties: ['openFile'],
       })
       : await dialog.showOpenDialog({
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        filters: [{ name: mainCopy().filterCsv, extensions: ['csv'] }],
         properties: ['openFile'],
       });
     if (result.canceled || !result.filePaths[0]) return null;
@@ -2219,11 +2275,11 @@ function registerIpc() {
     refuseWhenLocked(e);
     const result = mainWindow
       ? await dialog.showOpenDialog(mainWindow, {
-        filters: [{ name: 'Calendar', extensions: ['ics'] }],
+        filters: [{ name: mainCopy().filterCalendar, extensions: ['ics'] }],
         properties: ['openFile'],
       })
       : await dialog.showOpenDialog({
-        filters: [{ name: 'Calendar', extensions: ['ics'] }],
+        filters: [{ name: mainCopy().filterCalendar, extensions: ['ics'] }],
         properties: ['openFile'],
       });
     if (result.canceled || !result.filePaths[0]) return null;
@@ -2297,21 +2353,89 @@ if (!gotLock) {
     if (verify && mainWindow) {
       bootLog('verify hook');
       // The screenshots go to the temporary folder, never into whatever
-      // directory the app happened to be started from.
+      // directory the app happened to be started from. The name carries the
+      // active language, so one run per locale keeps its own set instead of
+      // overwriting the previous one.
+      //
+      // The labels of the tray menu and the weekday header are logged as text
+      // next to each image: a capture proves how the window looked, and the
+      // text proves which catalog the window read.
       const shots = path.join(os.tmpdir(), 'cybergo-verify');
       mainWindow.webContents.once('did-finish-load', () => {
         setTimeout(async () => {
           fs.mkdirSync(shots, { recursive: true });
+          const lang = db.readSettings(locale()).language;
           const shot = await mainWindow?.capturePage();
-          if (shot) fs.writeFileSync(path.join(shots, 'boot-main.png'), shot.toPNG());
+          if (shot) fs.writeFileSync(path.join(shots, `boot-main-${lang}.png`), shot.toPNG());
+          bootLog(`lang attribute: ${await mainWindow?.webContents.executeJavaScript('document.documentElement.lang')}`);
+
+          // The tray popup is its own window, and showing it is the same path a
+          // right click takes, so the capture proves the pushed dictionary
+          // reached it.
+          showCustomTrayMenu();
+          await new Promise<void>((resolve) => setTimeout(resolve, 700));
+          revealTrayMenuWin();
+          await new Promise<void>((resolve) => setTimeout(resolve, 700));
+          const trayShot = trayMenuWin && !trayMenuWin.isDestroyed() ? await trayMenuWin.capturePage() : null;
+          if (trayShot) fs.writeFileSync(path.join(shots, `boot-tray-${lang}.png`), trayShot.toPNG());
+          const trayLabels = async () => (trayMenuWin && !trayMenuWin.isDestroyed())
+            ? trayMenuWin.webContents.executeJavaScript(
+              "JSON.stringify(Array.from(document.querySelectorAll('.item-label')).map((node) => node.textContent))",
+            )
+            : '[]';
+          bootLog(`tray labels: ${await trayLabels()}`);
+          // The language switch goes through the renderer's own settings
+          // channel, not straight to the database, so this covers the path a
+          // click in Settings takes. The popup is already open: its labels have
+          // to change without a restart and without being rebuilt.
+          await mainWindow?.webContents.executeJavaScript(
+            `window.cyberGoAPI.patchSettings({ language: 'de' })`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 700));
+          bootLog(`tray labels after switch: ${await trayLabels()}`);
+          await mainWindow?.webContents.executeJavaScript(
+            `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          bootLog(`tray labels restored: ${await trayLabels()}`);
+          hideCustomTrayMenu();
+
+          // The language picker, the theme buttons and the weekday header of
+          // the calendar are the surfaces the migration touched.
+          const domText = (selector: string) =>
+            `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).map((node) => node.textContent.trim())`;
+          db.applySettingsPatch({ onboardingDone: false });
+          changed();
+          await new Promise<void>((resolve) => setTimeout(resolve, 900));
+          bootLog(`onboarding languages: ${JSON.stringify(await mainWindow?.webContents.executeJavaScript(domText('.onboarding-modal .onboarding-lang-grid button')))}`);
+          const win = mainWindow;
+          if (!win) return;
+          win.show();
+          win.focus();
+          await new Promise<void>((resolve) => setTimeout(resolve, 450));
+          const wizardShot = await win.capturePage();
+          if (wizardShot) fs.writeFileSync(path.join(shots, `boot-onboarding-${lang}.png`), wizardShot.toPNG());
+          db.applySettingsPatch({ onboardingDone: true });
+          changed();
+          await win.webContents.executeJavaScript(
+            "document.querySelector('.onboarding-modal .modal-close')?.click()",
+          );
+          await win.webContents.executeJavaScript(
+            "document.querySelector('.seg button[aria-label]:last-child')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))",
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 700));
+          bootLog(`weekday header: ${JSON.stringify(await win.webContents.executeJavaScript(domText('.cal-dow > span')))}`);
+          const calendarShot = await win.capturePage();
+          if (calendarShot) fs.writeFileSync(path.join(shots, `boot-calendar-${lang}.png`), calendarShot.toPNG());
+
           await evaluateReminders('show');
           setTimeout(async () => {
             const shot2 = await reminderWindow?.capturePage();
-            if (shot2) fs.writeFileSync(path.join(shots, 'boot-reminders.png'), shot2.toPNG());
+            if (shot2) fs.writeFileSync(path.join(shots, `boot-reminders-${lang}.png`), shot2.toPNG());
             quitting = true;
             app.quit();
           }, 900);
-        }, 900);
+        }, 1200);
       });
     }
   }).catch((error: unknown) => {
@@ -2322,9 +2446,9 @@ if (!gotLock) {
       // The log is best effort, the dialog below is the real report.
     }
     // A silent exit looks like a double click that did nothing, so the
-    // cause is told to the user. Both languages, because the settings that
-    // carry the language may not be readable at this point.
-    dialog.showErrorBox('CyberGo', `CyberGo no pudo iniciarse / CyberGo could not start:\n\n${text.slice(0, 600)}`);
+    // cause is told to the user in the active language. The stored setting may
+    // not be readable at this point, so locale() falls back to the OS locale.
+    dialog.showErrorBox('CyberGo', `${mainCopy().startFailed}\n\n${text.slice(0, 600)}`);
     app.exit(1);
   });
 }

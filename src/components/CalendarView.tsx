@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import type { Group, Item, Lang } from '@shared/types';
+import { intlLocale, weekStartIndex } from '@shared/languages';
 import type { Copy } from '../i18n';
 import { formatClock } from '../lib/format';
 import Tooltip from './Tooltip';
@@ -40,7 +41,7 @@ function monthCells(year: number, month: number, weekStart: number): Date[] {
 }
 
 function weekdayLabels(lang: Lang, weekStart: number): string[] {
-  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(lang);
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(2026, 0, 4 + weekStart + i);
     return day.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '');
@@ -85,8 +86,8 @@ export default function CalendarView({
    * the day view instead of hiding the rest behind a counter.
    */
   const [openDay, setOpenDay] = useState<Date | null>(null);
-  const weekStart = lang === 'es' ? 1 : 0;
-  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const weekStart = weekStartIndex(lang);
+  const locale = intlLocale(lang);
   const gridRef = useRef<HTMLDivElement>(null);
   /**
    * The cell that is in the tab order.

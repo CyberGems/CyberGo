@@ -1,7 +1,6 @@
 import type { Copy } from '../i18n';
 import type { Item, Lang } from '@shared/types';
-
-const locale = (lang: Lang) => (lang === 'es' ? 'es-ES' : 'en-US');
+import { intlLocale } from '@shared/languages';
 
 function fill(template: string, duration: string): string {
   return template.replace('{duration}', duration);
@@ -21,14 +20,14 @@ export function formatDate(iso: string | null, lang: Lang): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(locale(lang), { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatClock(iso: string | null, lang: Lang): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString(locale(lang), { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString(intlLocale(lang), { hour: 'numeric', minute: '2-digit' });
 }
 
 export function formatTimeRange(item: Item, lang: Lang, copy: Copy): string {

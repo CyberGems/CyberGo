@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Lang } from '@shared/types';
+import { intlLocale, weekStartIndex } from '@shared/languages';
 import { parseLocal } from '@shared/schedule';
 import type { Copy } from '../i18n';
 import { formatClock, formatDate } from '../lib/format';
@@ -42,7 +43,7 @@ function monthCells(year: number, month: number, weekStart: number) {
 }
 
 function weekdayLabels(lang: Lang, weekStart: number) {
-  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(lang);
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(2026, 0, 4 + weekStart + i);
     // The same three letters the calendar view uses, so the two read alike.
@@ -73,8 +74,8 @@ export default function DateTimeField({
   const [box, setBox] = useState({ top: 0, left: 0 });
   const selected = value ? read(value, allDay) : null;
   const [cursor, setCursor] = useState(() => selected ?? new Date());
-  const weekStart = lang === 'es' ? 1 : 0;
-  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const weekStart = weekStartIndex(lang);
+  const locale = intlLocale(lang);
 
   /** Closing the popover hands the focus back to the button that opened it. */
   function closePicker() {

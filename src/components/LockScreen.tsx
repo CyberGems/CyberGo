@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 import type { AuthMethod, Lang } from '@shared/types';
+import { DEFAULT_LANGUAGE } from '@shared/languages';
 import type { Copy } from '../i18n';
 import TitleBar from './TitleBar';
 import Tooltip from './Tooltip';
@@ -25,7 +26,7 @@ export default function LockScreen({
   hint,
   method,
   hasPassword,
-  lang = 'es',
+  lang = DEFAULT_LANGUAGE,
   compact = false,
 }: {
   copy: Copy;

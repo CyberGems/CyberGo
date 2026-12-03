@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bell, Check, CheckCircle2, Keyboard, Lock, X } from 'lucide-react';
 import type { Copy } from '../i18n';
 import type { PublicSettings, ReminderPosition, ThemeId } from '@shared/types';
+import { LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
 import DialogPanel from './Dialog';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
@@ -120,20 +121,17 @@ export default function OnboardingModal({
             <div className="onboarding-group">
               <span className="onboarding-label">{copy.onboarding.step1Language}</span>
               <div className="onboarding-lang-grid">
-                <button
-                  type="button"
-                  className={`onboarding-choice ${settings.language === 'es' ? 'is-active' : ''}`}
-                  onClick={() => void patch({ language: 'es' })}
-                >
-                  Español
-                </button>
-                <button
-                  type="button"
-                  className={`onboarding-choice ${settings.language === 'en' ? 'is-active' : ''}`}
-                  onClick={() => void patch({ language: 'en' })}
-                >
-                  English
-                </button>
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    lang={option.value}
+                    className={`onboarding-choice ${settings.language === option.value ? 'is-active' : ''}`}
+                    onClick={() => void patch({ language: option.value })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
 

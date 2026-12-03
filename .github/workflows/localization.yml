@@ -1,0 +1,31 @@
+name: Localization
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  i18n:
+    name: Catalogs, installer and typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The guard is the one place that checks the six catalogs against the
+      # registry, including the plural families and the installer languages.
+      - name: Check localization
+        run: npm run i18n:check
+      - name: Check installer languages
+        run: npm run installer:check
+      - name: Typecheck
+        run: npm run lint
+      - name: Smoke
+        run: node scripts/smoke.mjs

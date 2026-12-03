@@ -1,4 +1,10 @@
-export type Lang = 'es' | 'en';
+import type { LanguageCode } from './languages';
+
+/**
+ * A shipped UI language. Derived from `shared/languages.json`, never written by
+ * hand: the registry is the only list of codes in the app.
+ */
+export type Lang = LanguageCode;
 export type ThemeId = 'cybergo' | 'gray' | 'light';
 export type Kind = 'event' | 'task';
 export type Importance = 'low' | 'normal' | 'high';

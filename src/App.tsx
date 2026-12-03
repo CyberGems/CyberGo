@@ -3,6 +3,7 @@ import { Bell, BellRing, CalendarDays, Check, Command, Download, Flame, Info, Li
 import type { AppInfo, Bootstrap, Item, ItemDraft, RecoveryNotice } from '@shared/types';
 import { formatLocalInput } from '@shared/schedule';
 import { copyOf, type Copy } from './i18n';
+import { htmlLang, resolveLanguage } from '@shared/languages';
 import { matchesFilter, readStoredSort, sortByColumn, sortItems, writeStoredSort, type FilterId, type SortColumn, type SortDirection } from './lib/view';
 import { computeStats } from './lib/stats';
 import { applyTheme } from './themes';
@@ -29,8 +30,7 @@ const UPDATE_NOTIFICATIONS_KEY = 'cybergo-about-autocheck';
 
 export default function App() {
   if (!window.cyberGoAPI) {
-    const lang = navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
-    return <div className="empty"><h2>CyberGo</h2><p>{copyOf(lang).desktopOnly}</p></div>;
+    return <div className="empty"><h2>CyberGo</h2><p>{copyOf(resolveLanguage(navigator.language)).desktopOnly}</p></div>;
   }
   if (window.location.hash.startsWith('#/reminders')) return <RemindersWindow />;
   return <MainApp />;
@@ -228,7 +228,14 @@ function MainApp() {
     setEditing('new');
   }
 
-  const copy = copyOf(boot?.settings.language || 'es');
+  const copy = copyOf(boot?.settings.language);
+
+  // The document declares the active language, so spell checkers, screen
+  // readers and the browser's own hyphenation follow it instead of the static
+  // value in index.html.
+  useEffect(() => {
+    document.documentElement.lang = htmlLang(boot?.settings.language);
+  }, [boot?.settings.language]);
   const items = boot?.items ?? [];
   const groups = boot?.groups ?? [];
   const filterLabels: Record<FilterId, string> = {

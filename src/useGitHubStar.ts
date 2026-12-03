@@ -1,18 +1,37 @@
 import { useState } from 'react';
+import type { Copy } from './i18n';
 
-export const githubStarLabels = {
-  es: { idle: 'Dar una estrella en GitHub', busy: 'Enviando estrella…', starred: 'Estrella añadida, gracias', opened: 'Completa la estrella en GitHub', error: 'No se pudo abrir GitHub. Reintentar' },
-  en: { idle: 'Star on GitHub', busy: 'Starring…', starred: 'Starred, thank you', opened: 'Complete your star on GitHub', error: 'Could not open GitHub. Retry' },
-};
-type StarState = keyof typeof githubStarLabels.en;
+type StarState = 'idle' | 'busy' | 'starred' | 'opened' | 'error';
 
-export function useGitHubStar(request: () => Promise<string>, spanish: boolean) {
+/**
+ * The GitHub star button of the About dialog.
+ *
+ * The labels come from the app catalog (`githubStar`, `starBusy`, ...) instead
+ * of a local `{ es, en }` table, so a new language reaches this button with the
+ * rest of the UI. The request resolves to `starred` when the repository was
+ * starred here, and to `opened` when GitHub was opened for the user to finish.
+ */
+export function useGitHubStar(
+  request: () => Promise<string>,
+  copy: Pick<Copy, 'githubStar' | 'starBusy' | 'starStarred' | 'starOpened' | 'starError'>,
+) {
   const [state, setState] = useState<StarState>('idle');
   const giveStar = async () => {
     if (state === 'busy') return;
     setState('busy');
-    try { setState(await request() === 'starred' ? 'starred' : 'opened'); }
-    catch (error) { console.error(error); setState('error'); }
+    try {
+      setState(await request() === 'starred' ? 'starred' : 'opened');
+    } catch (error) {
+      console.error(error);
+      setState('error');
+    }
   };
-  return { giveStar, starState: state, starLabel: githubStarLabels[spanish ? 'es' : 'en'][state] };
+  const labels: Record<StarState, string> = {
+    idle: copy.githubStar,
+    busy: copy.starBusy,
+    starred: copy.starStarred,
+    opened: copy.starOpened,
+    error: copy.starError,
+  };
+  return { giveStar, starState: state, starLabel: labels[state] };
 }

@@ -32,9 +32,11 @@ import type {
   BackupInfo,
   CsvResult,
   DisplayInfo,
+  Lang,
   PublicSettings,
   ReminderPosition,
 } from '@shared/types';
+import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
@@ -63,27 +65,27 @@ function accessEventIcon(event: AccessLogEvent) {
   return <AlertTriangle size={15} />;
 }
 
-function formatAccessTime(iso: string, language: 'es' | 'en') {
+function formatAccessTime(iso: string, language: Lang) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(language === 'es' ? 'es-ES' : 'en-US', {
+  return new Intl.DateTimeFormat(intlLocale(language), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
 }
 
-function formatBackupDate(iso: string, language: 'es' | 'en') {
+function formatBackupDate(iso: string, language: Lang) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(language === 'es' ? 'es-ES' : 'en-US', {
+  return new Intl.DateTimeFormat(intlLocale(language), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
 }
 
-function formatBytes(bytes: number, language: 'es' | 'en') {
+function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
-  const units = language === 'es' ? ['KB', 'MB', 'GB'] : ['KB', 'MB', 'GB'];
+  const units = ['KB', 'MB', 'GB'];
   let value = bytes / 1024;
   let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
@@ -454,9 +456,10 @@ export default function SettingsModal({
             </div>
             <label className="field">
               <span>{copy.language}</span>
-              <select value={settings.language} onChange={(e) => void patch({ language: e.target.value as 'es' | 'en' })}>
-                <option value="es">Español</option>
-                <option value="en">English</option>
+              <select value={settings.language} onChange={(e) => void patch({ language: e.target.value as Lang })}>
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value} lang={option.value}>{option.label}</option>
+                ))}
               </select>
             </label>
             <div className="field">
@@ -854,7 +857,7 @@ export default function SettingsModal({
                       <div className="backup-row-icon"><Archive size={16} /></div>
                       <div className="backup-row-copy">
                         <strong>{backup.name}</strong>
-                        <span>{formatBackupDate(backup.createdAt, settings.language)} · {formatBytes(backup.bytes, settings.language)}</span>
+                        <span>{formatBackupDate(backup.createdAt, settings.language)} · {formatBytes(backup.bytes)}</span>
                       </div>
                       <button className="btn" onClick={() => setRestoreName(backup.name)}>{copy.restoreBackup}</button>
                     </div>

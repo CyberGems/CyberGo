@@ -1,3 +1,4 @@
+import { isSupportedLanguage } from '../shared/languages';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -26,6 +27,7 @@ import type {
   PublicSettings,
   RecoveryNotice,
   Recurrence,
+  Lang,
 } from '../shared/types';
 
 const require = createRequire(import.meta.url);
@@ -659,7 +661,7 @@ function readSettingMap(): Map<string, string> {
   return values;
 }
 
-export function readSettings(locale: 'es' | 'en'): PublicSettings {
+export function readSettings(locale: Lang): PublicSettings {
   const values = readSettingMap();
   const get = (key: string): string | null => (values.has(key) ? values.get(key)! : null);
   const bool = (key: string, fallback: boolean): boolean => {
@@ -675,7 +677,7 @@ export function readSettings(locale: 'es' | 'en'): PublicSettings {
   const reminderPosition = get('reminder_position');
   return {
     theme: theme === 'gray' || theme === 'light' || theme === 'cybergo' ? theme : 'cybergo',
-    language: language === 'en' || language === 'es' ? language : locale,
+    language: isSupportedLanguage(language) ? (language as Lang) : locale,
     soundEnabled: bool('sound_enabled', true),
     soundPath: get('sound_path') ?? '',
     lockLevel: lockLevel === 'hard' || lockLevel === 'visible' ? lockLevel : 'soft',
@@ -721,7 +723,7 @@ export function hasPassword(): boolean {
 /* Lifecycle                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export async function initDatabase(file: string, wasm: string, locale: 'es' | 'en') {
+export async function initDatabase(file: string, wasm: string, locale: Lang) {
   dbPath = file;
   wasmPath = wasm;
   closed = false;

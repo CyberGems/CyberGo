@@ -1,4 +1,5 @@
 import type { AuthMethod, DisplayBounds, ItemDraft, PublicSettings, ReminderPosition } from '@shared/types';
+import { LANGUAGE_CODES } from '../shared/languages';
 
 /**
  * Every value that crosses the IPC boundary is checked here. A malformed
@@ -47,7 +48,10 @@ export function presented(value: unknown, method: AuthMethod): string {
 }
 
 const SETTINGS_THEMES = ['cybergo', 'gray', 'light'];
-const SETTINGS_LANGS = ['es', 'en'];
+// The shipped codes come from the registry, so a language the UI can render
+// is a language the settings channel accepts. A hand-written pair here would
+// silently drop a saved value every time a language is added.
+const SETTINGS_LANGS: readonly string[] = LANGUAGE_CODES;
 const SETTINGS_LOCK_LEVELS = ['visible', 'soft', 'hard'];
 const SETTINGS_POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'];
 

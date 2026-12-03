@@ -3,6 +3,16 @@ import { ArrowRight, X } from 'lucide-react';
 import type { Copy } from '../i18n';
 import { releaseNotesPeek } from '../lib/releaseNotes';
 import type { UpdateOffer } from '../lib/useUpdateNotice';
+import type { Lang } from '@shared/types';
+
+/**
+ * The release template carries English and Spanish bodies, so the preview picks
+ * between those two and uses English for the other shipped languages until the
+ * template grows more sections.
+ */
+function releaseNotesLanguage(language: Lang): 'en' | 'es' {
+  return language === 'es' ? 'es' : 'en';
+}
 import { useFocusTrap } from './Dialog';
 
 export default function UpdateNotice({
@@ -10,7 +20,7 @@ export default function UpdateNotice({
 }: {
   offer: UpdateOffer;
   copy: Copy;
-  language: 'en' | 'es';
+  language: Lang;
   installed?: string;
   aboveAbout: boolean;
   focusOnOpen: boolean;
@@ -25,7 +35,7 @@ export default function UpdateNotice({
   const ui = copy.updates;
   const panel = useRef<HTMLElement>(null);
   useFocusTrap(panel, aboveAbout, 'container');
-  const notes = releaseNotesPeek(release.releaseNotes, language);
+  const notes = releaseNotesPeek(release.releaseNotes, releaseNotesLanguage(language));
   const published = release.publishedAt ? new Date(release.publishedAt) : null;
   const downloading = phase === 'downloading';
   const installing = phase === 'installing';

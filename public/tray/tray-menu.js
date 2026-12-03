@@ -132,58 +132,19 @@ function closeFlyoutAndReturnFocus() {
   }
 }
 
-const I18N = {
-  en: {
-    back: 'Back',
-    show: 'Show CyberGo',
-    hide: 'Hide CyberGo',
-    quickCapture: 'Quick capture',
-    reminders: 'Reminders',
-    lock: 'Lock',
-    lockUnavailable: 'Lock (no password set)',
-    statusVisible: 'On screen · Visible',
-    statusHidden: 'In tray · Hidden',
-    help: 'Help',
-    star: 'Star on GitHub',
-    docs: 'Documentation & Wiki',
-    faq: 'Frequently Asked Questions',
-    changelog: 'Changelog',
-    website: 'Official Website',
-    donate: 'Donate',
-    suite: 'More from CyberGems',
-    quit: 'Exit',
-    pinTray: 'Keep visible in tray...',
-    about: 'About CyberGo...',
-    viewAllSuite: 'More details online...',
-  },
-  es: {
-    back: 'Volver',
-    show: 'Mostrar CyberGo',
-    hide: 'Ocultar CyberGo',
-    quickCapture: 'Captura rápida',
-    reminders: 'Avisos',
-    lock: 'Bloquear',
-    lockUnavailable: 'Bloquear (sin contraseña)',
-    statusVisible: 'En pantalla · Visible',
-    statusHidden: 'En bandeja · Oculto',
-    help: 'Ayuda',
-    star: 'Dar una estrella en GitHub',
-    docs: 'Documentación y Wiki',
-    faq: 'Preguntas frecuentes',
-    changelog: 'Registro de cambios',
-    website: 'Sitio web oficial',
-    donate: 'Donar',
-    suite: 'Más de CyberGems',
-    quit: 'Salir',
-    pinTray: 'Mantener visible en bandeja...',
-    about: 'Acerca de CyberGo...',
-    viewAllSuite: 'Más detalles online...',
-  },
-};
+/**
+ * Text for the tray menu.
+ *
+ * The main process sends the active language's section of the app catalog in
+ * every `tray-menu-state` push. There used to be a local `{ en, es }` table
+ * here, which meant a language could reach the window and never the tray, and
+ * a string added to one dictionary was invisible to the other.
+ */
+let trayText = {};
 
 function t(key, vars = {}) {
-  const lang = (currentState && currentState.lang === 'es') ? 'es' : 'en';
-  let text = (I18N[lang] && I18N[lang][key]) || (I18N.en && I18N.en[key]) || key;
+  const template = trayText[key];
+  let text = typeof template === 'string' ? template : key;
   for (const [k, v] of Object.entries(vars)) {
     text = text.replace(`{${k}}`, String(v));
   }
@@ -535,6 +496,9 @@ function renderSuiteFlyout() {
 }
 
 function renderView(prepared = false) {
+  if (currentState && typeof currentState.lang === 'string') {
+    document.documentElement.lang = currentState.lang;
+  }
   if (stageEl) {
     stageEl.dataset.flyoutSide = currentState?.flyoutSide === 'right' ? 'right' : 'left';
     stageEl.dataset.verticalAlign = currentState?.verticalAlign === 'top' ? 'top' : 'bottom';
@@ -701,6 +665,7 @@ function initIpc() {
     api.onState((state) => {
       if (state) {
         currentState = { ...currentState, ...state };
+        if (state.text && typeof state.text === 'object') trayText = state.text;
         if (state.resetView) {
           cancelFlyoutTimers();
           activeFlyout = null;

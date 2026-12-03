@@ -86,7 +86,7 @@ export default function RemindersWindow() {
   const pulseTimer = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const copy = copyOf(settings?.language || 'es');
+  const copy = copyOf(settings?.language);
 
   async function reload(pulseIds: string[] = []) {
     const [due, boot] = await Promise.all([api.dueReminders(), api.getBootstrap()]);

@@ -17,7 +17,10 @@
     "release:pre": "npm run icons:sync && npm run lint && npm test && npm run build && node scripts/build-release.mjs",
     "lint": "tsc --noEmit",
     "test": "tsx --test shared/schedule.test.ts shared/csv.test.ts shared/quick.test.ts shared/auth.test.ts shared/ics.test.ts src/lib/stats.test.ts src/lib/format.test.ts src/lib/view.test.ts src/lib/releaseNotes.test.ts src/components/ModalKeys.test.ts electron/db.test.ts electron/validate.test.ts electron/tray-tooltip.test.ts electron/window-bounds.test.ts electron/updater.test.ts electron/portable.test.ts",
-    "assets": "node scripts/gen-assets.mjs"
+    "assets": "node scripts/gen-assets.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "installer:check": "node scripts/check-installer-langs.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "build": {
     "appId": "com.cybergo.app",
@@ -67,7 +70,11 @@
       "include": "build/installer.nsh",
       "installerLanguages": [
         "en",
-        "es"
+        "es",
+        "de",
+        "fr",
+        "it",
+        "pt"
       ],
       "multiLanguageInstaller": true
     },

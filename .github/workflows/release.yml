@@ -33,6 +33,14 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # The release ships the same six languages the app promises, so the
+      # catalogs and the installer list are checked before packaging, not after.
+      - name: Check localization
+        run: npm run i18n:check
+
+      - name: Check installer languages
+        run: npm run installer:check
+
       - name: Unit Tests
         run: npm test
 

@@ -1,24 +1,8 @@
 (function () {
-  var COPY = {
-    en: {
-      title: 'Keep CyberGo visible in the tray',
-      bodyBefore: 'Windows hides new icons behind the ',
-      bodyAfter: ' arrow. Drag CyberGo to the taskbar, or pin it in Windows Settings.',
-      dontShow: "Don't show again",
-      gotIt: 'Got it',
-      openSettings: 'Open Windows Settings',
-      close: 'Close',
-    },
-    es: {
-      title: 'Mantén CyberGo visible en la bandeja',
-      bodyBefore: 'Windows oculta los iconos nuevos detrás de la flecha ',
-      bodyAfter: '. Arrastra CyberGo a la barra de tareas, o fíjalo en Configuración de Windows.',
-      dontShow: 'No mostrar más',
-      gotIt: 'Entendido',
-      openSettings: 'Abrir Configuración de Windows',
-      close: 'Cerrar',
-    },
-  };
+  // Text for the tip. The main process sends the active language's section of
+  // the app catalog with every state push, so this popup reads the same strings
+  // as the rest of the app instead of keeping a second dictionary.
+  var COPY = {};
 
   var cardEl = document.getElementById('tipCard');
   var titleEl = document.getElementById('pinTitle');
@@ -44,14 +28,19 @@
   function applyState(state) {
     if (state && typeof state === 'object') {
       currentState = {
-        lang: state.lang === 'es' ? 'es' : 'en',
+        lang: typeof state.lang === 'string' ? state.lang : currentState.lang,
         theme: state.theme === 'gray' || state.theme === 'light' ? state.theme : 'cybergo',
         automatic: state.automatic !== false,
       };
     }
 
     var lang = currentState.lang;
-    var c = COPY[lang] || COPY.en;
+    if (state && state.text && typeof state.text === 'object') COPY = state.text;
+    // The first paint can run before the main process answers. An empty
+    // catalog leaves the markup as it is instead of writing "undefined" into
+    // the card.
+    if (!COPY || typeof COPY.title !== 'string') return;
+    var c = COPY;
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-theme', currentState.theme);
 

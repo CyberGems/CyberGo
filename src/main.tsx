@@ -6,14 +6,14 @@ import '@fontsource/inter/600.css';
 import App from './App';
 import { applyTheme } from './themes';
 import { copyOf, type Copy } from './i18n';
+import { resolveLanguage } from '@shared/languages';
 import './index.css';
 
 const saved = localStorage.getItem('cybergo-theme');
 if (saved) applyTheme(saved);
 
 function detectCopy(): Copy {
-  const lang = navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
-  return copyOf(lang);
+  return copyOf(resolveLanguage(navigator.language));
 }
 
 interface BoundaryProps {

@@ -2,7 +2,7 @@ import { useGitHubStar } from '../useGitHubStar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Bug, Check, ClipboardCopy, Gem, Github, Star, Heart, RefreshCw, Tag, X } from 'lucide-react';
 import type { AppInfo, UpdateCheck } from '@shared/types';
-import { copyOf, type Copy } from '../i18n';
+import type { Copy } from '../i18n';
 import { platformLabel } from '../lib/format';
 import { useFocusTrap } from './Dialog';
 import Tooltip from './Tooltip';
@@ -42,7 +42,7 @@ export default function AboutModal({
 }) {
   const about = copy.about;
   const [copied, setCopied] = useState(false);
-  const { giveStar, starState, starLabel } = useGitHubStar(() => window.cyberGoAPI.starRepository(), copy === copyOf('es'));
+  const { giveStar, starState, starLabel } = useGitHubStar(() => window.cyberGoAPI.starRepository(), copy);
   const [suitePick] = useState(pickSuiteApps);
   const [update, setUpdate] = useState<UpdateState>({ state: 'idle' });
   const processedRequest = useRef(0);

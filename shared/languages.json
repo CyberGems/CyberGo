@@ -1,0 +1,47 @@
+{
+  "defaultLanguage": "en",
+  "languages": {
+    "en": {
+      "nativeName": "English",
+      "htmlLang": "en",
+      "intlLocale": "en-US",
+      "weekStart": "sunday",
+      "nsisLanguage": "English"
+    },
+    "es": {
+      "nativeName": "Español",
+      "htmlLang": "es",
+      "intlLocale": "es-ES",
+      "weekStart": "monday",
+      "nsisLanguage": "Spanish"
+    },
+    "de": {
+      "nativeName": "Deutsch",
+      "htmlLang": "de",
+      "intlLocale": "de-DE",
+      "weekStart": "monday",
+      "nsisLanguage": "German"
+    },
+    "fr": {
+      "nativeName": "Français",
+      "htmlLang": "fr",
+      "intlLocale": "fr-FR",
+      "weekStart": "monday",
+      "nsisLanguage": "French"
+    },
+    "it": {
+      "nativeName": "Italiano",
+      "htmlLang": "it",
+      "intlLocale": "it-IT",
+      "weekStart": "monday",
+      "nsisLanguage": "Italian"
+    },
+    "pt": {
+      "nativeName": "Português (Brasil)",
+      "htmlLang": "pt-BR",
+      "intlLocale": "pt-BR",
+      "weekStart": "sunday",
+      "nsisLanguage": "PortugueseBR"
+    }
+  }
+}

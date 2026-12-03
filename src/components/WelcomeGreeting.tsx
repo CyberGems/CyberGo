@@ -2,9 +2,10 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Coffee, MoonStar, Sun } from 'lucide-react';
 import type { Copy } from '../i18n';
 import type { Lang } from '@shared/types';
+import { intlLocale } from '@shared/languages';
 
 function getDateTimeParts(lang: Lang, now: Date): { time: string; date: string } {
-  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(lang);
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(now);
   const date = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(now);
   return { time, date };
