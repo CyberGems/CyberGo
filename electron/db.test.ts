@@ -724,3 +724,47 @@ test('fresh database starts with onboarding pending and existing database migrat
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a snoozed reminder keeps the moment the request asked for', async () => {
+  const dir = tempDir();
+  const database = path.join(dir, 'cybergo.db');
+
+  try {
+    await db.initDatabase(database, wasm, 'en');
+    const item = db.saveItem({
+      kind: 'event',
+      title: 'Snoozed',
+      notes: '',
+      allDay: false,
+      startLocal: '2026-10-05T10:00',
+      endLocal: null,
+      importance: 'normal',
+      color: '',
+      groupId: null,
+      recurrence: null,
+      remindMinutes: 0,
+    });
+
+    // The amount path is clamped before it reaches the row.
+    db.snoozeMinutes(item.id, 45);
+    const snoozed = db.listItems().find((row) => row.id === item.id);
+    const delta = new Date(snoozed!.snoozeUntil!).getTime() - Date.now();
+    assert.ok(Math.abs(delta - 45 * 60_000) < 5_000, 'the amount has to land 45 minutes ahead');
+
+    // An absurd amount cannot move the row past the shared ceiling.
+    db.snoozeMinutes(item.id, 9_999_999_999);
+    const bounded = db.listItems().find((row) => row.id === item.id);
+    const far = new Date(bounded!.snoozeUntil!).getTime() - Date.now();
+    assert.ok(far <= (366 * 24 * 60 + 1) * 60_000, 'the stored moment has to stay inside the ceiling');
+    assert.ok(!Number.isNaN(Date.parse(bounded!.snoozeUntil!)), 'the stored moment has to be a real date');
+
+    // The date path stores exactly the moment it was given.
+    const target = new Date(Date.now() + 90 * 60_000).toISOString();
+    db.snoozeItem(item.id, target);
+    const exact = db.listItems().find((row) => row.id === item.id);
+    assert.equal(exact!.snoozeUntil, target);
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

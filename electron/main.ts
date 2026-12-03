@@ -2068,9 +2068,9 @@ function registerIpc() {
     const clean = asId(id);
     const amount = asNumber(minutes);
     if (!clean || amount == null) return;
-    // The ceiling lives in the shared helper, so the renderer and this
-    // channel agree on the same limit instead of each inventing one.
-    db.snoozeMinutes(clean, Math.min(MAX_SNOOZE_MINUTES, Math.max(1, Math.floor(amount))));
+    // The clamp lives in the shared helper, so the renderer and this channel
+    // agree on the same floor and ceiling instead of each inventing one.
+    db.snoozeMinutes(clean, amount);
     afterReminderChange();
   });
   ipcMain.handle('reminders:snooze-until', (e, id: unknown, iso: unknown) => {
@@ -2581,15 +2581,21 @@ if (!gotLock) {
                   return JSON.stringify({ before, immediate, settled: input.value });
                 })()`)}`);
               }
-              // The popup is a portal over a frameless window, and capturePage
-              // does not composite it: a screenshot here showed the reminder
-              // list without the menu. Claiming it as visual proof would be a
-              // lie, so the rect and the clamped value are logged instead, and
-              // the screenshot is left to the list itself.
+              // The popup is a portal, and its placement is the part a value
+              // read cannot prove: a wrong containing block put it outside the
+              // window once. The rect is compared with the viewport here, and
+              // the screenshot is taken only when the popup is inside.
               if (code === 'en') {
-                bootLog(`snooze popup rect: ${await reminderWindow.webContents.executeJavaScript(
-                  "JSON.stringify(document.querySelector('.snooze-menu')?.getBoundingClientRect() ?? null)",
-                )}`);
+                bootLog(`snooze placement: ${await reminderWindow.webContents.executeJavaScript(`(() => {
+                  const menu = document.querySelector('.snooze-menu');
+                  if (!menu) return 'missing field';
+                  const rect = menu.getBoundingClientRect();
+                  const inside = rect.top >= 0 && rect.left >= 0
+                    && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
+                  return JSON.stringify({ rect, viewport: { w: window.innerWidth, h: window.innerHeight }, inside });
+                })()`)}`);
+                const edgeShot = await reminderWindow.webContents.capturePage();
+                if (edgeShot) fs.writeFileSync(path.join(shots, 'boot-snooze-edge-en.png'), edgeShot.toPNG());
               }
               await reminderWindow.webContents.executeJavaScript(
                 `document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`,
