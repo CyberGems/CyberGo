@@ -2479,6 +2479,31 @@ if (!gotLock) {
           );
           await new Promise<void>((resolve) => setTimeout(resolve, 300));
 
+          // The field menu is the other surface the guard checks, so its seven
+          // labels are read from the rendered menu in each language. The menu
+          // is React state, so reading it in the same tick would find an empty
+          // list: the read waits for the paint.
+          for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
+            await win.webContents.executeJavaScript(
+              `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
+            );
+            await new Promise<void>((resolve) => setTimeout(resolve, 300));
+            bootLog(`context menu [${code}]: ${await win.webContents.executeJavaScript(`(async () => {
+              const input = document.querySelector('.quick-field input');
+              input.focus();
+              input.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 40, clientY: 40 }));
+              await new Promise((resolve) => setTimeout(resolve, 180));
+              const labels = Array.from(document.querySelectorAll('.text-context-menu .text-context-menu-item'))
+                .map((node) => node.textContent.trim());
+              document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+              return JSON.stringify(labels);
+            })()`)}`);
+          }
+          await win.webContents.executeJavaScript(
+            `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 300));
+
           await evaluateReminders('show');
           setTimeout(async () => {
             const shot2 = await reminderWindow?.capturePage();

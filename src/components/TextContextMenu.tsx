@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { ClipboardPaste, Copy as CopyIcon, ListChecks, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { ClipboardPaste, Copy as CopyIcon, ListChecks, Redo2, Scissors, Trash2, Undo2 } from 'lucide-react';
 import type { Copy } from '../i18n';
 
 type EditableTarget = HTMLInputElement | HTMLTextAreaElement;
-type ActionId = 'undo' | 'redo' | 'copy' | 'paste' | 'select-all' | 'delete';
+type ActionId = 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'select-all' | 'delete';
 
 interface MenuState {
   x: number;
@@ -145,7 +145,8 @@ export default function TextContextMenu({ copy }: { copy: Copy }) {
       target.focus();
       const { start, end } = selectionOf(target);
       const width = 220;
-      const height = 246;
+      // Seven rows plus the padding, so the menu is not pushed off screen.
+      const height = 282;
       itemRefs.current = [];
       setMenu({
         x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
@@ -192,6 +193,7 @@ export default function TextContextMenu({ copy }: { copy: Copy }) {
   }[] = [
     { id: 'undo', label: copy.contextUndo, icon: Undo2, disabled: !menu.canUndo },
     { id: 'redo', label: copy.contextRedo, icon: Redo2, disabled: !menu.canRedo },
+    { id: 'cut', label: copy.contextCut, icon: Scissors, disabled: !hasSelection },
     { id: 'copy', label: copy.contextCopy, icon: CopyIcon, disabled: !hasSelection },
     { id: 'paste', label: copy.contextPaste, icon: ClipboardPaste, disabled: false },
     { id: 'select-all', label: copy.contextSelectAll, icon: ListChecks, disabled: menu.target.value.length === 0 },
@@ -274,6 +276,31 @@ export default function TextContextMenu({ copy }: { copy: Copy }) {
           setNotice(copy.copyFailed);
         }
       }
+      return;
+    }
+    if (action === 'cut') {
+      // The text leaves the field only when it reached the clipboard, so a
+      // refused write never destroys what the user had selected.
+      let copied = document.execCommand('cut');
+      if (!copied && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(current.target.value.slice(current.start, current.end));
+          copied = true;
+        } catch (err) {
+          console.error('CyberGo could not cut the selection', err);
+          setNotice(copy.copyFailed);
+          return;
+        }
+      }
+      if (!copied) {
+        setNotice(copy.copyFailed);
+        return;
+      }
+      if (current.target instanceof HTMLInputElement && DATE_INPUT_TYPES.has(current.target.type)) {
+        setNativeValue(current.target, '');
+        return;
+      }
+      replaceSelection(current.target, current.start, current.end, '');
       return;
     }
     if (action === 'delete') {

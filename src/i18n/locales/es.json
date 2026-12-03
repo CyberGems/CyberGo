@@ -32,6 +32,7 @@
   "menuLabel": "Menú de contexto",
   "contextUndo": "Deshacer",
   "contextRedo": "Rehacer",
+  "contextCut": "Cortar",
   "contextCopy": "Copiar",
   "contextPaste": "Pegar",
   "contextSelectAll": "Seleccionar todo",

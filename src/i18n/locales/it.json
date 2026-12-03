@@ -32,6 +32,7 @@
   "menuLabel": "Menu contestuale",
   "contextUndo": "Annulla",
   "contextRedo": "Ripeti",
+  "contextCut": "Taglia",
   "contextCopy": "Copia",
   "contextPaste": "Incolla",
   "contextSelectAll": "Seleziona tutto",
