@@ -60,7 +60,7 @@
 
 ## 👋 Introduction
 
-Most planners ask you to create an account before you can write down a dentist appointment. CyberGo is a local agenda for Windows: type `Dentist 3pm tomorrow` and Quick Add works out the date, the time and the repeat, in English or Spanish. Tasks and events live in list or calendar views with reminders, groups and colors, export to CSV or ICS whenever you need them elsewhere, and never leave your PC — with a daily automatic backup in case something goes wrong. Built with **Electron + React + TypeScript**.
+Most planners ask you to create an account before you can write down a dentist appointment. CyberGo is a local agenda for Windows: type `Dentist 3pm tomorrow` and Quick Add works out the date, the time and the repeat. The interface ships in English, Spanish, German, French, Italian and Portuguese (Brazil); Quick Add understands English and Spanish phrases. Tasks and events live in list or calendar views with reminders, groups and colors, export to CSV or ICS whenever you need them elsewhere, and never leave your PC — with a daily automatic backup in case something goes wrong. Built with **Electron + React + TypeScript**.
 
 
 - **Privacy:** see [PRIVACY.md](PRIVACY.md). CyberGo does not send your data anywhere by itself. The only automatic connections are listed there, and none of them carries personal data.
@@ -91,7 +91,7 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 | Need | Solution |
 |---|---|
 | Keep your agenda private | 100% local storage: no account, no cloud, no telemetry |
-| Plan without friction | Quick Add understands natural phrases in English or Spanish |
+| Plan without friction | Quick Add understands natural phrases in English and Spanish |
 | Never miss what matters | Local reminders with snooze, grouping, and per-row actions |
 | Stay in control of your data | CSV/ICS import & export, manual backups, and a daily automatic backup with rotating copies |
 | A tool that respects you | Free and open source (GPLv3), no ads, no upsells |
@@ -140,10 +140,11 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 - A damaged local database no longer stops the app from starting: the newest usable copy is restored, the damaged file is kept aside, and a notice tells you what had to be done.
 - The local database records its own version, so a future update can add fields without breaking an existing installation.
 - Dark, gray, and light themes, with a lower-contrast dark theme.
+- Interface in English, Spanish, German, French, Italian and Portuguese (Brazil), including the settings panel, the reminder window and the tray menu. German, French, Italian and Portuguese have no native reviewer on record, so treat their wording as unverified until a speaker revises it.
 - Settings panel organized as a drawer with icon navigation and section headings.
 - About dialog with the version, system information, and a one-click diagnostics copy.
 - Styled tooltips for explanatory and truncated content.
-- English and Spanish context menus for editable fields, usable with the keyboard.
+- Context menus for editable fields in all six UI languages, usable with the keyboard.
 - Dialogs keep the focus while they are open and give it back when they close.
 - Keyboard-friendly controls, including resizable table columns.
 
@@ -163,7 +164,7 @@ This alpha targets **Windows 10 and Windows 11, 64-bit**.
 
 1. Download and run the installer.
 2. Start CyberGo from the Start menu.
-3. Choose English or Spanish and select a theme.
+3. Choose the interface language and select a theme.
 
 ### 💼 Portable Edition
 
@@ -198,7 +199,7 @@ CyberGo opens to your agenda; **Quick Add** at the top of the main window is the
 2. Use **New item** when you want to set reminders and other details by hand.
 3. Configure reminders, security, backups and monitor placement in **Settings**.
 
-Quick Add understands English and Spanish; a phrase with no date simply becomes a task with no due date. Create a backup before importing a large CSV or testing a new alpha build.
+The interface ships in English, Spanish, German, French, Italian and Portuguese (Brazil); Quick Add understands English and Spanish phrases. A phrase with no date simply becomes a task with no due date. Create a backup before importing a large CSV or testing a new alpha build.
 
 See [How Do You Use CyberGo?](https://github.com/CyberGems/CyberGo/wiki/How-Do-You-Use) for everyday examples and the full guides.
 
@@ -255,7 +256,8 @@ CyberGo/
 │   ├── components/          React UI, settings, reminders, and shared tooltip
 │   ├── lib/                 Formatting, filtering, statistics, and sound
 │   ├── themes.ts            Theme variables
-│   └── i18n.ts              English and Spanish translations
+│   ├── i18n/                One JSON catalog per language (en, es, de, fr, it, pt)
+│   └── i18n.ts              Loads the catalogs and exposes the active copy
 ├── public/                  Icon, tray asset, and sound assets
 └── scripts/                 Asset and pre-release build scripts
 ```

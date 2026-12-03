@@ -1,3 +1,11 @@
+## Unreleased
+
+Six-language UI. The interface, the tray menu, the native dialogs and the installer now ship in English, Spanish, German, French, Italian and Portuguese (Brazil), all read from one registry.
+
+### Added
+
+- The app, the tray menu, the settings panel, the reminder window and the About dialog are available in six languages.
+
 ## 0.1.0-alpha.9 - 2026-11-22
 
 Ninth public pre-release of CyberGo. Adds verified manual updates from About, keeps automatic notices under one shared setting, and opens the updated app after setup. The release also refines the title bar, tray, task list, calendar, and theme-aware controls.
