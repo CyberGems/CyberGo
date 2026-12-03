@@ -121,12 +121,20 @@ export function checkScript(nsh, expectedLcids) {
 }
 
 /** Full analysis over in-memory inputs; used by the CLI and by tests. */
-export function analyze({ configured, shippedCodes, nsh, langs }) {
+export function analyze({ configured, shippedCodes, nsh, langs, displayLanguageSelector = true }) {
   const { problems, resolved } = resolveLanguages(configured, shippedCodes, langs);
   const expectedLcids = new Map([...resolved.values()].map((entry) => [entry.lcid, entry.withRegion]));
   const missing = shippedCodes.filter((code) => !configured.includes(code));
   if (missing.length) {
     problems.push(`installerLanguages does not ship every UI language: ${missing.join(', ')}`);
+  }
+  // The languages are compiled in either way, but without the selector the
+  // wizard silently takes the Windows language and the user never gets to pick
+  // one. electron-builder defaults it to off, so losing this line is silent.
+  if (!displayLanguageSelector) {
+    problems.push(
+      'package.json: build.nsis.displayLanguageSelector must be true, or the shipped languages are never offered',
+    );
   }
   return { problems: problems.concat(checkScript(nsh, expectedLcids)), resolved, expectedLcids };
 }
@@ -137,17 +145,19 @@ function configuredLanguages() {
   if (!Array.isArray(configured) || configured.length === 0) {
     throw new Error('package.json: build.nsis.installerLanguages is missing or empty');
   }
-  return configured;
+  return { configured, displayLanguageSelector: pkg.build?.nsis?.displayLanguageSelector === true };
 }
 
 function main() {
   const registry = JSON.parse(fs.readFileSync(path.join(root, 'shared', 'languages.json'), 'utf8'));
   const shippedCodes = Object.keys(registry.languages);
+  const { configured, displayLanguageSelector } = configuredLanguages();
   const { problems, resolved, expectedLcids } = analyze({
-    configured: configuredLanguages(),
+    configured,
     shippedCodes,
     nsh: fs.readFileSync(path.join(root, 'build', 'installer.nsh'), 'utf8'),
     langs: electronBuilderLanguages(),
+    displayLanguageSelector,
   });
 
   if (problems.length) {
