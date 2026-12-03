@@ -2504,7 +2504,52 @@ if (!gotLock) {
           );
           await new Promise<void>((resolve) => setTimeout(resolve, 300));
 
+          // Every editable field has to reach the shared menu, not only Quick
+          // Add. The editor and the search box are the other two shapes: a
+          // title input and a textarea inside a dialog, and a plain input in
+          // the toolbar. The count of the rendered items proves the menu owns
+          // all seven commands in each of them.
+          const menuFor = `(async (selector, index) => {
+            const fields = Array.from(document.querySelectorAll(selector))
+              .filter((node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement);
+            const field = fields[index ?? 0];
+            if (!field) return 'missing field';
+            field.focus();
+            field.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 60 }));
+            await new Promise((resolve) => setTimeout(resolve, 180));
+            const labels = Array.from(document.querySelectorAll('.text-context-menu .text-context-menu-item'))
+              .map((node) => node.textContent.trim());
+            document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            return labels.join('|');
+          })`;
+          await win.webContents.executeJavaScript(
+            `document.querySelector('.toolbar .btn-primary')?.click() ?? null`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          bootLog(`menu on title input: ${await win.webContents.executeJavaScript(`${menuFor}('.item-modal input[data-focus]')`)}`);
+          bootLog(`menu on notes textarea: ${await win.webContents.executeJavaScript(`${menuFor}('.item-modal textarea')`)}`);
+          await win.webContents.executeJavaScript(
+            `document.querySelector('.modal-close')?.click() ?? null`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 350));
+          bootLog(`menu on search input: ${await win.webContents.executeJavaScript(`${menuFor}('.search')`)}`);
+
           await evaluateReminders('show');
+          await new Promise<void>((resolve) => setTimeout(resolve, 900));
+          // The reminders window is its own BrowserWindow with its own mount of
+          // the shared menu. Its only text field lives in the snooze popup, so
+          // the popup is opened first through the same control a click uses.
+          if (reminderWindow && !reminderWindow.isDestroyed()) {
+            await reminderWindow.webContents.executeJavaScript(`(() => {
+              // The summary button opens the same popup with every reminder,
+              // while the inspector one needs a selection first.
+              const target = document.querySelector('.reminder-summary-actions .btn')
+                ?? document.querySelector('.inspector-action[aria-expanded]');
+              target?.click();
+            })()`);
+            await new Promise<void>((resolve) => setTimeout(resolve, 500));
+            bootLog(`menu on snooze amount: ${await reminderWindow.webContents.executeJavaScript(`${menuFor}('.snooze-menu input[type=number]')`)}`);
+          }
           setTimeout(async () => {
             const shot2 = await reminderWindow?.capturePage();
             if (shot2) fs.writeFileSync(path.join(shots, `boot-reminders-${lang}.png`), shot2.toPNG());
