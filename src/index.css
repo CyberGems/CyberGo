@@ -75,7 +75,7 @@ button { cursor: pointer; }
   cursor: grab;
 }
 .drag:active { cursor: grabbing; }
-.no-drag, .titlebar button, .titlebar input, .toolbar, .win-controls { -webkit-app-region: no-drag; }
+.titlebar button, .titlebar input, .toolbar, .win-controls { -webkit-app-region: no-drag; }
 .brand { font-weight: 600; letter-spacing: 0.01em; font-size: 13px; color: var(--text-primary); }
 .brand-btn {
   display: inline-flex;
@@ -830,13 +830,6 @@ body.pointer-reset .settings-header-close:hover {
   background-position: center;
   background-size: 12px 12px;
 }
-.about-toggle-hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 10.5px;
-  line-height: 1.45;
-  text-align: center;
-}
 .about-suite {
   margin-top: 20px;
   padding-top: 16px;
@@ -1029,9 +1022,6 @@ body.pointer-reset .settings-header-close:hover {
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .theme-card { padding: 10px; text-align: left; }
 .theme-card strong { display: block; color: var(--text-primary); }
-.tabs { display: flex; gap: 4px; margin-bottom: 14px; flex-wrap: wrap; }
-.tabs button { border: 0; background: transparent; color: var(--text-secondary); border-radius: var(--radius-sm); padding: 6px 10px; }
-.tabs button.on { background: var(--bg-active); color: var(--accent-light); }
 .backup-row {
   display: flex; justify-content: space-between; gap: 8px; align-items: center;
   padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
@@ -1510,20 +1500,6 @@ body.pointer-reset .settings-header-close:hover {
 .cal-daynum-value:hover { background: var(--bg-hover); }
 .cal-cell.today .cal-daynum { color: var(--accent-light); font-weight: 600; }
 .cal-cell.today .cal-daynum-value { background: var(--accent); color: var(--text-on-accent); }
-.cal-daynum-count {
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-button.cal-daynum-count {
-  border: 0;
-  border-radius: 999px;
-  padding: 0 5px;
-  background: var(--bg-active);
-  color: var(--accent-light);
-}
-button.cal-daynum-count:hover { background: var(--accent); color: var(--text-on-accent); }
 .cal-chip {
   display: flex;
   align-items: baseline;
@@ -1829,11 +1805,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
-.workspace-meta {
-  margin: 5px 0 0;
-  color: var(--text-muted);
-  font-size: 12px;
-}
 .workspace-head .seg { flex-shrink: 0; }
 
 .quick {
@@ -1870,12 +1841,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .quick-collapse { flex-shrink: 0; }
 .quick-content { display: flex; flex-direction: column; gap: 10px; }
 .quick.collapsed { gap: 0; }
-.quick-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
 .quick-title-mark {
   width: 26px;
   height: 26px;
@@ -2000,7 +1965,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .row.in-drag:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .date-cell, .time-cell, .row-status { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .date-value { font-variant-numeric: tabular-nums; font-weight: 600; }
-.date-relative, .time-cell span { color: var(--text-muted); font-size: 11px; }
+.time-cell span { color: var(--text-muted); font-size: 11px; }
 .row-status { align-items: flex-start; min-width: 0; }
 .status-pill, .kind-tag {
   display: inline-flex;
@@ -2530,7 +2495,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   .toolbar .toolbar-label { display: none; }
   .toolbar .btn-primary { padding-inline: 9px; }
   .search-wrap .search { width: 132px; min-width: 110px; }
-  .date-relative, .kind-tag { display: none; }
+  .kind-tag { display: none; }
 }
 
 @media (max-width: 700px) {
@@ -3411,8 +3376,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   padding: 4px 6px;
   align-self: flex-start;
 }
-
-.status-error { color: var(--danger, #ef4444); }
 
 /* First-run onboarding modal */
 .onboarding-modal {

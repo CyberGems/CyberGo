@@ -2612,13 +2612,15 @@ if (!gotLock) {
                       themeAttr: document.documentElement.dataset.theme ?? null,
                     });
                   })()`)}`);
-                  // The popup is a portal and capturePage does not composite it
-                  // with the current palette: the light theme still produced a
-                  // dark popup in the image while getComputedStyle reported the
-                  // white token. The screenshot would look like proof and be
-                  // wrong, so only the measured styles are logged here. The
-                  // reminder window screenshot next to it covers the layout.
-                  await new Promise<void>((resolve) => setTimeout(resolve, 300));
+                  // The capture is kept so the palette can be checked against
+                  // real pixels, not only against the computed style. The
+                  // window is shown and focused first: a hidden window gives
+                  // capturePage a stale frame from before the theme switched.
+                  reminderWindow.show();
+                  reminderWindow.focus();
+                  await new Promise<void>((resolve) => setTimeout(resolve, 350));
+                  const themeShot = await reminderWindow.capturePage();
+                  if (themeShot) fs.writeFileSync(path.join(shots, `boot-snooze-${theme}.png`), themeShot.toPNG());
                 }
                 await win.webContents.executeJavaScript(
                   `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(db.readSettings(locale()).theme)} })`,
@@ -2635,6 +2637,48 @@ if (!gotLock) {
             );
             await new Promise<void>((resolve) => setTimeout(resolve, 350));
           }
+          // The CSS cleanup removed unused selectors, and a screenshot is not a
+          // reliable way to prove nothing broke: capturePage mixed frames of
+          // different surfaces in this window. The layout is measured instead,
+          // on the surfaces the removed rules could have touched.
+          for (const [surface, selector] of [
+            ['calendar day number', '.cal-daynum'],
+            ['table time cell', '.time-cell'],
+            ['status pill', '.status-pill'],
+            ['quick card', '.quick'],
+            ['workspace head', '.workspace-head'],
+            ['about suite', '.about-suite'],
+          ] as [string, string][]) {
+            bootLog(`layout [${surface}]: ${await win.webContents.executeJavaScript(`(() => {
+              const node = document.querySelector(${JSON.stringify(selector)});
+              if (!node) return 'not rendered';
+              const rect = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height), display: style.display });
+            })()`)}`);
+          }
+
+          // The list view is opened first, because the table, the status pill
+          // and the About dialog only exist in that surface. A missing node is
+          // reported, never skipped, so the check cannot pass by doing nothing.
+          await win.webContents.executeJavaScript(
+            `document.querySelector('.seg button')?.click() ?? null`,
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          for (const [surface, selector] of [
+            ['table time cell', '.time-cell'],
+            ['status pill', '.status-pill'],
+            ['kind tag', '.kind-tag'],
+          ] as [string, string][]) {
+            bootLog(`layout [${surface}]: ${await win.webContents.executeJavaScript(`(() => {
+              const node = document.querySelector(${JSON.stringify(selector)});
+              if (!node) return 'not rendered';
+              const rect = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height), display: style.display });
+            })()`)}`);
+          }
+
           setTimeout(async () => {
             const shot2 = await reminderWindow?.capturePage();
             if (shot2) fs.writeFileSync(path.join(shots, `boot-reminders-${lang}.png`), shot2.toPNG());
