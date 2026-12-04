@@ -2651,6 +2651,10 @@ button, input, select, textarea { transition: border-color var(--transition), ba
  * soft breathing glow carries the bell instead. Both are built from the
  * accent tokens, so the gray and light faces get the same shape in their
  * own palette instead of a hardcoded color.
+ *
+ * The bell itself holds still: the older pulse scaled it and flared its glow
+ * every six seconds, which pulled the eye away from the field the user came
+ * to fill.
  */
 .login-logo-halo {
   position: absolute;
@@ -2691,12 +2695,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   width: 56px;
   height: 56px;
   display: block;
-  animation: login-logo-pulse 6s ease-in-out infinite;
-}
-@keyframes login-logo-pulse {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px var(--accent-glow)); }
-  3% { transform: scale(1.045); filter: drop-shadow(0 0 22px var(--accent-glow)); }
-  14% { transform: scale(1); filter: drop-shadow(0 0 10px var(--accent-glow)); }
+  filter: drop-shadow(0 0 10px var(--accent-glow));
 }
 .login-title {
   margin: 0;
@@ -2905,9 +2904,14 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   .login-card,
   .login-card.has-error,
   .login-logo-halo,
-  .login-logo-orbit,
-  .login-logo-image,
   .login-greeting { animation: none; }
+  /*
+   * With the halo stopped, a still frame at the dim end of its cycle would
+   * leave the bell with nothing around it. The arc keeps its place instead of
+   * vanishing, so the icon still carries its accent. The bell itself has no
+   * animation left to stop.
+   */
+  .login-logo-orbit { animation: none; opacity: 0.55; }
 }
 
 /* Settings drawer adapted from the CyberNotes configuration panel. */

@@ -2786,8 +2786,9 @@ if (!gotLock) {
                 logo: (() => {
                   const halo = document.querySelector('.login-logo-halo');
                   const orbit = document.querySelector('.login-logo-orbit');
+                  const image = document.querySelector('.login-logo-image');
                   const wave = document.querySelector('.login-logo-wave');
-                  if (!halo || !orbit) return 'missing effect';
+                  if (!halo || !orbit || !image) return 'missing effect';
                   // The halo is wider than the logo box, so its bounds are
                   // measured too: a glow that leaves the card would be a
                   // clipped shape against the border.
@@ -2796,6 +2797,10 @@ if (!gotLock) {
                   return JSON.stringify({
                     halo: getComputedStyle(halo).animationName,
                     orbit: getComputedStyle(orbit).animationName,
+                    // The bell holds still: a transform or an animation here
+                    // is the pulse that was removed.
+                    image: getComputedStyle(image).animationName,
+                    imageTransform: getComputedStyle(image).transform,
                     mask: getComputedStyle(orbit).maskImage !== 'none'
                       || getComputedStyle(orbit).webkitMaskImage !== 'none',
                     oldRings: Boolean(wave),
@@ -2813,8 +2818,98 @@ if (!gotLock) {
               bootLog(`login [${theme}]: ${await win.webContents.executeJavaScript(loginProbe)}`);
               const loginShot = await settle(win);
               if (loginShot) fs.writeFileSync(path.join(shots, `boot-login-${theme}.png`), loginShot.toPNG());
+              // The bell used to scale and flare every six seconds, and a
+              // computed style is exactly what that animation changed. Two
+              // captures two seconds apart cover a third of the old cycle:
+              // the centre of the bell has to stay the same pixel both times.
+              const logoBox = await win.webContents.executeJavaScript(`(() => {
+                const image = document.querySelector('.login-logo-image');
+                const orbit = document.querySelector('.login-logo-orbit');
+                if (!image || !orbit) return null;
+                const rect = image.getBoundingClientRect();
+                const ring = orbit.getBoundingClientRect();
+                return {
+                  x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height),
+                  // The ring is the control: it turns, so the same comparison
+                  // over it has to report movement. A run where both crops
+                  // read zero means the capture is stale, not that the bell
+                  // holds still.
+                  rx: Math.round(ring.x), ry: Math.round(ring.y), rw: Math.round(ring.width), rh: Math.round(ring.height),
+                };
+              })()`);
+              if (logoBox && logoBox.w > 0) {
+                const first = await settle(win);
+                await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+                const second = await settle(win);
+                if (first && second) {
+                  const size = first.getSize();
+                  const scale = size.width / win.getContentBounds().width;
+                  const crop = (image: Electron.NativeImage, box: { x: number; y: number; w: number; h: number }) => {
+                    const x = Math.max(0, Math.round(box.x * scale));
+                    const y = Math.max(0, Math.round(box.y * scale));
+                    const w = Math.min(size.width - x, Math.round(box.w * scale));
+                    const h = Math.min(size.height - y, Math.round(box.h * scale));
+                    return { bitmap: image.crop({ x, y, width: w, height: h }).toBitmap(), w, h };
+                  };
+                  const diff = (a: { bitmap: Buffer; w: number; h: number }, b: { bitmap: Buffer; w: number; h: number }) => {
+                    // A pixel that moved by more than this is the pulse or the
+                    // glow flare, not the antialiasing of a still shape.
+                    let changed = 0;
+                    for (let i = 0; i < Math.min(a.bitmap.length, b.bitmap.length); i += 4) {
+                      if (Math.abs(a.bitmap[i] - b.bitmap[i]) > 6
+                        || Math.abs(a.bitmap[i + 1] - b.bitmap[i + 1]) > 6
+                        || Math.abs(a.bitmap[i + 2] - b.bitmap[i + 2]) > 6) changed += 1;
+                    }
+                    return changed;
+                  };
+                  const bell = diff(crop(first, logoBox), crop(second, logoBox));
+                  const ring = diff(
+                    crop(first, { x: logoBox.rx, y: logoBox.ry, w: logoBox.rw, h: logoBox.rh }),
+                    crop(second, { x: logoBox.rx, y: logoBox.ry, w: logoBox.rw, h: logoBox.rh }),
+                  );
+                  bootLog(`logo still [${theme}]: bell ${bell} of ${logoBox.w * logoBox.h}, ring ${ring} of ${logoBox.rw * logoBox.rh}`);
+                }
+              }
             }
             db.applySettingsPatch({ theme: initialTheme });
+            // With reduced motion the halo stops and the arc holds its place
+            // instead of vanishing. The preference is emulated through the
+            // debugger, because a stopped animation cannot be inferred from
+            // the animated state.
+            {
+              const debug = win.webContents.debugger;
+              const wasAttached = debug.isAttached();
+              try {
+                if (!wasAttached) debug.attach('1.3');
+                await debug.sendCommand('Emulation.setEmulatedMedia', {
+                  features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+                });
+                await new Promise<void>((resolve) => setTimeout(resolve, 400));
+                bootLog(`login reduced motion: ${await win.webContents.executeJavaScript(`(() => {
+                  const halo = document.querySelector('.login-logo-halo');
+                  const orbit = document.querySelector('.login-logo-orbit');
+                  const image = document.querySelector('.login-logo-image');
+                  if (!halo || !orbit || !image) return 'missing effect';
+                  return JSON.stringify({
+                    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+                    haloAnimation: getComputedStyle(halo).animationName,
+                    orbitAnimation: getComputedStyle(orbit).animationName,
+                    orbitOpacity: getComputedStyle(orbit).opacity,
+                    imageAnimation: getComputedStyle(image).animationName,
+                  });
+                })()`)}`);
+              } catch (error) {
+                bootLog(`login reduced motion: not measured (${error instanceof Error ? error.message : String(error)})`);
+              } finally {
+                if (debug.isAttached()) {
+                  await debug.sendCommand('Emulation.setEmulatedMedia', { features: [] }).catch(() => null);
+                  // The debugger is this run's own tool, never something to
+                  // leave behind: a detach that stays attached would hold the
+                  // window after the run exits.
+                  if (!wasAttached) debug.detach();
+                }
+              }
+            }
             // The card is 380px wide, so the window has room to spare at its
             // normal size. The minimum size is where a widen line would show:
             // the greeting is the longest text of the screen, and a short
