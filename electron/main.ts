@@ -3133,7 +3133,9 @@ if (!gotLock) {
             for (const theme of ['cybergo', 'gray', 'light'] as const) {
               db.applySettingsPatch({ theme });
               changed();
-              showTrayPinTip(false);
+              // Opened as the scheduler opens it, so the row that asks
+              // "do not show again" is present and can be read.
+              showTrayPinTip(true);
               await new Promise<void>((resolve) => setTimeout(resolve, 900));
               if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
                 bootLog(`pin tip [${theme}]: ${await trayPinTipWin.webContents.executeJavaScript(`(() => {
@@ -3152,6 +3154,15 @@ if (!gotLock) {
                     // the badge had, so the header keeps its height.
                     icon: iconRect ? Math.round(iconRect.width) + 'x' + Math.round(iconRect.height) : null,
                     badge: Boolean(badge),
+                    // "Do not show again" is on by default: a tip that comes
+                    // back unless the user opts out is the thing this row
+                    // exists to prevent.
+                    dontShow: (() => {
+                      const check = document.querySelector('#dontShowCheck');
+                      const row = document.querySelector('#dontShowRow');
+                      if (!check || !row) return 'missing row';
+                      return JSON.stringify({ checked: check.checked, visible: !row.hidden });
+                    })(),
                   });
                 })()`)}`);
                 if (theme === 'light') {
