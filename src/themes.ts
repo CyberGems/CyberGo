@@ -86,37 +86,44 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--bg-sidebar': '#e8eaf2',
       '--bg-list': '#ffffff',
       '--bg-surface': '#ffffff',
-      '--bg-hover': '#f0f2f6',
-      '--bg-active': '#e4e2f4',
-      '--bg-input': '#f0f2f6',
+      '--bg-hover': '#eef5f7',
+      '--bg-active': '#d9ecf1',
+      '--bg-input': '#eef5f7',
       '--bg-modal': '#ffffff',
       '--bg-tooltip': 'rgba(255, 255, 255, 0.98)',
-      '--border': '#d8dae0',
-      '--border-strong': '#b9bdc8',
-      '--border-focus': '#6a60a0',
-      '--accent': '#6a60a0',
-      '--accent-light': '#8a80b8',
-      '--accent-dim': 'rgba(106,96,160,0.10)',
+      '--border': '#d0dfe4',
+      '--border-strong': '#aec2c9',
+      /*
+       * The light face is built on cyan, the same family CyberViewer uses for
+       * its pale surface. That theme is the reference for how the colour has
+       * to change there: a neon cyan reads as a smudge on white, so the fills
+       * keep a mid cyan and the text-facing values are darkened until they
+       * clear the contrast a violet that size would have had.
+       */
+      '--border-focus': '#0e7490',
+      '--accent': '#0e7490',
+      '--accent-light': '#0d7893',
+      '--accent-dim': 'rgba(14,116,144,0.10)',
       // The other two faces sit at 0.20. The light one shipped at 0.12, half
       // of that, and against a white surface it reads as almost nothing: the
       // halos, toggles and button shadows that carry it elsewhere in the app
       // had no presence in this theme. 0.18 is the value that lands on the
       // same perceived contrast the darker surfaces have.
-      '--accent-glow': 'rgba(106,96,160,0.18)',
+      '--accent-glow': 'rgba(14,116,144,0.18)',
       // The light face needs a different kind of glow, not a stronger one.
-      // A violet wash over a white card subtracts light, so it reads as a
-      // smudge around the bell instead of a halo. This is a pale tint of the
-      // accent: it colours the card while keeping it bright, which is the
-      // only way a glow can read on an off-white surface.
-      '--logo-glow': 'rgba(196,190,226,0.85)',
-      '--text-primary': '#1a1a2e',
-      '--text-secondary': '#5a5a72',
-      '--text-muted': '#7a7a90',
+      // A wash over a white card subtracts light, so it reads as a smudge
+      // around the bell instead of a halo. This is a pale tint of the accent:
+      // it colours the card while keeping it bright, which is the only way a
+      // glow can read on an off-white surface.
+      '--logo-glow': 'rgba(178,226,235,0.85)',
+      '--text-primary': '#0f2b33',
+      '--text-secondary': '#3f6070',
+      '--text-muted': '#54707c',
       '--text-on-accent': '#ffffff',
-      '--scrollbar-thumb': '#c8cad0',
-      '--shadow-sm': '0 4px 14px rgba(38,42,58,0.08)',
-      '--shadow-md': '0 16px 34px rgba(38,42,58,0.12)',
-      '--shadow-lg': '0 26px 70px rgba(38,42,58,0.18)',
+      '--scrollbar-thumb': '#bdd1d8',
+      '--shadow-sm': '0 4px 14px rgba(17,45,54,0.08)',
+      '--shadow-md': '0 16px 34px rgba(17,45,54,0.12)',
+      '--shadow-lg': '0 26px 70px rgba(17,45,54,0.18)',
       '--danger': '#dc2626',
       '--danger-dim': 'rgba(220,38,38,0.10)',
       '--warning': '#b45309',

@@ -3584,9 +3584,9 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .onboarding-swatch.is-gray { background: #1a1a1a; border-color: #2d2d2d; }
 .onboarding-swatch.is-gray i:first-child { background: #2c2c2c; }
 .onboarding-swatch.is-gray i:last-child { background: #9ca3af; }
-.onboarding-swatch.is-light { background: #f4f5f9; border-color: #d8dae0; }
+.onboarding-swatch.is-light { background: #f4f5f9; border-color: #d0dfe4; }
 .onboarding-swatch.is-light i:first-child { background: #ffffff; }
-.onboarding-swatch.is-light i:last-child { background: #6a60a0; }
+.onboarding-swatch.is-light i:last-child { background: #0e7490; }
 .onboarding-split {
   display: grid;
   grid-template-columns: auto 1fr;

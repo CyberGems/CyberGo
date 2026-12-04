@@ -2836,6 +2836,11 @@ if (!gotLock) {
                 })(),
                 glow: getComputedStyle(screen, '::after').opacity,
                 theme: document.documentElement.style.getPropertyValue('--bg-app').trim(),
+                // The accent is what the eye reads as the identity of the
+                // theme, so it is logged with the background: a palette that
+                // silently kept the old family would pass everything else.
+                accent: document.documentElement.style.getPropertyValue('--accent').trim(),
+                accentLight: document.documentElement.style.getPropertyValue('--accent-light').trim(),
               });
             })()`;
             for (const theme of ['cybergo', 'gray', 'light'] as const) {
