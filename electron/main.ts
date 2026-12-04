@@ -2334,7 +2334,36 @@ if (!gotLock) {
     Menu.setApplicationMenu(null);
     applyContentSecurityPolicy();
     await db.initDatabase(path.join(app.getPath('userData'), 'cybergo.db'), wasmPath(), locale());
-    if (verify) db.seedDemoIfEmpty();
+    if (verify) {
+      db.seedDemoIfEmpty();
+      // A run that measures the lock screen ends with a password in the
+      // profile, and a run that is killed can leave one behind. Both are
+      // removed here, so the next run starts on the agenda it expects.
+      db.clearAuth();
+      db.applySettingsPatch({ lockOnLaunch: false });
+      // The status pill only exists for a row with a date, and the demo rows
+      // were dated when the profile was created, which may be days ago. A
+      // fresh task is written on every run so the measurement reads a pill
+      // instead of reporting "not rendered".
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const day = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+      db.purgeItem('verify-status-pill');
+      db.saveItem({
+        id: 'verify-status-pill',
+        kind: 'task',
+        title: 'Verify status pill',
+        notes: '',
+        allDay: false,
+        startLocal: `${day}T11:00`,
+        endLocal: null,
+        importance: 'normal',
+        color: '',
+        groupId: null,
+        recurrence: null,
+        remindMinutes: 0,
+      });
+    }
     const settings = db.readSettings(locale());
     applyLogin(settings.openAtLogin);
     sessionLocked = db.hasPassword() && settings.lockOnLaunch;
@@ -2367,324 +2396,444 @@ if (!gotLock) {
       // text proves which catalog the window read.
       const shots = path.join(os.tmpdir(), 'cybergo-verify');
       mainWindow.webContents.once('did-finish-load', () => {
-        setTimeout(async () => {
-          fs.mkdirSync(shots, { recursive: true });
-          const lang = db.readSettings(locale()).language;
-          const shot = await mainWindow?.capturePage();
-          if (shot) fs.writeFileSync(path.join(shots, `boot-main-${lang}.png`), shot.toPNG());
-          bootLog(`lang attribute: ${await mainWindow?.webContents.executeJavaScript('document.documentElement.lang')}`);
+        setTimeout(() => {
+          // The block below is a long chain of awaits. A throw inside it would
+          // reject a promise nobody waits for, and the app would stay open with
+          // half the run done. Wrapping it in an async function that reports
+          // its own failure means a broken step is visible in the log and the
+          // process still exits.
+          const runVerify = async () => {
+            fs.mkdirSync(shots, { recursive: true });
+            const lang = db.readSettings(locale()).language;
+            // capturePage returns the last painted frame, and a window that is
+            // not on screen (or was just reconfigured) hands back a frame from
+            // before the change. Showing the window and waiting two animation
+            // frames means the capture follows the state the script measured.
+            const settle = async (target: Electron.BrowserWindow | null) => {
+              if (!target || target.isDestroyed()) return null;
+              if (!target.isVisible()) target.show();
+              target.focus();
+              await target.webContents.executeJavaScript(
+                'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))',
+              );
+              await new Promise<void>((resolve) => setTimeout(resolve, 220));
+              return target.capturePage();
+            };
+            const shot = await settle(mainWindow ?? null);
+            if (shot) fs.writeFileSync(path.join(shots, `boot-main-${lang}.png`), shot.toPNG());
+            bootLog(`lang attribute: ${await mainWindow?.webContents.executeJavaScript('document.documentElement.lang')}`);
 
-          // The tray popup is its own window, and showing it is the same path a
-          // right click takes, so the capture proves the pushed dictionary
-          // reached it.
-          showCustomTrayMenu();
-          await new Promise<void>((resolve) => setTimeout(resolve, 700));
-          revealTrayMenuWin();
-          await new Promise<void>((resolve) => setTimeout(resolve, 700));
-          const trayShot = trayMenuWin && !trayMenuWin.isDestroyed() ? await trayMenuWin.capturePage() : null;
-          if (trayShot) fs.writeFileSync(path.join(shots, `boot-tray-${lang}.png`), trayShot.toPNG());
-          const trayLabels = async () => (trayMenuWin && !trayMenuWin.isDestroyed())
-            ? trayMenuWin.webContents.executeJavaScript(
-              "JSON.stringify(Array.from(document.querySelectorAll('.item-label')).map((node) => node.textContent))",
-            )
-            : '[]';
-          bootLog(`tray labels: ${await trayLabels()}`);
-          // The language switch goes through the renderer's own settings
-          // channel, not straight to the database, so this covers the path a
-          // click in Settings takes. The popup is already open: its labels have
-          // to change without a restart and without being rebuilt.
-          await mainWindow?.webContents.executeJavaScript(
-            `window.cyberGoAPI.patchSettings({ language: 'de' })`,
-          );
-          await new Promise<void>((resolve) => setTimeout(resolve, 700));
-          bootLog(`tray labels after switch: ${await trayLabels()}`);
-          await mainWindow?.webContents.executeJavaScript(
-            `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
-          );
-          await new Promise<void>((resolve) => setTimeout(resolve, 400));
-          bootLog(`tray labels restored: ${await trayLabels()}`);
-          hideCustomTrayMenu();
-
-          // The language picker, the theme buttons and the weekday header of
-          // the calendar are the surfaces the migration touched.
-          const domText = (selector: string) =>
-            `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).map((node) => node.textContent.trim())`;
-          db.applySettingsPatch({ onboardingDone: false });
-          changed();
-          await new Promise<void>((resolve) => setTimeout(resolve, 900));
-          bootLog(`onboarding languages: ${JSON.stringify(await mainWindow?.webContents.executeJavaScript(domText('.onboarding-modal .onboarding-lang-grid button')))}`);
-          const win = mainWindow;
-          if (!win) return;
-          win.show();
-          win.focus();
-          await new Promise<void>((resolve) => setTimeout(resolve, 450));
-          const wizardShot = await win.capturePage();
-          if (wizardShot) fs.writeFileSync(path.join(shots, `boot-onboarding-${lang}.png`), wizardShot.toPNG());
-          db.applySettingsPatch({ onboardingDone: true });
-          changed();
-          await win.webContents.executeJavaScript(
-            "document.querySelector('.onboarding-modal .modal-close')?.click()",
-          );
-          await win.webContents.executeJavaScript(
-            "document.querySelector('.seg button[aria-label]:last-child')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))",
-          );
-          await new Promise<void>((resolve) => setTimeout(resolve, 700));
-          bootLog(`weekday header: ${JSON.stringify(await win.webContents.executeJavaScript(domText('.cal-dow > span')))}`);
-          const calendarShot = await win.capturePage();
-          if (calendarShot) fs.writeFileSync(path.join(shots, `boot-calendar-${lang}.png`), calendarShot.toPNG());
-
-          // Quick Add reads the four new languages through the real input,
-          // not only in the unit tests. The preview line is derived from the
-          // parser, so it proves the title, the date and the repeat at once.
-          for (const phrase of [
-            'Zahnarzt morgen um 15 Uhr',
-            'Dentiste demain à 15 h',
-            'Dentista domani alle 15',
-            'Dentista amanhã às 15h',
-            // A monthly weekday rule and a written interval, which the
-            // preview has to render as a sentence, not as raw fields.
-            'Réunion le premier lundi du mois',
-            'Miete alle zwei Wochen',
-          ]) {
-            await win.webContents.executeJavaScript(`(() => {
-              const input = document.querySelector('.quick-field input');
-              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-              setter.call(input, ${JSON.stringify(phrase)});
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-            })()`);
-            await new Promise<void>((resolve) => setTimeout(resolve, 250));
-            bootLog(`quick preview: ${await win.webContents.executeJavaScript(
-              "document.querySelector('.quick-preview')?.textContent ?? ''",
-            )}`);
-          }
-          // The phrase above is rendered in the active language, and the
-          // summary is where the four new locales differ most: the ordinal
-          // inflects in Spanish, Portuguese, French and Italian, and German
-          // uses the accusative after "jeden". One pass per locale keeps the
-          // six outputs side by side in the log.
-          const nthPhrase = 'Board meeting the first Monday of the month';
-          for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
-            await win.webContents.executeJavaScript(
-              `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
+            // The tray popup is its own window, and showing it is the same path a
+            // right click takes, so the capture proves the pushed dictionary
+            // reached it.
+            showCustomTrayMenu();
+            await new Promise<void>((resolve) => setTimeout(resolve, 700));
+            revealTrayMenuWin();
+            await new Promise<void>((resolve) => setTimeout(resolve, 700));
+            const trayShot = trayMenuWin && !trayMenuWin.isDestroyed() ? await trayMenuWin.capturePage() : null;
+            if (trayShot) fs.writeFileSync(path.join(shots, `boot-tray-${lang}.png`), trayShot.toPNG());
+            const trayLabels = async () => (trayMenuWin && !trayMenuWin.isDestroyed())
+              ? trayMenuWin.webContents.executeJavaScript(
+                "JSON.stringify(Array.from(document.querySelectorAll('.item-label')).map((node) => node.textContent))",
+              )
+              : '[]';
+            bootLog(`tray labels: ${await trayLabels()}`);
+            // The language switch goes through the renderer's own settings
+            // channel, not straight to the database, so this covers the path a
+            // click in Settings takes. The popup is already open: its labels have
+            // to change without a restart and without being rebuilt.
+            await mainWindow?.webContents.executeJavaScript(
+              `window.cyberGoAPI.patchSettings({ language: 'de' })`,
             );
-            await new Promise<void>((resolve) => setTimeout(resolve, 350));
-            await win.webContents.executeJavaScript(`(() => {
-              const input = document.querySelector('.quick-field input');
-              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-              setter.call(input, ${JSON.stringify(nthPhrase)});
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-            })()`);
-            await new Promise<void>((resolve) => setTimeout(resolve, 250));
-            bootLog(`nth summary [${code}]: ${await win.webContents.executeJavaScript(
-              "document.querySelector('.quick-preview')?.textContent ?? ''",
-            )}`);
-          }
-          await win.webContents.executeJavaScript(
-            `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
-          );
-          await new Promise<void>((resolve) => setTimeout(resolve, 300));
-
-          // The field menu is the other surface the guard checks, so its seven
-          // labels are read from the rendered menu in each language. The menu
-          // is React state, so reading it in the same tick would find an empty
-          // list: the read waits for the paint.
-          //
-          // The selector and the surface name travel together, because the
-          // menu has to be proven on every kind of editable field and not only
-          // on Quick Add. Missing fields are reported, never skipped silently.
-          const fieldMenuLabels = `(async (selector, index) => {
-            const fields = Array.from(document.querySelectorAll(selector))
-              .filter((node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement);
-            const field = fields[index ?? 0];
-            if (!field) return 'missing field';
-            field.focus();
-            field.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 60 }));
-            await new Promise((resolve) => setTimeout(resolve, 180));
-            const labels = Array.from(document.querySelectorAll('.text-context-menu .text-context-menu-item'))
-              .map((node) => node.textContent.trim());
-            document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-            return JSON.stringify(labels);
-          })`;
-          for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
-            await win.webContents.executeJavaScript(
-              `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
+            await new Promise<void>((resolve) => setTimeout(resolve, 700));
+            bootLog(`tray labels after switch: ${await trayLabels()}`);
+            await mainWindow?.webContents.executeJavaScript(
+              `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
             );
-            await new Promise<void>((resolve) => setTimeout(resolve, 320));
-            bootLog(`quick menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.quick-field input')`)}`);
-            bootLog(`search menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.search')`)}`);
-            // The editor is opened once per language, because its labels come
-            // from the same catalog and its dialog is rebuilt each time.
-            await win.webContents.executeJavaScript(
-              `document.querySelector('.toolbar .btn-primary')?.click() ?? null`,
-            );
-            await new Promise<void>((resolve) => setTimeout(resolve, 320));
-            bootLog(`title menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.item-modal input[data-focus]')`)}`);
-            bootLog(`notes menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.item-modal textarea')`)}`);
-            await win.webContents.executeJavaScript(
-              `document.querySelector('.modal-close')?.click() ?? null`,
-            );
-            await new Promise<void>((resolve) => setTimeout(resolve, 220));
-          }
-          await win.webContents.executeJavaScript(
-            `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
-          );
-          await new Promise<void>((resolve) => setTimeout(resolve, 300));
+            await new Promise<void>((resolve) => setTimeout(resolve, 400));
+            bootLog(`tray labels restored: ${await trayLabels()}`);
+            hideCustomTrayMenu();
 
-          // A missing field has to be reported, not counted as a pass. The
-          // selector below matches nothing, so this proves the guard itself:
-          // if the helper ever returned an empty list instead of its own
-          // message, this line would read "[]" and the check would be a lie.
-          bootLog(`missing field probe: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.no-such-field-in-this-app')`)}`);
+            // The language picker, the theme buttons and the weekday header of
+            // the calendar are the surfaces the migration touched.
+            const domText = (selector: string) =>
+              `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).map((node) => node.textContent.trim())`;
+            db.applySettingsPatch({ onboardingDone: false });
+            changed();
+            await new Promise<void>((resolve) => setTimeout(resolve, 900));
+            bootLog(`onboarding languages: ${JSON.stringify(await mainWindow?.webContents.executeJavaScript(domText('.onboarding-modal .onboarding-lang-grid button')))}`);
+            const win = mainWindow;
+            if (!win) return;
+            const wizardShot = await settle(win);
+            if (wizardShot) fs.writeFileSync(path.join(shots, `boot-onboarding-${lang}.png`), wizardShot.toPNG());
+            db.applySettingsPatch({ onboardingDone: true });
+            changed();
+            await win.webContents.executeJavaScript(
+              "document.querySelector('.onboarding-modal .modal-close')?.click()",
+            );
+            await win.webContents.executeJavaScript(
+              "document.querySelector('.seg button[aria-label]:last-child')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))",
+            );
+            await new Promise<void>((resolve) => setTimeout(resolve, 700));
+            bootLog(`weekday header: ${JSON.stringify(await win.webContents.executeJavaScript(domText('.cal-dow > span')))}`);
+            const calendarShot = await settle(win);
+            if (calendarShot) fs.writeFileSync(path.join(shots, `boot-calendar-${lang}.png`), calendarShot.toPNG());
 
-          await evaluateReminders('show');
-          await new Promise<void>((resolve) => setTimeout(resolve, 900));
-          // The reminders window is its own BrowserWindow with its own mount of
-          // the shared menu, and it reloads its settings from the same data
-          // broadcast a real change uses. Its only text field lives in the
-          // snooze popup, so the popup is opened through the same control a
-          // click uses before the labels are read.
-          if (reminderWindow && !reminderWindow.isDestroyed()) {
+            // Quick Add reads the four new languages through the real input,
+            // not only in the unit tests. The preview line is derived from the
+            // parser, so it proves the title, the date and the repeat at once.
+            for (const phrase of [
+              'Zahnarzt morgen um 15 Uhr',
+              'Dentiste demain à 15 h',
+              'Dentista domani alle 15',
+              'Dentista amanhã às 15h',
+              // A monthly weekday rule and a written interval, which the
+              // preview has to render as a sentence, not as raw fields.
+              'Réunion le premier lundi du mois',
+              'Miete alle zwei Wochen',
+            ]) {
+              await win.webContents.executeJavaScript(`(() => {
+                const input = document.querySelector('.quick-field input');
+                const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+                setter.call(input, ${JSON.stringify(phrase)});
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+              })()`);
+              await new Promise<void>((resolve) => setTimeout(resolve, 250));
+              bootLog(`quick preview: ${await win.webContents.executeJavaScript(
+                "document.querySelector('.quick-preview')?.textContent ?? ''",
+              )}`);
+            }
+            // The phrase above is rendered in the active language, and the
+            // summary is where the four new locales differ most: the ordinal
+            // inflects in Spanish, Portuguese, French and Italian, and German
+            // uses the accusative after "jeden". One pass per locale keeps the
+            // six outputs side by side in the log.
+            const nthPhrase = 'Board meeting the first Monday of the month';
             for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
               await win.webContents.executeJavaScript(
                 `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
               );
-              await new Promise<void>((resolve) => setTimeout(resolve, 450));
-              await reminderWindow.webContents.executeJavaScript(`(() => {
-                const target = document.querySelector('.reminder-summary-actions .btn')
-                  ?? document.querySelector('.inspector-action[aria-expanded]');
-                target?.click();
+              await new Promise<void>((resolve) => setTimeout(resolve, 350));
+              await win.webContents.executeJavaScript(`(() => {
+                const input = document.querySelector('.quick-field input');
+                const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+                setter.call(input, ${JSON.stringify(nthPhrase)});
+                input.dispatchEvent(new Event('input', { bubbles: true }));
               })()`);
-              await new Promise<void>((resolve) => setTimeout(resolve, 320));
-              bootLog(`snooze menu [${code}]: ${await reminderWindow.webContents.executeJavaScript(`${fieldMenuLabels}('.snooze-menu input[type=number]')`)}`);
-              // The menu helper closes the popup when it finishes, so it is
-              // opened again before the edges of the amount are exercised:
-              // empty, zero, negative and absurd. Each value goes into the real
-              // input and is read back, which proves the clamp the user hits.
-              await reminderWindow.webContents.executeJavaScript(`(() => {
-                const target = document.querySelector('.reminder-summary-actions .btn')
-                  ?? document.querySelector('.inspector-action[aria-expanded]');
-                target?.click();
-              })()`);
-              await new Promise<void>((resolve) => setTimeout(resolve, 300));
-              for (const probe of ['', '0', '-5', '999999999']) {
-                bootLog(`snooze amount [${code}] "${probe}" -> ${await reminderWindow.webContents.executeJavaScript(`(async () => {
-                  const input = document.querySelector('.snooze-menu input[type=number]');
-                  if (!input) return 'missing field';
-                  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-                  const before = input.value;
-                  setter.call(input, ${JSON.stringify(probe)});
-                  input.dispatchEvent(new Event('input', { bubbles: true }));
-                  const immediate = input.value;
-                  // A second read after a render tick tells whether React took
-                  // the change or put the controlled value back.
-                  await new Promise((resolve) => setTimeout(resolve, 400));
-                  return JSON.stringify({ before, immediate, settled: input.value });
-                })()`)}`);
-              }
-              // The popup is a portal, and its placement is the part a value
-              // read cannot prove: a wrong containing block put it outside the
-              // window once. The rect is compared with the viewport here, and
-              // one capture per theme is taken so the popup is checked against
-              // the tokens of all three, not only the dark one.
-              if (code === 'en') {
-                for (const theme of ['cybergo', 'gray', 'light']) {
-                  await win.webContents.executeJavaScript(
-                    `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(theme)} })`,
-                  );
-                  // The popup is a portal and its frame lagged behind the
-                  // window once, so the capture waits longer than the style
-                  // check needs and both are read from the same settled state.
-                  await new Promise<void>((resolve) => setTimeout(resolve, 900));
-                  bootLog(`snooze placement [${theme}]: ${await reminderWindow.webContents.executeJavaScript(`(() => {
-                    const menu = document.querySelector('.snooze-menu');
-                    if (!menu) return 'missing field';
-                    const rect = menu.getBoundingClientRect();
-                    const inside = rect.top >= 0 && rect.left >= 0
-                      && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
-                    const style = getComputedStyle(menu);
-                    const root = getComputedStyle(document.documentElement);
-                    return JSON.stringify({
-                      inside,
-                      background: style.backgroundColor,
-                      color: style.color,
-                      border: style.borderTopColor,
-                      tokenBgModal: root.getPropertyValue('--bg-modal').trim(),
-                      themeAttr: document.documentElement.dataset.theme ?? null,
-                    });
-                  })()`)}`);
-                  // The capture is kept so the palette can be checked against
-                  // real pixels, not only against the computed style. The
-                  // window is shown and focused first: a hidden window gives
-                  // capturePage a stale frame from before the theme switched.
-                  reminderWindow.show();
-                  reminderWindow.focus();
-                  await new Promise<void>((resolve) => setTimeout(resolve, 350));
-                  const themeShot = await reminderWindow.capturePage();
-                  if (themeShot) fs.writeFileSync(path.join(shots, `boot-snooze-${theme}.png`), themeShot.toPNG());
-                }
-                await win.webContents.executeJavaScript(
-                  `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(db.readSettings(locale()).theme)} })`,
-                );
-                await new Promise<void>((resolve) => setTimeout(resolve, 350));
-              }
-              await reminderWindow.webContents.executeJavaScript(
-                `document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`,
-              );
-              await new Promise<void>((resolve) => setTimeout(resolve, 180));
+              await new Promise<void>((resolve) => setTimeout(resolve, 250));
+              bootLog(`nth summary [${code}]: ${await win.webContents.executeJavaScript(
+                "document.querySelector('.quick-preview')?.textContent ?? ''",
+              )}`);
             }
             await win.webContents.executeJavaScript(
               `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
             );
-            await new Promise<void>((resolve) => setTimeout(resolve, 350));
-          }
-          // The CSS cleanup removed unused selectors, and a screenshot is not a
-          // reliable way to prove nothing broke: capturePage mixed frames of
-          // different surfaces in this window. The layout is measured instead,
-          // on the surfaces the removed rules could have touched.
-          for (const [surface, selector] of [
-            ['calendar day number', '.cal-daynum'],
-            ['table time cell', '.time-cell'],
-            ['status pill', '.status-pill'],
-            ['quick card', '.quick'],
-            ['workspace head', '.workspace-head'],
-            ['about suite', '.about-suite'],
-          ] as [string, string][]) {
-            bootLog(`layout [${surface}]: ${await win.webContents.executeJavaScript(`(() => {
-              const node = document.querySelector(${JSON.stringify(selector)});
-              if (!node) return 'not rendered';
-              const rect = node.getBoundingClientRect();
-              const style = getComputedStyle(node);
-              return JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height), display: style.display });
-            })()`)}`);
-          }
+            await new Promise<void>((resolve) => setTimeout(resolve, 300));
 
-          // The list view is opened first, because the table, the status pill
-          // and the About dialog only exist in that surface. A missing node is
-          // reported, never skipped, so the check cannot pass by doing nothing.
-          await win.webContents.executeJavaScript(
-            `document.querySelector('.seg button')?.click() ?? null`,
-          );
-          await new Promise<void>((resolve) => setTimeout(resolve, 400));
-          for (const [surface, selector] of [
-            ['table time cell', '.time-cell'],
-            ['status pill', '.status-pill'],
-            ['kind tag', '.kind-tag'],
-          ] as [string, string][]) {
-            bootLog(`layout [${surface}]: ${await win.webContents.executeJavaScript(`(() => {
-              const node = document.querySelector(${JSON.stringify(selector)});
-              if (!node) return 'not rendered';
-              const rect = node.getBoundingClientRect();
-              const style = getComputedStyle(node);
-              return JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height), display: style.display });
-            })()`)}`);
-          }
+            // The field menu is the other surface the guard checks, so its seven
+            // labels are read from the rendered menu in each language. The menu
+            // is React state, so reading it in the same tick would find an empty
+            // list: the read waits for the paint.
+            //
+            // The selector and the surface name travel together, because the
+            // menu has to be proven on every kind of editable field and not only
+            // on Quick Add. Missing fields are reported, never skipped silently.
+            const fieldMenuLabels = `(async (selector, index) => {
+              const fields = Array.from(document.querySelectorAll(selector))
+                .filter((node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement);
+              const field = fields[index ?? 0];
+              if (!field) return 'missing field';
+              field.focus();
+              field.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 60 }));
+              await new Promise((resolve) => setTimeout(resolve, 180));
+              const labels = Array.from(document.querySelectorAll('.text-context-menu .text-context-menu-item'))
+                .map((node) => node.textContent.trim());
+              document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+              return JSON.stringify(labels);
+            })`;
+            for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
+              await win.webContents.executeJavaScript(
+                `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
+              );
+              await new Promise<void>((resolve) => setTimeout(resolve, 320));
+              bootLog(`quick menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.quick-field input')`)}`);
+              bootLog(`search menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.search')`)}`);
+              // The editor is opened once per language, because its labels come
+              // from the same catalog and its dialog is rebuilt each time.
+              await win.webContents.executeJavaScript(
+                `document.querySelector('.toolbar .btn-primary')?.click() ?? null`,
+              );
+              await new Promise<void>((resolve) => setTimeout(resolve, 320));
+              bootLog(`title menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.item-modal input[data-focus]')`)}`);
+              bootLog(`notes menu [${code}]: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.item-modal textarea')`)}`);
+              await win.webContents.executeJavaScript(
+                `document.querySelector('.modal-close')?.click() ?? null`,
+              );
+              await new Promise<void>((resolve) => setTimeout(resolve, 220));
+            }
+            await win.webContents.executeJavaScript(
+              `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
+            );
+            await new Promise<void>((resolve) => setTimeout(resolve, 300));
 
-          setTimeout(async () => {
-            const shot2 = await reminderWindow?.capturePage();
-            if (shot2) fs.writeFileSync(path.join(shots, `boot-reminders-${lang}.png`), shot2.toPNG());
+            // A missing field has to be reported, not counted as a pass. The
+            // selector below matches nothing, so this proves the guard itself:
+            // if the helper ever returned an empty list instead of its own
+            // message, this line would read "[]" and the check would be a lie.
+            bootLog(`missing field probe: ${await win.webContents.executeJavaScript(`${fieldMenuLabels}('.no-such-field-in-this-app')`)}`);
+
+            await evaluateReminders('show');
+            await new Promise<void>((resolve) => setTimeout(resolve, 900));
+            // The reminders window is its own BrowserWindow with its own mount of
+            // the shared menu, and it reloads its settings from the same data
+            // broadcast a real change uses. Its only text field lives in the
+            // snooze popup, so the popup is opened through the same control a
+            // click uses before the labels are read.
+            if (reminderWindow && !reminderWindow.isDestroyed()) {
+              for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
+                await win.webContents.executeJavaScript(
+                  `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(code)} })`,
+                );
+                await new Promise<void>((resolve) => setTimeout(resolve, 450));
+                await reminderWindow.webContents.executeJavaScript(`(() => {
+                  const target = document.querySelector('.reminder-summary-actions .btn')
+                    ?? document.querySelector('.inspector-action[aria-expanded]');
+                  target?.click();
+                })()`);
+                await new Promise<void>((resolve) => setTimeout(resolve, 320));
+                bootLog(`snooze menu [${code}]: ${await reminderWindow.webContents.executeJavaScript(`${fieldMenuLabels}('.snooze-menu input[type=number]')`)}`);
+                // The menu helper closes the popup when it finishes, so it is
+                // opened again before the edges of the amount are exercised:
+                // empty, zero, negative and absurd. Each value goes into the real
+                // input and is read back, which proves the clamp the user hits.
+                await reminderWindow.webContents.executeJavaScript(`(() => {
+                  const target = document.querySelector('.reminder-summary-actions .btn')
+                    ?? document.querySelector('.inspector-action[aria-expanded]');
+                  target?.click();
+                })()`);
+                await new Promise<void>((resolve) => setTimeout(resolve, 300));
+                for (const probe of ['', '0', '-5', '999999999']) {
+                  bootLog(`snooze amount [${code}] "${probe}" -> ${await reminderWindow.webContents.executeJavaScript(`(async () => {
+                    const input = document.querySelector('.snooze-menu input[type=number]');
+                    if (!input) return 'missing field';
+                    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+                    const before = input.value;
+                    setter.call(input, ${JSON.stringify(probe)});
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    const immediate = input.value;
+                    // A second read after a render tick tells whether React took
+                    // the change or put the controlled value back.
+                    await new Promise((resolve) => setTimeout(resolve, 400));
+                    return JSON.stringify({ before, immediate, settled: input.value });
+                  })()`)}`);
+                }
+                // The popup is a portal, and its placement is the part a value
+                // read cannot prove: a wrong containing block put it outside the
+                // window once. The rect is compared with the viewport here, and
+                // one capture per theme is taken so the popup is checked against
+                // the tokens of all three, not only the dark one.
+                if (code === 'en') {
+                  for (const theme of ['cybergo', 'gray', 'light']) {
+                    await win.webContents.executeJavaScript(
+                      `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(theme)} })`,
+                    );
+                    // The popup is a portal and its frame lagged behind the
+                    // window once, so the capture waits longer than the style
+                    // check needs and both are read from the same settled state.
+                    await new Promise<void>((resolve) => setTimeout(resolve, 900));
+                    bootLog(`snooze placement [${theme}]: ${await reminderWindow.webContents.executeJavaScript(`(() => {
+                      const menu = document.querySelector('.snooze-menu');
+                      if (!menu) return 'missing field';
+                      const rect = menu.getBoundingClientRect();
+                      const inside = rect.top >= 0 && rect.left >= 0
+                        && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
+                      const style = getComputedStyle(menu);
+                      const root = getComputedStyle(document.documentElement);
+                      return JSON.stringify({
+                        inside,
+                        background: style.backgroundColor,
+                        color: style.color,
+                        border: style.borderTopColor,
+                        tokenBgModal: root.getPropertyValue('--bg-modal').trim(),
+                        // The theme is applied as custom properties, not as an
+                        // attribute, so the applied background is what proves
+                        // which palette the window painted.
+                        themeBg: document.documentElement.style.getPropertyValue('--bg-app').trim(),
+                      });
+                    })()`)}`);
+                    // The capture is kept so the palette can be checked against
+                    // real pixels, not only against the computed style. The
+                    // shared helper shows the window and waits for the repaint,
+                    // which is what a stale frame needed.
+                    const themeShot = await settle(reminderWindow);
+                    if (themeShot) fs.writeFileSync(path.join(shots, `boot-snooze-${theme}.png`), themeShot.toPNG());
+                  }
+                  await win.webContents.executeJavaScript(
+                    `window.cyberGoAPI.patchSettings({ theme: ${JSON.stringify(db.readSettings(locale()).theme)} })`,
+                  );
+                  await new Promise<void>((resolve) => setTimeout(resolve, 350));
+                }
+                await reminderWindow.webContents.executeJavaScript(
+                  `document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`,
+                );
+                await new Promise<void>((resolve) => setTimeout(resolve, 180));
+              }
+              await win.webContents.executeJavaScript(
+                `window.cyberGoAPI.patchSettings({ language: ${JSON.stringify(lang)} })`,
+              );
+              await new Promise<void>((resolve) => setTimeout(resolve, 350));
+            }
+            // The CSS cleanup removed unused selectors, and a screenshot is not a
+            // reliable way to prove nothing broke: capturePage mixed frames of
+            // different surfaces in this window. The layout is measured instead,
+            // on the surfaces the removed rules could have touched.
+            for (const [surface, selector] of [
+              ['calendar day number', '.cal-daynum'],
+              ['table time cell', '.time-cell'],
+              ['status pill', '.status-pill'],
+              ['quick card', '.quick'],
+              ['workspace head', '.workspace-head'],
+              ['about suite', '.about-suite'],
+            ] as [string, string][]) {
+              bootLog(`layout [${surface}]: ${await win.webContents.executeJavaScript(`(() => {
+                const node = document.querySelector(${JSON.stringify(selector)});
+                if (!node) return 'not rendered';
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height), display: style.display });
+              })()`)}`);
+            }
+
+            // The list view is opened first, because the table, the status pill
+            // and the About dialog only exist in that surface. A missing node is
+            // reported, never skipped, so the check cannot pass by doing nothing.
+            await win.webContents.executeJavaScript(
+              `document.querySelector('.seg button')?.click() ?? null`,
+            );
+            await new Promise<void>((resolve) => setTimeout(resolve, 400));
+            for (const [surface, selector] of [
+              ['table time cell', '.time-cell'],
+              ['status pill', '.status-pill'],
+              ['kind tag', '.kind-tag'],
+            ] as [string, string][]) {
+              bootLog(`layout [${surface}]: ${await win.webContents.executeJavaScript(`(() => {
+                const node = document.querySelector(${JSON.stringify(selector)});
+                if (!node) return 'not rendered';
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height), display: style.display });
+              })()`)}`);
+            }
+
+            // The lock screen is the one surface the app mounts outside the
+            // workspace, and a horizontal scrollbar appeared under the card. The
+            // card clips its own overflow, so a child wider than its content box
+            // is what draws that bar: both the card and the document are read,
+            // and the theme loop proves the softened backdrop in all three.
+            const initialTheme = db.readSettings(locale()).theme;
+            const created = await win.webContents.executeJavaScript(
+              `(async () => {
+                try {
+                  return JSON.stringify(await window.cyberGoAPI.setPassword('verifypass', '', 'password'));
+                } catch (error) {
+                  return JSON.stringify({ threw: String(error && error.message || error) });
+                }
+              })()`,
+            ).then((raw: string) => JSON.parse(raw));
+            if (created?.ok) {
+              await win.webContents.executeJavaScript('window.cyberGoAPI.lock()');
+              await new Promise<void>((resolve) => setTimeout(resolve, 900));
+            // The probe is shared by the theme pass and the narrow pass: the
+            // same question has to be asked in both, otherwise the second
+            // measurement proves a different thing than the first.
+            const loginProbe = `(() => {
+              const card = document.querySelector('.login-card');
+              const screen = document.querySelector('.login-screen');
+              if (!card || !screen) return 'missing card';
+              const root = document.documentElement;
+              // Every descendant is measured against the card's content box,
+              // not against its own parent, because a child wider than its
+              // container is the one that pushes the scrollWidth. The name and
+              // the overhang are both logged, so the offender is named instead
+              // of guessed.
+              const cardRect = card.getBoundingClientRect();
+              const contentRight = cardRect.right - parseFloat(getComputedStyle(card).paddingRight);
+              const wide = [];
+              for (const node of Array.from(card.querySelectorAll('*'))) {
+                const rect = node.getBoundingClientRect();
+                const over = Math.round(rect.right - contentRight);
+                if (over > 0) wide.push((typeof node.className === 'string' ? node.className : node.tagName) + ' +' + over);
+              }
+              // A line that fits by ellipsis is not the same as a line that
+              // fits: the greeting is the only text here that can lose its
+              // tail, so its painted width is compared with the box.
+              const greeting = document.querySelector('.login-greeting');
+              const clipped = greeting ? Math.round(greeting.scrollWidth - greeting.clientWidth) : 0;
+              return JSON.stringify({
+                card: {
+                  client: card.clientWidth,
+                  scroll: card.scrollWidth,
+                  clientH: card.clientHeight,
+                  scrollH: card.scrollHeight,
+                },
+                root: { client: root.clientWidth, scroll: root.scrollWidth },
+                body: { client: document.body.clientWidth, scroll: document.body.scrollWidth },
+                wide,
+                clipped,
+                glow: getComputedStyle(screen, '::after').opacity,
+                theme: document.documentElement.style.getPropertyValue('--bg-app').trim(),
+              });
+            })()`;
+            for (const theme of ['cybergo', 'gray', 'light'] as const) {
+              db.applySettingsPatch({ theme });
+              changed();
+              await new Promise<void>((resolve) => setTimeout(resolve, 500));
+              bootLog(`login [${theme}]: ${await win.webContents.executeJavaScript(loginProbe)}`);
+              const loginShot = await settle(win);
+              if (loginShot) fs.writeFileSync(path.join(shots, `boot-login-${theme}.png`), loginShot.toPNG());
+            }
+            db.applySettingsPatch({ theme: initialTheme });
+            // The card is 380px wide, so the window has room to spare at its
+            // normal size. The minimum size is where a widen line would show:
+            // the greeting is the longest text of the screen, and a short
+            // window also brings the vertical scrollbar back, which takes
+            // width away from the card. The pass runs in the two locales that
+            // print the most of it.
+            const [width, height] = win.getSize();
+            win.setSize(840, 560);
+            for (const code of ['es', 'de'] as const) {
+              db.applySettingsPatch({ language: code });
+              changed();
+              await new Promise<void>((resolve) => setTimeout(resolve, 500));
+              bootLog(`login narrow [${code}]: ${await win.webContents.executeJavaScript(loginProbe)}`);
+            }
+            db.applySettingsPatch({ language: lang, theme: initialTheme });
+            changed();
+            win.setSize(width, height);
+            await win.webContents.executeJavaScript(`window.cyberGoAPI.unlock('verifypass')`);
+            await new Promise<void>((resolve) => setTimeout(resolve, 600));
+            } else {
+              bootLog(`login: not measured, the fixture password was not accepted: ${JSON.stringify(created)}`);
+            }
+            // The password is a fixture of the run, never something the next run
+            // or a real profile should inherit.
+            db.clearAuth();
+            db.applySettingsPatch({ lockOnLaunch: false });
+            changed();
+
+            setTimeout(async () => {
+              const shot2 = await settle(reminderWindow ?? null);
+              if (shot2) fs.writeFileSync(path.join(shots, `boot-reminders-${lang}.png`), shot2.toPNG());
+              quitting = true;
+              app.quit();
+            }, 900);
+          };
+          runVerify().catch((error: unknown) => {
+            const text = error instanceof Error ? error.stack || error.message : String(error);
+            bootLog(`verify failed: ${text}`);
             quitting = true;
             app.quit();
-          }, 900);
+          });
         }, 1200);
       });
     }
