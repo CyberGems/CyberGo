@@ -23,6 +23,10 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--accent-light': '#7ccdd6',
       '--accent-dim': 'rgba(58,148,158,0.16)',
       '--accent-glow': 'rgba(58,148,158,0.20)',
+      // The lock-screen halo and the bell shadow read against different
+      // surfaces in every theme, so they carry their own glow: a pale glow
+      // that works on navy disappears on off-white.
+      '--logo-glow': 'rgba(58,148,158,0.62)',
       '--text-primary': '#e6f0ff',
       '--text-secondary': '#a0b4d2',
       '--text-muted': '#6e82a0',
@@ -59,6 +63,7 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--accent-light': '#d1d5db',
       '--accent-dim': 'rgba(156,163,175,0.15)',
       '--accent-glow': 'rgba(156,163,175,0.20)',
+      '--logo-glow': 'rgba(156,163,175,0.60)',
       '--text-primary': '#f9fafb',
       '--text-secondary': '#c9d1d9',
       '--text-muted': '#9aa3ad',
@@ -93,6 +98,12 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--accent-light': '#8a80b8',
       '--accent-dim': 'rgba(106,96,160,0.10)',
       '--accent-glow': 'rgba(106,96,160,0.12)',
+      // The light face needs a different kind of glow, not a stronger one.
+      // A violet wash over a white card subtracts light, so it reads as a
+      // smudge around the bell instead of a halo. This is a pale tint of the
+      // accent: it colours the card while keeping it bright, which is the
+      // only way a glow can read on an off-white surface.
+      '--logo-glow': 'rgba(196,190,226,0.85)',
       '--text-primary': '#1a1a2e',
       '--text-secondary': '#5a5a72',
       '--text-muted': '#7a7a90',

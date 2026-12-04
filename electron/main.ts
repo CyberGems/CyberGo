@@ -2805,6 +2805,13 @@ if (!gotLock) {
                       || getComputedStyle(orbit).webkitMaskImage !== 'none',
                     oldRings: Boolean(wave),
                     haloInside: haloRect.left >= cardRect.left && haloRect.right <= cardRect.right,
+                    // The speed and opacity the eye reads, per theme. The
+                    // values are read here because a theme that overrides them
+                    // would otherwise pass without anybody noticing.
+                    orbitOpacity: getComputedStyle(orbit).opacity,
+                    orbitDuration: getComputedStyle(orbit).animationDuration,
+                    haloDuration: getComputedStyle(halo).animationDuration,
+                    logoGlow: getComputedStyle(document.documentElement).getPropertyValue('--logo-glow').trim(),
                   });
                 })(),
                 glow: getComputedStyle(screen, '::after').opacity,
@@ -2868,6 +2875,49 @@ if (!gotLock) {
                     crop(second, { x: logoBox.rx, y: logoBox.ry, w: logoBox.rw, h: logoBox.rh }),
                   );
                   bootLog(`logo still [${theme}]: bell ${bell} of ${logoBox.w * logoBox.h}, ring ${ring} of ${logoBox.rw * logoBox.rh}`);
+                  // The halo is measured against itself: the same area is
+                  // read with the halo painted and hidden, so the difference
+                  // is exactly what the halo adds or removes. A single pixel
+                  // is too sensitive to where it lands on the ring, so the
+                  // whole logo area is averaged instead.
+                  const size2 = second.getSize();
+                  const scale2 = size2.width / win.getContentBounds().width;
+                  const center = {
+                    x: Math.round((logoBox.x + logoBox.w / 2) * scale2),
+                    y: Math.round((logoBox.y + logoBox.h / 2) * scale2),
+                  };
+                  const radius = Math.round((logoBox.w / 2 + 22) * scale2);
+                  const sample = (image: Electron.NativeImage) => {
+                    const bitmap = image.toBitmap();
+                    let sum = 0;
+                    let count = 0;
+                    for (let y = Math.max(0, center.y - radius); y < Math.min(size2.height, center.y + radius); y += 2) {
+                      for (let x = Math.max(0, center.x - radius); x < Math.min(size2.width, center.x + radius); x += 2) {
+                        const i = (y * size2.width + x) * 4;
+                        sum += (bitmap[i] + bitmap[i + 1] + bitmap[i + 2]) / 3;
+                        count += 1;
+                      }
+                    }
+                    return Math.round(sum / Math.max(1, count));
+                  };
+                  const withHalo = sample(second);
+                  // The arc travels over the same area and would be read as
+                  // the halo, so both are hidden for the bare frame.
+                  await win.webContents.executeJavaScript(`(() => {
+                    document.querySelector('.login-logo-halo').style.visibility = 'hidden';
+                    document.querySelector('.login-logo-orbit').style.visibility = 'hidden';
+                  })()`);
+                  const bare = await settle(win);
+                  if (!bare) return;
+                  const withoutHalo = sample(bare);
+                  await win.webContents.executeJavaScript(`(() => {
+                    document.querySelector('.login-logo-halo').style.visibility = '';
+                    document.querySelector('.login-logo-orbit').style.visibility = '';
+                  })()`);
+                  const delta = withHalo - withoutHalo;
+                  bootLog(`logo glow [${theme}]: area ${withHalo} vs none ${withoutHalo} (${delta >= 0 ? '+' : ''}${delta}), token ${await win.webContents.executeJavaScript(
+                    "getComputedStyle(document.documentElement).getPropertyValue('--logo-glow').trim()",
+                  )}`);
                 }
               }
             }

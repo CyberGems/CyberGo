@@ -2660,13 +2660,16 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   position: absolute;
   inset: -10px;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-glow) 85%, transparent) 0%, transparent 68%);
-  opacity: 0.55;
-  animation: login-halo 7s ease-in-out infinite;
+  /* The stop is past the bell, not at its edge: a gradient that fades at 68%
+     leaves only the faintest rim visible around a 56px icon, which is why the
+     light theme read as no halo at all. */
+  background: radial-gradient(circle, color-mix(in srgb, var(--logo-glow) 92%, transparent) 0%, transparent 82%);
+  opacity: 0.48;
+  animation: login-halo 8s ease-in-out infinite;
 }
 @keyframes login-halo {
-  0%, 100% { transform: scale(0.94); opacity: 0.38; }
-  50% { transform: scale(1.06); opacity: 0.62; }
+  0%, 100% { transform: scale(0.94); opacity: 0.32; }
+  50% { transform: scale(1.06); opacity: 0.54; }
 }
 .login-logo-orbit {
   position: absolute;
@@ -2684,8 +2687,8 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   );
   mask: radial-gradient(circle, transparent 63%, black 65%, black 72%, transparent 74%);
   -webkit-mask: radial-gradient(circle, transparent 63%, black 65%, black 72%, transparent 74%);
-  opacity: 0.75;
-  animation: login-orbit 9s linear infinite;
+  opacity: 0.62;
+  animation: login-orbit 12s linear infinite;
 }
 @keyframes login-orbit {
   to { transform: rotate(360deg); }
@@ -2695,7 +2698,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   width: 56px;
   height: 56px;
   display: block;
-  filter: drop-shadow(0 0 10px var(--accent-glow));
+  filter: drop-shadow(0 0 10px var(--logo-glow));
 }
 .login-title {
   margin: 0;
@@ -2731,7 +2734,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   flex: 0 0 auto;
   color: var(--accent-light);
   opacity: 0.9;
-  filter: drop-shadow(0 0 6px var(--accent-glow));
+  filter: drop-shadow(0 0 6px var(--logo-glow));
 }
 .login-greeting-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .login-greeting-datetime {
@@ -2911,7 +2914,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
    * vanishing, so the icon still carries its accent. The bell itself has no
    * animation left to stop.
    */
-  .login-logo-orbit { animation: none; opacity: 0.55; }
+  .login-logo-orbit { animation: none; opacity: 0.45; }
 }
 
 /* Settings drawer adapted from the CyberNotes configuration panel. */
