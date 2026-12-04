@@ -2995,6 +2995,41 @@ if (!gotLock) {
                       delta: Math.round(Math.abs(lum(mixed) - lum(parse(bg)))),
                     });
                   })()`)}`);
+                  // The submit button paints the shared glow as a shadow. The
+                  // same pixel is read with the shadow on and off, so the
+                  // difference is the glow and not the surface behind it.
+                  const buttonBox = await win.webContents.executeJavaScript(`(() => {
+                    const button = document.querySelector('.login-submit');
+                    if (!button) return null;
+                    const rect = button.getBoundingClientRect();
+                    return { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) };
+                  })()`);
+                  const buttonShot = await settle(win);
+                  if (buttonBox && buttonShot) {
+                    const shotSize = buttonShot.getSize();
+                    const shotScale = shotSize.width / win.getContentBounds().width;
+                    const row = Math.round((buttonBox.y + buttonBox.h / 2) * shotScale);
+                    const sampleX = Math.round((buttonBox.x - 8) * shotScale);
+                    const lumAt = (image: Electron.NativeImage) => {
+                      const bitmap = image.toBitmap();
+                      if (sampleX < 0 || row < 0 || sampleX >= shotSize.width || row >= shotSize.height) return -1;
+                      const i = (row * shotSize.width + sampleX) * 4;
+                      return Math.round((bitmap[i] + bitmap[i + 1] + bitmap[i + 2]) / 3);
+                    };
+                    const withShadow = lumAt(buttonShot);
+                    await win.webContents.executeJavaScript(
+                      "document.querySelector('.login-submit').style.boxShadow = 'none'",
+                    );
+                    const noShadowShot = await settle(win);
+                    await win.webContents.executeJavaScript(
+                      "document.querySelector('.login-submit').style.boxShadow = ''",
+                    );
+                    if (noShadowShot) {
+                      const withoutShadow = lumAt(noShadowShot);
+                      const reach = withShadow - withoutShadow;
+                      bootLog(`submit glow [${theme}]: ${withShadow} with shadow vs ${withoutShadow} without (${reach >= 0 ? '+' : ''}${reach})`);
+                    }
+                  }
                 }
               }
             }
