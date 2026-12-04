@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AA_NORMAL, contrast, parseHex } from '../../shared/palette';
+import fs from 'node:fs';
 import { DEFAULT_TINT, TINTS, normalizeTintId, tintVars } from './tints';
 
 const ratio = (a: string, b: string) => contrast(parseHex(a)!, parseHex(b)!);
@@ -83,4 +84,51 @@ describe('accent tints', () => {
     assert.ok(vars['--accent-dim'].startsWith('rgba('));
     assert.ok(vars['--accent-glow'].startsWith('rgba('));
   });
+});
+
+/**
+ * The semantic colours are ink too: a late row, a completed task, a destructive
+ * label. They live in `src/themes.ts`, not in the tint table, and each face has
+ * its own. The surfaces below are the ones each face paints behind text.
+ */
+const SEMANTIC_SURFACES = {
+  cybergo: ['#0d0f17', '#1b1f33', '#171a28', '#131622', '#191d2b'],
+  gray: ['#1a1a1a', '#242424', '#1e1e1e', '#161616', '#121212'],
+  light: ['#f4f5f9', '#ffffff', '#d9ecf1', '#eef5f7'],
+} as const;
+
+const themesSource = fs.readFileSync(new URL('../themes.ts', import.meta.url), 'utf8');
+const faceBlock = (id: string): string => {
+  const start = themesSource.indexOf(`id: '${id}'`);
+  assert.notEqual(start, -1, `themes.ts has no ${id} face`);
+  return themesSource.slice(start, themesSource.indexOf('},', start));
+};
+const semantic = (face: string, token: string): string => {
+  const match = new RegExp(`'${token}':\\s*'(#[0-9a-fA-F]{6})'`).exec(faceBlock(face));
+  assert.ok(match, `the ${face} face has no ${token}`);
+  return match[1];
+};
+
+describe('semantic colours', () => {
+  for (const face of ['cybergo', 'gray', 'light'] as const) {
+    const surfaces = SEMANTIC_SURFACES[face];
+    for (const token of ['--danger', '--warning', '--success', '--kind-task']) {
+      it(`${face} ${token} reads on every surface`, () => {
+        const color = semantic(face, token);
+        const worst = Math.min(...surfaces.map((surface) => ratio(color, surface)));
+        assert.ok(worst >= AA_NORMAL, `${color} is ${worst.toFixed(2)}:1 on the ${face} face`);
+      });
+    }
+    it(`${face} danger-dim follows danger`, () => {
+      const color = semantic(face, '--danger');
+      const dim = new RegExp(`'--danger-dim':\\s*'rgba\\((\\d+),(\\d+),(\\d+),`).exec(
+        faceBlock(face),
+      );
+      assert.ok(dim, `the ${face} face has no danger-dim`);
+      assert.deepEqual(
+        [dim[1], dim[2], dim[3]].map(Number),
+        [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16)),
+      );
+    });
+  }
 });

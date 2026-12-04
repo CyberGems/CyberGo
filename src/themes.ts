@@ -36,8 +36,10 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--shadow-sm': '0 4px 14px rgba(0,0,0,0.16)',
       '--shadow-md': '0 16px 34px rgba(0,0,0,0.26)',
       '--shadow-lg': '0 26px 70px rgba(0,0,0,0.36)',
-      '--danger': '#ff0055',
-      '--danger-dim': 'rgba(255,0,85,0.15)',
+      // A danger label is ink on the cards too, where the neon pink this
+      // face shipped read at 4.17:1. Lifted until it clears 4.5:1.
+      '--danger': '#ff3176',
+      '--danger-dim': 'rgba(255,49,118,0.15)',
       '--warning': '#f59e0b',
       '--success': '#22c55e',
       // The tasks kind reads as pending work, not as done, so it keeps its
@@ -125,11 +127,13 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--shadow-sm': '0 4px 14px rgba(17,45,54,0.08)',
       '--shadow-md': '0 16px 34px rgba(17,45,54,0.12)',
       '--shadow-lg': '0 26px 70px rgba(17,45,54,0.18)',
-      '--danger': '#dc2626',
-      '--danger-dim': 'rgba(220,38,38,0.10)',
-      '--warning': '#b45309',
-      '--success': '#15803d',
-      '--kind-task': '#b45309',
+      '--danger': '#c92020',
+      '--danger-dim': 'rgba(201,32,32,0.10)',
+      // The active row paints #d9ecf1, the darkest surface of this face, and
+      // these three sat at 4.12 there.
+      '--warning': '#a74d08',
+      '--success': '#137739',
+      '--kind-task': '#a74d08',
     },
   },
 ];
