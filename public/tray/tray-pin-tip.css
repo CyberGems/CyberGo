@@ -38,17 +38,20 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --pin-card-bg: #ffffff;
-  --pin-surface: #f4f5f9;
+  --pin-surface: #eef5f7;
   --pin-surface-soft: #e8eaf2;
-  --pin-border: #d8dae0;
-  --pin-border-strong: #b9bdc8;
-  --pin-accent: #6a60a0;
-  --pin-accent-light: #8a80b8;
-  --pin-accent-rgb: 106, 96, 160;
-  --pin-accent-dim: rgba(106, 96, 160, 0.12);
-  --pin-text: #1a1a2e;
-  --pin-text-sub: #5a5a72;
-  --pin-text-muted: #7a7a90;
+  --pin-border: #d0dfe4;
+  --pin-border-strong: #aec2c9;
+  /* The popup keeps its own copy of the palette because no document class is
+     applied when it paints, so it has to follow the cyan light theme by hand.
+     It drifted to the old violet when the app moved. */
+  --pin-accent: #0e7490;
+  --pin-accent-light: #0b6f89;
+  --pin-accent-rgb: 14, 116, 144;
+  --pin-accent-dim: rgba(14, 116, 144, 0.10);
+  --pin-text: #0f2b33;
+  --pin-text-sub: #3f6070;
+  --pin-text-muted: #54707c;
   --pin-text-on-accent: #ffffff;
   --pin-check-bg: #ffffff;
 }
@@ -97,22 +100,15 @@ body {
   gap: 10px;
 }
 
-.pin-app-badge {
+/* The mark stands on its own instead of sitting in a tinted badge: the icon is
+   the artwork, and a frame around it only added a second edge beside the
+   border of the card. Its box stays at the size the badge had, so the header
+   does not shift. */
+.pin-app-icon {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
-  background: var(--pin-accent-dim);
-  border: 1px solid rgba(var(--pin-accent-rgb), 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.pin-app-icon {
-  width: 22px;
-  height: 22px;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 .pin-title {

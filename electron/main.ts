@@ -3125,6 +3125,46 @@ if (!gotLock) {
             db.applySettingsPatch({ lockOnLaunch: false });
             changed();
 
+            // The tray pin tip is a separate window with its own copy of the
+            // palette, so it is the surface a theme change is most likely to
+            // miss. It is opened the way the scheduler opens it and read in
+            // every theme: the accent and the card surface are what prove the
+            // popup follows the app instead of keeping an old palette.
+            for (const theme of ['cybergo', 'gray', 'light'] as const) {
+              db.applySettingsPatch({ theme });
+              changed();
+              showTrayPinTip(false);
+              await new Promise<void>((resolve) => setTimeout(resolve, 900));
+              if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
+                bootLog(`pin tip [${theme}]: ${await trayPinTipWin.webContents.executeJavaScript(`(() => {
+                  const card = document.querySelector('.pin-card');
+                  const icon = document.querySelector('.pin-app-icon');
+                  const badge = document.querySelector('.pin-app-badge');
+                  if (!card) return 'missing card';
+                  const root = getComputedStyle(document.documentElement);
+                  const style = getComputedStyle(card);
+                  const iconRect = icon ? icon.getBoundingClientRect() : null;
+                  return JSON.stringify({
+                    theme: document.documentElement.getAttribute('data-theme'),
+                    accent: root.getPropertyValue('--pin-accent').trim(),
+                    cardBg: style.backgroundColor,
+                    // The mark stands on its own now, and its box is the size
+                    // the badge had, so the header keeps its height.
+                    icon: iconRect ? Math.round(iconRect.width) + 'x' + Math.round(iconRect.height) : null,
+                    badge: Boolean(badge),
+                  });
+                })()`)}`);
+                if (theme === 'light') {
+                  const tipShot = await settle(trayPinTipWin);
+                  if (tipShot) fs.writeFileSync(path.join(shots, 'boot-pin-tip-light.png'), tipShot.toPNG());
+                }
+                closeTrayPinTip();
+                await new Promise<void>((resolve) => setTimeout(resolve, 250));
+              }
+            }
+            db.applySettingsPatch({ theme: initialTheme });
+            changed();
+
             // The reminder window has its own lock, and its card is the
             // compact form: a different width, padding and logo size. The
             // fix for the greeting was measured on the full card, so the
