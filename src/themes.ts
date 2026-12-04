@@ -97,7 +97,12 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--accent': '#6a60a0',
       '--accent-light': '#8a80b8',
       '--accent-dim': 'rgba(106,96,160,0.10)',
-      '--accent-glow': 'rgba(106,96,160,0.12)',
+      // The other two faces sit at 0.20. The light one shipped at 0.12, half
+      // of that, and against a white surface it reads as almost nothing: the
+      // halos, toggles and button shadows that carry it elsewhere in the app
+      // had no presence in this theme. 0.18 is the value that lands on the
+      // same perceived contrast the darker surfaces have.
+      '--accent-glow': 'rgba(106,96,160,0.18)',
       // The light face needs a different kind of glow, not a stronger one.
       // A violet wash over a white card subtracts light, so it reads as a
       // smudge around the bell instead of a halo. This is a pale tint of the

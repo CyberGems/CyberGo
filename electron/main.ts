@@ -2918,6 +2918,83 @@ if (!gotLock) {
                   bootLog(`logo glow [${theme}]: area ${withHalo} vs none ${withoutHalo} (${delta >= 0 ? '+' : ''}${delta}), token ${await win.webContents.executeJavaScript(
                     "getComputedStyle(document.documentElement).getPropertyValue('--logo-glow').trim()",
                   )}`);
+                  // A radial-gradient in a square box is sized to the farthest
+                  // corner by default, so its fade can still be tinted where
+                  // the border-radius clip cuts it, which is the hard rim the
+                  // halo showed when it grew. A large step between two
+                  // neighbours of this walk is that cut.
+                  const edgeTo = Math.round((logoBox.w / 2 + 34) * scale2);
+                  // The walk starts well outside the bell (28 CSS px radius)
+                  // and the arc (35), so only the halo is left.
+                  const edgeFrom = Math.round((logoBox.w / 2 + 12) * scale2);
+                  // The walk is taken along the diagonal, not along the
+                  // horizontal: a border-radius:50% clip ends at 52px on every
+                  // axis, but the square box reaches 73.5px at its corner, so
+                  // the corner is where the gradient used to be cut. Walking
+                  // the row through the centre would never cross that edge.
+                  const walk = (image: Electron.NativeImage) => {
+                    const bitmap = image.toBitmap();
+                    const steps: number[] = [];
+                    const diag = Math.SQRT1_2;
+                    for (let d = edgeFrom; d <= edgeTo; d += 2) {
+                      const x = Math.min(size2.width - 1, Math.round(center.x + d * diag));
+                      const y = Math.min(size2.height - 1, Math.round(center.y + d * diag));
+                      const i = (y * size2.width + x) * 4;
+                      steps.push(Math.round((bitmap[i] + bitmap[i + 1] + bitmap[i + 2]) / 3));
+                    }
+                    let worst = 0;
+                    let at = 0;
+                    for (let i = 1; i < steps.length; i += 1) {
+                      const jump = Math.abs(steps[i] - steps[i - 1]);
+                      if (jump > worst) {
+                        worst = jump;
+                        at = edgeFrom + i * 2;
+                      }
+                    }
+                    return { first: steps[0], last: steps[steps.length - 1], worst, at };
+                  };
+                  // The arc sits on the same radius, so it is hidden for the
+                  // walk: the halo is the only thing that should paint there.
+                  await win.webContents.executeJavaScript(
+                    "document.querySelector('.login-logo-orbit').style.visibility = 'hidden'",
+                  );
+                  const haloOnly = await settle(win);
+                  if (haloOnly) {
+                    const profile = walk(haloOnly);
+                    bootLog(`logo edge [${theme}]: ${profile.first} -> ${profile.last}, largest step ${profile.worst} at ${profile.at}px of ${edgeTo}`);
+                  }
+                  await win.webContents.executeJavaScript(
+                    "document.querySelector('.login-logo-orbit').style.visibility = ''",
+                  );
+                  // The shared glow is used by toggles, buttons and the
+                  // update notice, so its presence in every theme is read
+                  // here: a value that paints nothing on a pale surface is a
+                  // token that only works on two of the three faces.
+                  bootLog(`accent glow [${theme}]: ${await win.webContents.executeJavaScript(`(() => {
+                    const probe = document.createElement('div');
+                    probe.style.cssText = 'position:fixed;left:-300px;top:0;width:60px;height:60px;background:var(--bg-surface)';
+                    document.body.appendChild(probe);
+                    const bg = getComputedStyle(probe).backgroundColor;
+                    probe.style.background = 'var(--accent-glow)';
+                    const glow = getComputedStyle(probe).backgroundColor;
+                    probe.remove();
+                    const parse = (value) => (value.match(/[\\d.]+/g) ?? []).map(Number);
+                    // Both are painted over the surface: the glow is
+                    // translucent, so the visible result is its mix with what
+                    // is behind it, not the raw token.
+                    const over = (fg, base) => {
+                      const [r, g, b, a = 1] = parse(fg);
+                      const [br, bg2, bb] = parse(base);
+                      return [r * a + br * (1 - a), g * a + bg2 * (1 - a), b * a + bb * (1 - a)];
+                    };
+                    const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+                    const mixed = over(glow, bg);
+                    return JSON.stringify({
+                      glow,
+                      surface: bg,
+                      delta: Math.round(Math.abs(lum(mixed) - lum(parse(bg)))),
+                    });
+                  })()`)}`);
                 }
               }
             }
