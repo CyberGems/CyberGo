@@ -455,8 +455,52 @@ function main() {
 
   duplicateValueProblems(catalog);
   checkWeekStart();
+  if (checkInlineLanguageMaps()) process.exitCode = 1;
   checkInstallerLanguages();
   printFailureSummary();
+}
+
+/**
+ * A description table that lists only some of the shipped languages.
+ *
+ * Three apps in the suite kept a suite-app list as `{ es, en }` and read it by
+ * language index, so the other shipped languages rendered undefined or fell
+ * back to the app name. No key is involved, so no other check sees it.
+ *
+ * Each entry is checked on its own: reading the codes for the whole block would
+ * pass as soon as one entry names them all, which is how a partial revert
+ * slips through.
+ */
+const DESC_BLOCK_RE = /\bconst\s+([A-Z_]+)\s*=\s*\{([\s\S]*?)\n\};/g;
+const DESC_ENTRY_RE = /([A-Za-z][\w]*)\s*:\s*\{([^{}]*)\}/g;
+const LANGUAGE_KEY_RE = /(?:^|[\s{,])([a-z]{2})\s*:\s*['"`]/g;
+
+function checkInlineLanguageMaps() {
+  const codes = LOCALES;
+  const problems = [];
+  for (const file of sourceFiles(srcDir, ['.ts', '.tsx'])) {
+    if (/\.test\.tsx?$/.test(file)) continue;
+    const relative = path.relative(root, file).split(path.sep).join('/');
+    const source = fs.readFileSync(file, 'utf8');
+    for (const block of source.matchAll(DESC_BLOCK_RE)) {
+      const [, name, body] = block;
+      for (const entry of body.matchAll(DESC_ENTRY_RE)) {
+        const [, entryName, entryBody] = entry;
+        const present = new Set([...entryBody.matchAll(LANGUAGE_KEY_RE)].map((m) => m[1]));
+        // A per-language entry names `en` or `es` at its own level.
+        if (!present.has('en') && !present.has('es')) continue;
+        const missing = codes.filter((code) => !present.has(code));
+        if (missing.length === 0) continue;
+        const line = source.slice(0, block.index + block[0].indexOf(entry[0])).split('\n').length;
+        problems.push(`${relative}:${line}  ${name}.${entryName} lacks ${missing.join(', ')}`);
+      }
+    }
+  }
+  if (problems.length === 0) return false;
+  console.error(`i18n:check: ${problems.length} per-language table(s) miss a shipped language:`);
+  for (const problem of problems) console.error(`  - ${problem}`);
+  recordFailure('Inline language maps', problems.length);
+  return true;
 }
 
 main();
