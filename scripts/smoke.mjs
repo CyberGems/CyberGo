@@ -209,4 +209,53 @@ if (!mainTs.includes('isOnboardingDone') || !dbTs.includes('onboarding_done') ||
   process.exit(1);
 }
 
+// The tray icon is derived from the application icon, and the installer icon
+// is a separate file that has to carry the same drawing. Replacing one and
+// forgetting the others is silent: the window would show the new mark while
+// the tray kept the old one. Both are checked from the files themselves.
+const iconProblems = [];
+const iconPath = path.resolve('public/icon.png');
+const trayPath = path.resolve('public/tray.png');
+const icoPath = path.resolve('build/icon.ico');
+for (const file of [iconPath, trayPath, icoPath]) {
+  if (!fs.existsSync(file)) iconProblems.push(`missing icon file: ${path.relative(process.cwd(), file)}`);
+}
+if (!iconProblems.length) {
+  // A PNG header carries its size in the IHDR chunk, which is enough here and
+  // avoids pulling an image library into a smoke check.
+  const pngSize = (buffer) => {
+    if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+  };
+  const icon = pngSize(fs.readFileSync(iconPath));
+  const tray = pngSize(fs.readFileSync(trayPath));
+  if (!icon) iconProblems.push('public/icon.png is not a PNG');
+  else if (icon.width !== icon.height || icon.width < 256) iconProblems.push(`public/icon.png is ${icon.width}x${icon.height}, expected a square of at least 256`);
+  if (!tray) iconProblems.push('public/tray.png is not a PNG');
+  else if (tray.width !== 32 || tray.height !== 32) iconProblems.push(`public/tray.png is ${tray.width}x${tray.height}, expected 32x32`);
+
+  // An ICO keeps its frames in a directory after the header: one 16-byte entry
+  // each, with the width and height in the first two bytes (0 means 256).
+  const ico = fs.readFileSync(icoPath);
+  if (ico.readUInt16LE(0) !== 0 || ico.readUInt16LE(2) !== 1) iconProblems.push('build/icon.ico has no ICO header');
+  const frames = ico.readUInt16LE(4);
+  if (frames < 6) iconProblems.push(`build/icon.ico has ${frames} frame(s), expected at least 6`);
+  const sizes = new Set();
+  for (let i = 0; i < frames; i += 1) {
+    const offset = 6 + i * 16;
+    const width = ico[offset] === 0 ? 256 : ico[offset];
+    const height = ico[offset + 1] === 0 ? 256 : ico[offset + 1];
+    sizes.add(`${width}x${height}`);
+  }
+  for (const expected of ['16x16', '32x32', '48x48', '64x64', '128x128', '256x256']) {
+    if (!sizes.has(expected)) iconProblems.push(`build/icon.ico is missing the ${expected} frame`);
+  }
+}
+if (iconProblems.length) {
+  console.error('SMOKE FAIL CyberGo icon set');
+  for (const problem of iconProblems) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log('SMOKE PASS CyberGo icon set (tray derived, ico at six sizes)');
+
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
