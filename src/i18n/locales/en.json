@@ -172,6 +172,17 @@
   "themeCyber": "CyberGo",
   "themeGray": "Gray",
   "themeLight": "Light",
+  "tint": "Accent tint",
+  "tints": {
+    "teal": "Teal",
+    "cyan": "Cyan",
+    "violet": "Violet",
+    "blue": "Blue",
+    "green": "Green",
+    "amber": "Amber",
+    "rose": "Rose"
+  },
+  "tintHint": "Changes the accent colour in the CyberGo and Light themes. Gray keeps its neutral palette.",
   "startWithWindows": "Start with Windows",
   "trayHint": "Closing the window keeps CyberGo in the tray. One click on the icon shows or hides it. Alt+G opens quick capture. Quit is on the tray menu.",
   "sound": "Sound",

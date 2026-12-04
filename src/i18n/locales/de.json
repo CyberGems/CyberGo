@@ -172,6 +172,17 @@
   "themeCyber": "CyberGo",
   "themeGray": "Grau",
   "themeLight": "Hell",
+  "tint": "Akzentfarbe",
+  "tints": {
+    "teal": "Blaugrün",
+    "cyan": "Türkis",
+    "violet": "Violett",
+    "blue": "Blau",
+    "green": "Grün",
+    "amber": "Bernstein",
+    "rose": "Rosé"
+  },
+  "tintHint": "Ändert die Akzentfarbe in den Designs CyberGo und Hell. Grau behält seine neutrale Palette.",
   "startWithWindows": "Mit Windows starten",
   "trayHint": "Beim Schließen bleibt CyberGo im Infobereich. Ein Klick auf das Symbol zeigt oder verbirgt es. Alt+G öffnet die schnelle Erfassung. Beenden steht im Menü des Symbols.",
   "sound": "Ton",

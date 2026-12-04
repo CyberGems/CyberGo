@@ -1,5 +1,6 @@
 import type { AuthMethod, DisplayBounds, ItemDraft, PublicSettings, ReminderPosition } from '@shared/types';
 import { LANGUAGE_CODES } from '../shared/languages';
+import { TINT_IDS, type TintId } from '../src/lib/tints';
 
 /**
  * Every value that crosses the IPC boundary is checked here. A malformed
@@ -67,6 +68,7 @@ export function asSettingsPatch(value: unknown): Partial<PublicSettings> | null 
   const raw = value as Record<string, unknown>;
   const out: Partial<PublicSettings> = {};
   if (raw.theme != null && SETTINGS_THEMES.includes(raw.theme as string)) out.theme = raw.theme as PublicSettings['theme'];
+  if (raw.tint != null && TINT_IDS.includes(raw.tint as TintId)) out.tint = raw.tint as TintId;
   if (raw.language != null && SETTINGS_LANGS.includes(raw.language as string)) out.language = raw.language as PublicSettings['language'];
   if (typeof raw.soundEnabled === 'boolean') out.soundEnabled = raw.soundEnabled;
   if (raw.soundPath != null) {

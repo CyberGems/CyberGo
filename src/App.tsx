@@ -101,6 +101,7 @@ function MainApp() {
   const [closeDialog, setCloseDialog] = useState(false);
   const [closeRemember, setCloseRemember] = useState(false);
   const lastTheme = useRef<string | null>(null);
+  const lastTint = useRef<string | null>(null);
   /**
    * Whether a dialog is already open. The command palette is a launcher, so
    * it stays out of the way while another dialog owns the keyboard. Two
@@ -120,9 +121,12 @@ function MainApp() {
       const next = await api.getBootstrap();
       setBoot(next);
       setLoadError(null);
-      if (lastTheme.current !== next.settings.theme) {
+      // The tint lives beside the theme, so a tint change arrives through the
+      // same broadcast and has to repaint as well.
+      if (lastTheme.current !== next.settings.theme || lastTint.current !== next.settings.tint) {
         lastTheme.current = next.settings.theme;
-        applyTheme(next.settings.theme);
+        lastTint.current = next.settings.tint;
+        applyTheme(next.settings.theme, next.settings.tint);
       }
     } catch (err) {
       console.error('CyberGo could not load the data', err);
@@ -138,9 +142,10 @@ function MainApp() {
       setSelectedIds([id]);
       void api.getBootstrap().then((next) => {
         setBoot(next);
-        if (lastTheme.current !== next.settings.theme) {
+        if (lastTheme.current !== next.settings.theme || lastTint.current !== next.settings.tint) {
           lastTheme.current = next.settings.theme;
-          applyTheme(next.settings.theme);
+          lastTint.current = next.settings.tint;
+          applyTheme(next.settings.theme, next.settings.tint);
         }
         const item = next.items.find((row) => row.id === id);
         if (item) setEditing(item);

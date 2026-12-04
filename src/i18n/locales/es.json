@@ -172,6 +172,17 @@
   "themeCyber": "CyberGo",
   "themeGray": "Gris",
   "themeLight": "Claro",
+  "tint": "Tinte de acento",
+  "tints": {
+    "teal": "Verde azulado",
+    "cyan": "Cian",
+    "violet": "Violeta",
+    "blue": "Azul",
+    "green": "Verde",
+    "amber": "Ámbar",
+    "rose": "Rosa"
+  },
+  "tintHint": "Cambia el color de acento en los temas CyberGo y Claro. El gris conserva su paleta neutra.",
   "startWithWindows": "Iniciar con Windows",
   "trayHint": "Cerrar la ventana la deja en la bandeja. Un clic en el icono la muestra o la oculta. Alt+G abre la captura rápida. Salir está en el menú del icono.",
   "sound": "Sonido",

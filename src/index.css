@@ -759,7 +759,9 @@ body.pointer-reset .settings-header-close:hover {
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  color: var(--accent);
+  /* Text-facing accent: --accent is the fill that carries a white label, and
+     it is too dark to read as ink at this size. */
+  color: var(--accent-light);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1025,6 +1027,20 @@ body.pointer-reset .settings-header-close:hover {
 .hint { color: var(--text-muted); font-size: 12px; }
 
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* The tint row sits under the themes, one card per accent. The gray face has
+   no hue by definition, so its cards are shown but cannot be chosen. */
+.tints { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tint-card {
+  display: flex; align-items: center; gap: 7px; padding: 8px 9px;
+  border: 1px solid var(--border); background: var(--bg-input); border-radius: var(--radius-sm);
+  color: var(--text-secondary); font-family: inherit; font-size: 12px; text-align: left; cursor: pointer;
+}
+.tint-card i { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); }
+.tint-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tint-card:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
+.tint-card.on { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-light); }
+.tint-card:disabled { cursor: not-allowed; opacity: 0.45; }
+.tint-card:disabled i { background: var(--text-muted); }
 .theme-card { padding: 10px; text-align: left; }
 .theme-card strong { display: block; color: var(--text-primary); }
 .backup-row {

@@ -172,6 +172,17 @@
   "themeCyber": "CyberGo",
   "themeGray": "Grigio",
   "themeLight": "Chiaro",
+  "tint": "Tinta di accento",
+  "tints": {
+    "teal": "Verde petrolio",
+    "cyan": "Ciano",
+    "violet": "Viola",
+    "blue": "Blu",
+    "green": "Verde",
+    "amber": "Ambra",
+    "rose": "Rosa"
+  },
+  "tintHint": "Cambia il colore di accento nei temi CyberGo e Chiaro. Il grigio mantiene la sua tavolozza neutra.",
   "startWithWindows": "Avvia con Windows",
   "trayHint": "Chiudendo la finestra CyberGo resta nella barra delle applicazioni. Un clic sull’icona la mostra o la nasconde. Alt+G apre la cattura rapida. Esci si trova nel menu dell’icona.",
   "sound": "Suono",

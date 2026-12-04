@@ -1,4 +1,5 @@
 import type { LanguageCode } from './languages';
+import type { TintId } from '../src/lib/tints';
 
 /**
  * A shipped UI language. Derived from `shared/languages.json`, never written by
@@ -133,6 +134,8 @@ export interface ItemDraft {
 
 export interface PublicSettings {
   theme: ThemeId;
+  /** Accent tint. Unknown or missing values fall back to the default. */
+  tint: TintId;
   language: Lang;
   soundEnabled: boolean;
   soundPath: string;

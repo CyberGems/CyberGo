@@ -10,7 +10,8 @@ import { resolveLanguage } from '@shared/languages';
 import './index.css';
 
 const saved = localStorage.getItem('cybergo-theme');
-if (saved) applyTheme(saved);
+const savedTint = localStorage.getItem('cybergo-tint');
+if (saved) applyTheme(saved, savedTint ?? undefined);
 
 function detectCopy(): Copy {
   return copyOf(resolveLanguage(navigator.language));

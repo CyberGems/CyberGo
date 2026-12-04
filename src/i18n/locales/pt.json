@@ -172,6 +172,17 @@
   "themeCyber": "CyberGo",
   "themeGray": "Cinza",
   "themeLight": "Claro",
+  "tint": "Tom de destaque",
+  "tints": {
+    "teal": "Verde-azulado",
+    "cyan": "Ciano",
+    "violet": "Violeta",
+    "blue": "Azul",
+    "green": "Verde",
+    "amber": "Âmbar",
+    "rose": "Rosa"
+  },
+  "tintHint": "Muda a cor de destaque nos temas CyberGo e Claro. O cinza mantém a sua paleta neutra.",
   "startWithWindows": "Iniciar com o Windows",
   "trayHint": "Fechar a janela mantém o CyberGo na bandeja do sistema. Um clique no ícone mostra ou oculta. Alt+G abre a captura rápida. Sair está no menu do ícone.",
   "sound": "Som",

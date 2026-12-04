@@ -7,9 +7,8 @@
   --pin-border: #262d40;
   --pin-border-strong: #313a56;
   --pin-accent: #3a949e;
-  --pin-accent-light: #7ccdd6;
   --pin-accent-rgb: 58, 148, 158;
-  --pin-accent-dim: rgba(58, 148, 158, 0.16);
+  --pin-accent-dim: color-mix(in srgb, var(--pin-accent) 16%, transparent);
   --pin-text: #e6f0ff;
   --pin-text-sub: #a0b4d2;
   --pin-text-muted: #6e82a0;
@@ -25,9 +24,8 @@
   --pin-border: #2d2d2d;
   --pin-border-strong: #454545;
   --pin-accent: #9ca3af;
-  --pin-accent-light: #d1d5db;
   --pin-accent-rgb: 156, 163, 175;
-  --pin-accent-dim: rgba(156, 163, 175, 0.16);
+  --pin-accent-dim: color-mix(in srgb, var(--pin-accent) 16%, transparent);
   --pin-text: #f9fafb;
   --pin-text-sub: #c9d1d9;
   --pin-text-muted: #9aa3ad;
@@ -46,9 +44,8 @@
      applied when it paints, so it has to follow the cyan light theme by hand.
      It drifted to the old violet when the app moved. */
   --pin-accent: #0e7490;
-  --pin-accent-light: #0b6f89;
   --pin-accent-rgb: 14, 116, 144;
-  --pin-accent-dim: rgba(14, 116, 144, 0.10);
+  --pin-accent-dim: color-mix(in srgb, var(--pin-accent) 10%, transparent);
   --pin-text: #0f2b33;
   --pin-text-sub: #3f6070;
   --pin-text-muted: #54707c;

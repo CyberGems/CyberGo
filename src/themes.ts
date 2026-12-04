@@ -1,4 +1,5 @@
 import type { ThemeId } from '@shared/types';
+import { normalizeTintId, tintVars } from './lib/tints';
 
 export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
   {
@@ -134,16 +135,33 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
 ];
 
 let appliedThemeId: string | null = null;
+let appliedTintId: string | null = null;
 
-export function applyTheme(id: string) {
+/**
+ * Applies a theme, and the tint on top of it.
+ *
+ * The palette in THEMES is the default face; a tint only rewrites the accent
+ * variables, so the two are applied together and remembered separately.
+ * Rewriting every custom property invalidates the whole style tree, so a
+ * switch that only changes the tint writes five values, not the whole palette.
+ */
+export function applyTheme(id: string, tintId?: string) {
   const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
-  // Rewriting every custom property invalidates the whole style tree, so the
-  // theme is only applied when it actually changes.
-  if (appliedThemeId === theme.id) return;
+  const tint = normalizeTintId(tintId);
+  if (appliedThemeId === theme.id && appliedTintId === tint) return;
+  const paletteChanged =
+    appliedThemeId !== theme.id || !document.documentElement.style.getPropertyValue('--bg-app');
   appliedThemeId = theme.id;
-  for (const [key, value] of Object.entries(theme.vars)) {
+  appliedTintId = tint;
+  if (paletteChanged) {
+    for (const [key, value] of Object.entries(theme.vars)) {
+      document.documentElement.style.setProperty(key, value);
+    }
+  }
+  for (const [key, value] of Object.entries(tintVars(tint, theme.id))) {
     document.documentElement.style.setProperty(key, value);
   }
   document.documentElement.style.colorScheme = theme.id === 'light' ? 'light' : 'dark';
   localStorage.setItem('cybergo-theme', theme.id);
+  localStorage.setItem('cybergo-tint', tint);
 }

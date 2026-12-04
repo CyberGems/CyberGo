@@ -38,6 +38,7 @@ import type {
 } from '@shared/types';
 import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
+import { TINTS } from '../lib/tints';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import { useFocusTrap } from './Dialog';
@@ -233,7 +234,7 @@ export default function SettingsModal({
       console.error('CyberGo could not save the setting', err);
       return;
     }
-    if (partial.theme) applyTheme(saved.theme);
+    if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint);
     if (partial.accessLogEnabled != null) void refreshAccessLog();
     showSaved();
   }
@@ -471,6 +472,34 @@ export default function SettingsModal({
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="field">
+              <span>{copy.tint}</span>
+              <div className="tints" role="radiogroup" aria-label={copy.tint}>
+                {TINTS.map((tint) => (
+                  <button
+                    key={tint.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.tint === tint.id}
+                    aria-label={copy.tints[tint.id]}
+                    title={copy.tints[tint.id]}
+                    disabled={settings.theme === 'gray'}
+                    className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
+                    onClick={() => void patch({ tint: tint.id })}
+                  >
+                    <i
+                      style={{
+                        background:
+                          settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span>{copy.tints[tint.id]}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="hint">{copy.tintHint}</p>
             </div>
             <label className="check">
               <input type="checkbox" checked={settings.openAtLogin} onChange={(e) => void patch({ openAtLogin: e.target.checked })} />

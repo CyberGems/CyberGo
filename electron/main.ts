@@ -14,6 +14,7 @@ import { hashSecret, normalizeAuthSecret, verifySecret as verifyStoredSecret } f
 import type { AuthMethod, DisplayBounds, DisplayInfo, Item, ItemDraft, PublicSettings, ReminderPosition, UpdateCheck, UpdateDownloadResult } from '../shared/types';
 import * as db from './db';
 import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, presented } from './validate';
+import { TINT_IDS, tintVars } from '../src/lib/tints';
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
 import { findReleaseInstaller, UpdateInstaller, type ReleaseInstaller } from './updater';
@@ -1575,6 +1576,7 @@ function buildTrayPinTipState(automatic: boolean) {
   return {
     lang: settings.language,
     theme: settings.theme,
+    tint: settings.tint,
     automatic,
     text: copyOf(settings.language).pinTip,
   };
@@ -3210,6 +3212,49 @@ if (!gotLock) {
             } else {
               bootLog('reminder lock: the window did not open');
             }
+            // Every tint has to land on the document, on both tinted faces,
+            // and the gray face has to keep its own neutral. The values come
+            // from the shared module, so this reads what the stylesheet ends
+            // up painting rather than what the module says it should.
+            {
+              const tintProbe = async (): Promise<string> => {
+                const win = mainWindow;
+                if (!win) return 'no window';
+                const read = async () => win.webContents.executeJavaScript(`(() => {
+                  const root = getComputedStyle(document.documentElement);
+                  return JSON.stringify({
+                    theme: localStorage.getItem('cybergo-theme'),
+                    tint: localStorage.getItem('cybergo-tint'),
+                    accent: root.getPropertyValue('--accent').trim(),
+                    accentLight: root.getPropertyValue('--accent-light').trim(),
+                    glow: root.getPropertyValue('--accent-glow').trim(),
+                  });
+                })()`);
+                const failures: string[] = [];
+                for (const theme of ['cybergo', 'light', 'gray'] as const) {
+                  db.applySettingsPatch({ theme });
+                  changed();
+                  await new Promise<void>((resolve) => setTimeout(resolve, 180));
+                  for (const tint of TINT_IDS) {
+                    db.applySettingsPatch({ tint });
+                    changed();
+                    await new Promise<void>((resolve) => setTimeout(resolve, 140));
+                    const state = JSON.parse(await read()) as Record<string, string>;
+                    if (theme === 'gray') {
+                      if (state.accent !== '#9ca3af') failures.push(`gray kept ${state.accent} (${tint})`);
+                      continue;
+                    }
+                    const want = tintVars(tint, theme)['--accent'];
+                    if (state.accent !== want) failures.push(`${theme}/${tint}: ${state.accent} != ${want}`);
+                    if (!state.accentLight) failures.push(`${theme}/${tint}: no accent-light`);
+                    if (!state.glow.startsWith('rgba(')) failures.push(`${theme}/${tint}: glow ${state.glow}`);
+                  }
+                }
+                return failures.length ? `FAIL ${failures.join('; ')}` : `${TINT_IDS.length} tints on 2 faces, gray neutral`;
+              };
+              bootLog(`tints: ${await tintProbe()}`);
+            }
+
             db.clearAuth();
             sessionLocked = false;
             hideReminders();

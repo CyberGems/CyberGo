@@ -1,4 +1,5 @@
 import { isSupportedLanguage } from '../shared/languages';
+import { normalizeTintId } from '../src/lib/tints';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -693,6 +694,7 @@ export function readSettings(locale: Lang): PublicSettings {
   const reminderPosition = get('reminder_position');
   return {
     theme: theme === 'gray' || theme === 'light' || theme === 'cybergo' ? theme : 'cybergo',
+    tint: normalizeTintId(get('tint')),
     language: isSupportedLanguage(language) ? (language as Lang) : locale,
     soundEnabled: bool('sound_enabled', true),
     soundPath: get('sound_path') ?? '',
@@ -1065,6 +1067,7 @@ export function restoreAlertKeys(entries: { id: string; alertKey: string | null 
 export function applySettingsPatch(patch: Partial<PublicSettings>) {
   const map: Record<string, string | undefined> = {
     theme: patch.theme,
+    tint: patch.tint,
     language: patch.language,
     sound_enabled: patch.soundEnabled == null ? undefined : patch.soundEnabled ? '1' : '0',
     sound_path: patch.soundPath,

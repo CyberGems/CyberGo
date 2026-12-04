@@ -172,6 +172,17 @@
   "themeCyber": "CyberGo",
   "themeGray": "Gris",
   "themeLight": "Clair",
+  "tint": "Teinte d'accent",
+  "tints": {
+    "teal": "Bleu canard",
+    "cyan": "Cyan",
+    "violet": "Violet",
+    "blue": "Bleu",
+    "green": "Vert",
+    "amber": "Ambre",
+    "rose": "Rose"
+  },
+  "tintHint": "Change la couleur d'accent dans les thèmes CyberGo et Clair. Le gris conserve sa palette neutre.",
   "startWithWindows": "Démarrer avec Windows",
   "trayHint": "Fermer la fenêtre garde CyberGo dans la zone de notification. Un clic sur l’icône l’affiche ou le masque. Alt+G ouvre la saisie rapide. Quitter se trouve dans le menu de l’icône.",
   "sound": "Son",
