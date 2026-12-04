@@ -102,7 +102,7 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
        */
       '--border-focus': '#0e7490',
       '--accent': '#0e7490',
-      '--accent-light': '#0d7893',
+      '--accent-light': '#0b6f89',
       '--accent-dim': 'rgba(14,116,144,0.10)',
       // The other two faces sit at 0.20. The light one shipped at 0.12, half
       // of that, and against a white surface it reads as almost nothing: the

@@ -90,9 +90,15 @@ test('the light theme is built on cyan and keeps its contrast', () => {
   assert.ok(contrast(accentLight[1], '#ffffff') >= 4.5, `the light hover accent is ${contrast(accentLight[1], '#ffffff').toFixed(2)}:1 on white`);
   // The label on a filled button is white, so the fill has to carry it too.
   assert.ok(contrast('#ffffff', accent[1]) >= 4.5, 'white text on the accent fill does not clear 4.5:1');
-  // The same value is used as text (link hover, icons), so it has to work in
-  // both directions. The app background is the harder surface of the two.
-  assert.ok(contrast(accentLight[1], '#f4f5f9') >= 4.5, `the light hover accent is ${contrast(accentLight[1], '#f4f5f9').toFixed(2)}:1 as text on the app background`);
+  // The accent is also body ink on the lightest tinted surfaces, which are the
+  // real background of an active nav row, a selected segment and a filled
+  // pill. Those are the hardest surfaces for this colour, not the white card.
+  for (const surface of ['#f4f5f9', '#d9ecf1', '#eef5f7']) {
+    assert.ok(
+      contrast(accentLight[1], surface) >= 4.5,
+      `the light hover accent is ${contrast(accentLight[1], surface).toFixed(2)}:1 as text on ${surface}`,
+    );
+  }
 
   // Muted text sits on both the white card and the grey app background, so it
   // is the one value that has to clear the ratio on the darker of the two.
