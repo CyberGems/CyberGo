@@ -4,6 +4,7 @@ import type { Copy } from '../i18n';
 import type { PublicSettings, ReminderPosition, ThemeId } from '@shared/types';
 import { LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
+import { TINTS, tintRadioKeys } from '../lib/tints';
 import DialogPanel from './Dialog';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import Tooltip from './Tooltip';
@@ -42,7 +43,10 @@ export default function OnboardingModal({
   async function patch(partial: Partial<PublicSettings>) {
     try {
       const saved = await api.patchSettings(partial);
-      if (partial.theme) applyTheme(saved.theme);
+      // The wizard renders before the app's own reload runs, so the click has
+      // to repaint here: waiting for the broadcast leaves the old palette on
+      // screen while the choice is already saved.
+      if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint);
     } catch (error) {
       console.error('CyberGo could not save onboarding setting', error);
     }
@@ -130,6 +134,39 @@ export default function OnboardingModal({
                     onClick={() => void patch({ language: option.value })}
                   >
                     {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="onboarding-group">
+              <span className="onboarding-label">{copy.tint}</span>
+              <div
+                className="tints onboarding-tints"
+                role="radiogroup"
+                aria-label={copy.tint}
+                onKeyDown={tintRadioKeys}
+              >
+                {TINTS.map((tint) => (
+                  <button
+                    key={tint.id}
+                    type="button"
+                    role="radio"
+                    data-tint={tint.id}
+                    aria-checked={settings.tint === tint.id}
+                    aria-label={copy.tints[tint.id]}
+                    title={copy.tints[tint.id]}
+                    disabled={settings.theme === 'gray'}
+                    className={`onboarding-tint ${settings.tint === tint.id ? 'on' : ''}`}
+                    onClick={() => void patch({ tint: tint.id })}
+                  >
+                    <i
+                      style={{
+                        background: settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span>{copy.tints[tint.id]}</span>
                   </button>
                 ))}
               </div>

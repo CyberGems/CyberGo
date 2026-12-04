@@ -2464,7 +2464,38 @@ if (!gotLock) {
             changed();
             await new Promise<void>((resolve) => setTimeout(resolve, 900));
             bootLog(`onboarding languages: ${JSON.stringify(await mainWindow?.webContents.executeJavaScript(domText('.onboarding-modal .onboarding-lang-grid button')))}`);
-            const win = mainWindow;
+            // The tint row is new in the wizard; it has to be present, follow
+            // the disabled rule on the gray face and paint the current accent.
+            const tintProbe = `(async () => {
+              const card = (tint) => document.querySelector('.onboarding-tints [data-tint="' + tint + '"]');
+              const row = document.querySelector('.onboarding-tints');
+              if (!row) return { error: 'missing' };
+              const read = () => {
+                const cards = [...row.querySelectorAll('[role="radio"]')];
+                const active = cards.find((c) => c.getAttribute('aria-checked') === 'true');
+                const root = getComputedStyle(document.documentElement);
+                return {
+                  count: cards.length,
+                  theme: localStorage.getItem('cybergo-theme'),
+                  tint: localStorage.getItem('cybergo-tint'),
+                  active: active ? active.querySelector('span')?.textContent ?? null : null,
+                  disabled: cards.every((c) => c.disabled),
+                  accent: root.getPropertyValue('--accent').trim(),
+                };
+              };
+              // The wizard saves through IPC, so every step waits for the
+              // round trip before reading: the click alone proves nothing.
+              const wait = () => new Promise((resolve) => setTimeout(resolve, 350));
+              const out = { gray: read() };
+              document.querySelector('.onboarding-modal .themes .theme-card:nth-child(1)')?.click();
+              await wait();
+              out.cybergo = read();
+              card('violet')?.click();
+              await wait();
+              out.picked = read();
+              return out;
+            })()`;
+            bootLog(`onboarding tints: ${JSON.stringify(await mainWindow?.webContents.executeJavaScript(tintProbe))}`);       const win = mainWindow;
             if (!win) return;
             const wizardShot = await settle(win);
             if (wizardShot) fs.writeFileSync(path.join(shots, `boot-onboarding-${lang}.png`), wizardShot.toPNG());

@@ -3593,6 +3593,20 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   border: 1px solid var(--border);
 }
 .onboarding-swatch i { display: block; height: 4px; border-radius: 2px; }
+/* The tint row: the same cards as Settings, laid out on the onboarding grid.
+   The gray face has no hue, so its swatches stay disabled there. */
+.onboarding-tints { grid-template-columns: repeat(4, 1fr); }
+.onboarding-tint {
+  display: flex; align-items: center; gap: 7px; padding: 8px 9px;
+  border: 1px solid var(--border); background: var(--bg-input); border-radius: var(--radius-sm);
+  color: var(--text-secondary); font-family: inherit; font-size: 12px; text-align: left; cursor: pointer;
+}
+.onboarding-tint i { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); }
+.onboarding-tint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onboarding-tint:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
+.onboarding-tint.on { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-light); }
+.onboarding-tint:disabled { cursor: not-allowed; opacity: 0.45; }
+.onboarding-tint:disabled i { background: var(--text-muted); }
 .onboarding-swatch i:last-child { width: 55%; }
 .onboarding-swatch.is-cybergo { background: #0d0f17; border-color: #262d40; }
 .onboarding-swatch.is-cybergo i:first-child { background: #1b1f33; }

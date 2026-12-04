@@ -198,3 +198,29 @@ export function tintVars(id: unknown, themeId: string): Record<string, string> {
     '--accent-glow': face.glow,
   };
 }
+
+/**
+ * Arrow-key navigation for a row of tint radios.
+ *
+ * The gray face disables every swatch, and a click on a disabled button does
+ * nothing, so the disabled ones are skipped: stepping onto one would swallow
+ * the key and the row would look broken.
+ */
+type RadioKeyEvent = Pick<KeyboardEvent, 'key' | 'preventDefault' | 'currentTarget'>;
+
+export function tintRadioKeys(
+  event: RadioKeyEvent,
+  selector = '[role="radio"]:not(:disabled)'
+): void {
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  const group = event.currentTarget as HTMLElement | null;
+  if (!group) return;
+  const options = [...group.querySelectorAll<HTMLButtonElement>(selector)];
+  const index = options.indexOf(document.activeElement as HTMLButtonElement);
+  if (index < 0) return;
+  event.preventDefault();
+  const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+  const next = options[(index + step + options.length) % options.length];
+  next.focus();
+  next.click();
+}

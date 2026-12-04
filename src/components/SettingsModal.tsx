@@ -38,7 +38,7 @@ import type {
 } from '@shared/types';
 import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
-import { TINTS } from '../lib/tints';
+import { TINTS, tintRadioKeys } from '../lib/tints';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import { useFocusTrap } from './Dialog';
@@ -475,12 +475,18 @@ export default function SettingsModal({
             </div>
             <div className="field">
               <span>{copy.tint}</span>
-              <div className="tints" role="radiogroup" aria-label={copy.tint}>
+              <div
+                className="tints"
+                role="radiogroup"
+                aria-label={copy.tint}
+                onKeyDown={tintRadioKeys}
+              >
                 {TINTS.map((tint) => (
                   <button
                     key={tint.id}
                     type="button"
                     role="radio"
+                    data-tint={tint.id}
                     aria-checked={settings.tint === tint.id}
                     aria-label={copy.tints[tint.id]}
                     title={copy.tints[tint.id]}
