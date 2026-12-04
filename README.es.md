@@ -74,6 +74,8 @@ La mayoría de los planificadores te piden una cuenta antes de dejarte anotar un
 - La identidad visual aún no está terminada, por lo que el icono y los colores pueden cambiar antes de la primera versión estable.
 - Los informes de errores y sugerencias son bienvenidos a través de [GitHub Issues](https://github.com/CyberGems/CyberGo/issues).
 
+> 🌐 La interfaz admite varios idiomas. Consulta [Idiomas y localización](https://github.com/CyberGems/CyberGo/wiki/Languages-and-Localization-es) para ver la lista actual y cómo cambiarlos.
+
 ---
 
 <!-- Capturas: pendiente de la galería bilingüe ES/EN del plan en https://github.com/CyberGems/CyberGems.github.io/blob/main/docs/screenshots.md — sustituir la cita, conservar este título y su entrada en el índice. -->

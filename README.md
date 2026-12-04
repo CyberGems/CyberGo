@@ -74,6 +74,8 @@ Most planners ask you to create an account before you can write down a dentist a
 - The visual identity is not finished yet, so the icon and the colors may still change before the first stable release.
 - Bug reports and suggestions are welcome through [GitHub Issues](https://github.com/CyberGems/CyberGo/issues).
 
+> 🌐 The interface supports multiple languages. See [Languages and localization](https://github.com/CyberGems/CyberGo/wiki/Languages-and-Localization) for the current list and how to switch.
+
 ---
 
 <!-- Screenshots: pending the bilingual EN/ES gallery in the capture plan at https://github.com/CyberGems/CyberGems.github.io/blob/main/docs/screenshots.md — replace the blockquote, keep this heading and the TOC entry. -->
