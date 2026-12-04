@@ -300,24 +300,10 @@ function renderHead() {
   };
 }
 
-function makeFlyoutHead(iconKey, titleText, extraNode) {
+function makeSuiteBrandHead(brandNode) {
   const head = document.createElement('div');
   head.className = 'flyout-head';
-
-  const title = document.createElement('span');
-  title.className = 'flyout-head-title';
-  const ico = document.createElement('span');
-  ico.className = 'flyout-head-ico';
-  ico.innerHTML = ICONS[iconKey] || ICONS.diamond;
-  const text = document.createElement('span');
-  text.textContent = titleText;
-  title.appendChild(ico);
-  title.appendChild(text);
-  head.appendChild(title);
-
-  if (extraNode) {
-    head.appendChild(extraNode);
-  }
+  head.appendChild(brandNode);
   return head;
 }
 
@@ -440,11 +426,7 @@ function renderHelpFlyout() {
     makeItem({ action: 'show-tray-pin-tip', icon: 'pin', label: t('pinTray') }),
     makeItem({ action: 'about', icon: 'info', label: t('about') })
   );
-  flyoutHelpEl.replaceChildren(
-    makeFlyoutHead('help', t('help')),
-    makeFlyoutDivider(),
-    group
-  );
+  flyoutHelpEl.replaceChildren(group);
 }
 
 function renderSuiteFlyout() {
@@ -489,7 +471,7 @@ function renderSuiteFlyout() {
   group.replaceChildren(...items);
 
   flyoutSuiteEl.replaceChildren(
-    makeFlyoutHead('diamond', t('suite'), brandBtn),
+    makeSuiteBrandHead(brandBtn),
     makeFlyoutDivider(),
     group
   );
