@@ -2704,6 +2704,26 @@ if (!gotLock) {
               })()`)}`);
             }
 
+            // The brand mark grew, and the bar is a fixed height: the mark has
+            // to stay inside it, keep its square shape and leave the label at
+            // its own font size.
+            bootLog(`titlebar brand: ${await win.webContents.executeJavaScript(`(() => {
+              const icon = document.querySelector('.brand-icon');
+              const label = document.querySelector('.brand');
+              const bar = document.querySelector('.titlebar');
+              if (!icon || !bar) return 'not rendered';
+              const iconRect = icon.getBoundingClientRect();
+              const barRect = bar.getBoundingClientRect();
+              const buttonRect = icon.closest('.brand-btn')?.getBoundingClientRect();
+              return JSON.stringify({
+                icon: Math.round(iconRect.width) + 'x' + Math.round(iconRect.height),
+                square: Math.abs(iconRect.width - iconRect.height) < 1,
+                insideBar: buttonRect ? buttonRect.height <= barRect.height : null,
+                bar: Math.round(barRect.height),
+                labelSize: label ? getComputedStyle(label).fontSize : null,
+              });
+            })()`)}`);
+
             // The list view is opened first, because the table, the status pill
             // and the About dialog only exist in that surface. A missing node is
             // reported, never skipped, so the check cannot pass by doing nothing.

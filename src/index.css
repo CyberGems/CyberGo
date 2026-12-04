@@ -92,7 +92,12 @@ button { cursor: pointer; }
 }
 .brand-btn:hover { background: var(--bg-hover); }
 .brand-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.brand-icon { width: 16px; height: 16px; border-radius: 4px; display: block; }
+/*
+ * The mark is a little larger than the text beside it, which is what makes it
+ * read as the brand instead of a bullet. 20px still fits the 44px bar and
+ * leaves the label at its own size.
+ */
+.brand-icon { width: 20px; height: 20px; border-radius: 5px; display: block; }
 .grow { flex: 1; }
 /* The text that is only read by a screen reader. */
 .visually-hidden {
