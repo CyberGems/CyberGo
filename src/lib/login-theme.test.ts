@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { AA_NORMAL, contrast, isCyan, parseHex } from '../../shared/palette';
 
 /**
  * The stylesheet is not rendered here, so these tests read the rules as text.
@@ -68,35 +69,29 @@ test('the light theme is built on cyan and keeps its contrast', () => {
   const accentLight = /'--accent-light':\s*'(#[0-9a-fA-F]{6})'/.exec(light);
   assert.ok(accent && accentLight, 'the light theme has no accent pair');
 
-  const channel = (hex: string, index: number) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
-  const luminance = (hex: string) => {
-    const linear = [0, 1, 2].map((index) => {
-      const value = channel(hex, index) / 255;
-      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  // The colour math lives in shared/palette.ts, where it is tested on its own.
+  // This file only reads the palette and asserts what the numbers must be.
+  const rgb = (hex: string) => {
+    const parsed = parseHex(hex);
+    assert.ok(parsed, `${hex} is not a colour`);
+    return parsed;
   };
-  const contrast = (a: string, b: string) => {
-    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (high + 0.05) / (low + 0.05);
-  };
+  const ratio = (a: string, b: string) => contrast(rgb(a), rgb(b));
 
-  // Cyan, not violet: the blue channel dominates and the red one is the
-  // smallest, which is what makes it read as this family at all.
   for (const hex of [accent[1], accentLight[1]]) {
-    assert.ok(channel(hex, 2) > channel(hex, 0) && channel(hex, 2) > channel(hex, 1), `${hex} is not a cyan tone`);
+    assert.ok(isCyan(rgb(hex)), `${hex} is not a cyan tone`);
   }
-  assert.ok(contrast(accent[1], '#ffffff') >= 4.5, `the light accent is ${contrast(accent[1], '#ffffff').toFixed(2)}:1 on white`);
-  assert.ok(contrast(accentLight[1], '#ffffff') >= 4.5, `the light hover accent is ${contrast(accentLight[1], '#ffffff').toFixed(2)}:1 on white`);
+  assert.ok(ratio(accent[1], '#ffffff') >= AA_NORMAL, `the light accent is ${ratio(accent[1], '#ffffff').toFixed(2)}:1 on white`);
+  assert.ok(ratio(accentLight[1], '#ffffff') >= AA_NORMAL, `the light hover accent is ${ratio(accentLight[1], '#ffffff').toFixed(2)}:1 on white`);
   // The label on a filled button is white, so the fill has to carry it too.
-  assert.ok(contrast('#ffffff', accent[1]) >= 4.5, 'white text on the accent fill does not clear 4.5:1');
+  assert.ok(ratio('#ffffff', accent[1]) >= AA_NORMAL, 'white text on the accent fill does not clear 4.5:1');
   // The accent is also body ink on the lightest tinted surfaces, which are the
   // real background of an active nav row, a selected segment and a filled
   // pill. Those are the hardest surfaces for this colour, not the white card.
   for (const surface of ['#f4f5f9', '#d9ecf1', '#eef5f7']) {
     assert.ok(
-      contrast(accentLight[1], surface) >= 4.5,
-      `the light hover accent is ${contrast(accentLight[1], surface).toFixed(2)}:1 as text on ${surface}`,
+      ratio(accentLight[1], surface) >= AA_NORMAL,
+      `the light hover accent is ${ratio(accentLight[1], surface).toFixed(2)}:1 as text on ${surface}`,
     );
   }
 
@@ -104,7 +99,7 @@ test('the light theme is built on cyan and keeps its contrast', () => {
   // is the one value that has to clear the ratio on the darker of the two.
   const muted = /'--text-muted':\s*'(#[0-9a-fA-F]{6})'/.exec(light);
   assert.ok(muted, 'the light theme has no muted text colour');
-  assert.ok(contrast(muted[1], '#f4f5f9') >= 4.5, `muted text is ${contrast(muted[1], '#f4f5f9').toFixed(2)}:1 on the app background`);
+  assert.ok(ratio(muted[1], '#f4f5f9') >= AA_NORMAL, `muted text is ${ratio(muted[1], '#f4f5f9').toFixed(2)}:1 on the app background`);
 
   // The onboarding shows a thumbnail of each theme, painted with literal
   // colours because no theme is applied yet. It is a copy of the palette, so
