@@ -2643,27 +2643,51 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   justify-content: center;
 }
 /*
- * The bell rings every six seconds and a wave goes out twice in that time:
- * one that leaves with the ring and another that follows half a second
- * later. Each wave takes three seconds to open and fade, so the sound is
- * read instead of only noticed.
+ * The icon sits in a quiet halo, and a single arc of light turns around it.
+ *
+ * The two expanding rings that used to leave the bell read as "sound",
+ * but they were the loudest motion on a screen whose card is meant to be
+ * the focus. One slow orbit stays visible without competing with it, and a
+ * soft breathing glow carries the bell instead. Both are built from the
+ * accent tokens, so the gray and light faces get the same shape in their
+ * own palette instead of a hardcoded color.
  */
-.login-logo-wave {
+.login-logo-halo {
   position: absolute;
-  inset: 0;
+  inset: -10px;
   border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--accent-light) 70%, transparent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-glow) 90%, transparent);
-  opacity: 0;
-  animation: login-wave 3s linear infinite;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-glow) 85%, transparent) 0%, transparent 68%);
+  opacity: 0.55;
+  animation: login-halo 7s ease-in-out infinite;
 }
-.login-logo-wave:nth-of-type(2) { animation-delay: 3s; }
-@keyframes login-wave {
-  0% { transform: scale(0.62); opacity: 0; }
-  8% { opacity: 0.55; }
-  100% { transform: scale(1.24); opacity: 0; }
+@keyframes login-halo {
+  0%, 100% { transform: scale(0.94); opacity: 0.38; }
+  50% { transform: scale(1.06); opacity: 0.62; }
+}
+.login-logo-orbit {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  /* One arc of the ring is painted, and the whole ring turns, so the light
+     travels around the icon instead of pulsing at it. */
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 250deg,
+    color-mix(in srgb, var(--accent-light) 55%, transparent) 315deg,
+    color-mix(in srgb, var(--accent-light) 85%, transparent) 348deg,
+    transparent 360deg
+  );
+  mask: radial-gradient(circle, transparent 63%, black 65%, black 72%, transparent 74%);
+  -webkit-mask: radial-gradient(circle, transparent 63%, black 65%, black 72%, transparent 74%);
+  opacity: 0.75;
+  animation: login-orbit 9s linear infinite;
+}
+@keyframes login-orbit {
+  to { transform: rotate(360deg); }
 }
 .login-logo-image {
+  position: relative;
   width: 56px;
   height: 56px;
   display: block;
@@ -2864,6 +2888,8 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   padding: 22px 24px 16px;
 }
 .login-card.is-compact .login-logo { width: 56px; height: 56px; }
+.login-card.is-compact .login-logo-halo { inset: -7px; }
+.login-card.is-compact .login-logo-orbit { inset: -4px; }
 .login-card.is-compact .login-logo-image { width: 38px; height: 38px; }
 .login-card.is-compact .login-title { font-size: 19px; }
 .login-card.is-compact .login-form { gap: 12px; }
@@ -2878,7 +2904,8 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 @media (prefers-reduced-motion: reduce) {
   .login-card,
   .login-card.has-error,
-  .login-logo-wave,
+  .login-logo-halo,
+  .login-logo-orbit,
   .login-logo-image,
   .login-greeting { animation: none; }
 }

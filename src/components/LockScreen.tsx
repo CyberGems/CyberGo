@@ -128,8 +128,8 @@ export default function LockScreen({
       aria-label={copy.loginTitle}
     >
       <div className="login-logo">
-        <span className="login-logo-wave" aria-hidden="true" />
-        <span className="login-logo-wave" aria-hidden="true" />
+        <span className="login-logo-halo" aria-hidden="true" />
+        <span className="login-logo-orbit" aria-hidden="true" />
         <img className="login-logo-image" src="icon.png" alt="" />
       </div>
 

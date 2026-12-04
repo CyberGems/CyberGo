@@ -46,12 +46,15 @@ export default function WelcomeGreeting({
   const TimeIcon = hour < 12 ? Coffee : hour < 19 ? Sun : MoonStar;
   const ariaLabel = `${copy.welcomeBack}, ${time}, ${date}`;
 
+  // The greeting is fully visible at the shipped card sizes, so a hover
+  // tooltip only repeated text that is already on screen. The label stays for
+  // screen readers, which is where the greeting plus the time and the date is
+  // actually useful.
   return (
     <div
       className={`login-greeting${className ? ` ${className}` : ''}`}
       style={style}
       aria-label={ariaLabel}
-      title={ariaLabel}
     >
       <TimeIcon size={13} strokeWidth={1.8} className="login-greeting-icon" aria-hidden="true" />
       <span className="login-greeting-text">{copy.welcomeBack}</span>

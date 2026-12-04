@@ -2780,6 +2780,28 @@ if (!gotLock) {
                 body: { client: document.body.clientWidth, scroll: document.body.scrollWidth },
                 wide,
                 clipped,
+                // The logo carries the new halo and the orbiting arc. The
+                // animation name and the painted mask prove the effect is the
+                // replacement and not a leftover of the old rings.
+                logo: (() => {
+                  const halo = document.querySelector('.login-logo-halo');
+                  const orbit = document.querySelector('.login-logo-orbit');
+                  const wave = document.querySelector('.login-logo-wave');
+                  if (!halo || !orbit) return 'missing effect';
+                  // The halo is wider than the logo box, so its bounds are
+                  // measured too: a glow that leaves the card would be a
+                  // clipped shape against the border.
+                  const cardRect = card.getBoundingClientRect();
+                  const haloRect = halo.getBoundingClientRect();
+                  return JSON.stringify({
+                    halo: getComputedStyle(halo).animationName,
+                    orbit: getComputedStyle(orbit).animationName,
+                    mask: getComputedStyle(orbit).maskImage !== 'none'
+                      || getComputedStyle(orbit).webkitMaskImage !== 'none',
+                    oldRings: Boolean(wave),
+                    haloInside: haloRect.left >= cardRect.left && haloRect.right <= cardRect.right,
+                  });
+                })(),
                 glow: getComputedStyle(screen, '::after').opacity,
                 theme: document.documentElement.style.getPropertyValue('--bg-app').trim(),
               });
@@ -2819,6 +2841,45 @@ if (!gotLock) {
             // or a real profile should inherit.
             db.clearAuth();
             db.applySettingsPatch({ lockOnLaunch: false });
+            changed();
+
+            // The reminder window has its own lock, and its card is the
+            // compact form: a different width, padding and logo size. The
+            // fix for the greeting was measured on the full card, so the
+            // compact one is measured here or that surface stays untested.
+            const reminderLockProbe = `(() => {
+              const card = document.querySelector('.login-card.is-compact');
+              if (!card) return 'missing compact card';
+              const greeting = card.querySelector('.login-greeting');
+              const logo = card.querySelector('.login-logo');
+              const rect = card.getBoundingClientRect();
+              const halo = card.querySelector('.login-logo-halo');
+              const haloRect = halo ? halo.getBoundingClientRect() : null;
+              return JSON.stringify({
+                compact: true,
+                client: card.clientWidth,
+                scroll: card.scrollWidth,
+                clipped: greeting ? Math.round(greeting.scrollWidth - greeting.clientWidth) : 0,
+                logo: logo ? Math.round(logo.getBoundingClientRect().width) : 0,
+                inside: rect.left >= 0 && rect.right <= window.innerWidth,
+                haloInside: rect.left <= (haloRect?.left ?? rect.left) && (haloRect?.right ?? rect.right) <= rect.right,
+              });
+            })()`;
+            db.applySettingsPatch({ lockLevel: 'soft' });
+            db.setPasswordHash(await hashSecret('verifypass'));
+            sessionLocked = true;
+            await evaluateReminders('show');
+            await new Promise<void>((resolve) => setTimeout(resolve, 1200));
+            if (reminderWindow && !reminderWindow.isDestroyed()) {
+              bootLog(`reminder lock: ${await reminderWindow.webContents.executeJavaScript(reminderLockProbe)}`);
+              const lockShot = await settle(reminderWindow);
+              if (lockShot) fs.writeFileSync(path.join(shots, `boot-reminder-lock-${lang}.png`), lockShot.toPNG());
+            } else {
+              bootLog('reminder lock: the window did not open');
+            }
+            db.clearAuth();
+            sessionLocked = false;
+            hideReminders();
             changed();
 
             setTimeout(async () => {
