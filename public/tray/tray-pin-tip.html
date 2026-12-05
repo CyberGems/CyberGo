@@ -87,8 +87,13 @@
       </div>
 
       <label id="dontShowRow" class="pin-dont-show" hidden>
-        <input id="dontShowCheck" type="checkbox" checked>
-        <span id="dontShowText"></span>
+        <input id="dontShowCheck" type="checkbox" checked class="pin-check-input">
+        <span class="pin-check-box" aria-hidden="true">
+          <svg viewBox="0 0 12 12">
+            <path d="M2.5 6.2 4.8 8.5 9.5 3.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span id="dontShowText" class="pin-check-label"></span>
       </label>
 
       <div class="pin-actions">
