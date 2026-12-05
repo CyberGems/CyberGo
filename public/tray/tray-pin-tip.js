@@ -15,6 +15,7 @@
   var openSettingsBtn = document.getElementById('openSettingsBtn');
 
   var currentState = { lang: 'en', theme: 'cybergo', tint: 'teal', automatic: true };
+  var prevAutomatic = null;
   // Mirrors the accent family in src/lib/tints.ts. This page is plain script
   // with no bundler, so it cannot import the module; only the two values it
   // paints are copied, per face.
@@ -55,6 +56,24 @@
     root.style.setProperty('--pin-accent-rgb', rgb);
   }
 
+  function createChevronBadge() {
+    var badge = document.createElement('span');
+    badge.className = 'pin-chevron-inline';
+    badge.setAttribute('aria-hidden', 'true');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M3 7.5 6 4.5l3 3');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.6');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    badge.appendChild(svg);
+    return badge;
+  }
+
   function applyState(state) {
     if (state && typeof state === 'object') {
       currentState = {
@@ -80,15 +99,16 @@
     if (bodyEl) {
       bodyEl.textContent = '';
       bodyEl.appendChild(document.createTextNode(c.bodyBefore));
-      var badge = document.createElement('span');
-      badge.className = 'pin-chevron-inline';
-      badge.textContent = '^';
-      bodyEl.appendChild(badge);
+      bodyEl.appendChild(createChevronBadge());
       bodyEl.appendChild(document.createTextNode(c.bodyAfter));
     }
     if (closeBtn) closeBtn.setAttribute('aria-label', c.close);
     if (dontShowText) dontShowText.textContent = c.dontShow;
     if (dontShowRow) dontShowRow.hidden = !currentState.automatic;
+    if (dontShowCheck && prevAutomatic !== currentState.automatic) {
+      dontShowCheck.checked = currentState.automatic;
+    }
+    prevAutomatic = currentState.automatic;
     if (gotItBtn) gotItBtn.textContent = c.gotIt;
     if (openSettingsBtn) openSettingsBtn.textContent = c.openSettings;
 

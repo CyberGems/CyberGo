@@ -167,9 +167,12 @@ body {
   background: var(--pin-surface);
   border: 1px solid var(--pin-border-strong);
   color: var(--pin-text);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
+}
+
+.pin-chevron-inline svg {
+  width: 10px;
+  height: 10px;
+  display: block;
 }
 
 /* 5.2s looping tray-overflow-to-taskbar drag animation (CyberPaste layout) */
