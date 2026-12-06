@@ -231,6 +231,17 @@ function duplicateValueProblems(catalog) {
 }
 
 /**
+ * `Intl.Locale` exposes the week data through a getter and, in newer runtimes,
+ * through a method. Node 22 (the CI runtime) only has the getter, so the guard
+ * reads whichever one the runtime provides instead of assuming the method.
+ */
+function weekInfoOf(locale) {
+  if (typeof locale.getWeekInfo === 'function') return locale.getWeekInfo();
+  if (locale.weekInfo) return locale.weekInfo;
+  throw new TypeError('the runtime exposes no Intl.Locale week data');
+}
+
+/**
  * The registry is the only list of codes, and `weekStart` is a CLDR property of
  * the locale. Comparing it with the runtime's own answer means the table can be
  * right today and wrong after a Node update, and the guard notices.
@@ -241,8 +252,8 @@ function checkWeekStart() {
     const entry = REGISTRY.languages[code];
     let expected;
     try {
-      // `getWeekInfo` is why the app has no `weekStart === 'mon' ? ...` branch.
-      expected = new Intl.Locale(entry.intlLocale).getWeekInfo().firstDay === 1 ? 'monday' : 'sunday';
+      // The week data is why the app has no `weekStart === 'mon' ? ...` branch.
+      expected = weekInfoOf(new Intl.Locale(entry.intlLocale)).firstDay === 1 ? 'monday' : 'sunday';
     } catch (error) {
       console.error(`i18n:check: cannot derive weekStart for ${code} (${entry.intlLocale}): ${error.message}`);
       recordFailure('Week start');
