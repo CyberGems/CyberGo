@@ -106,7 +106,7 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 
 - List and calendar views for tasks and events.
 - Quick Add understands phrases such as `Pagar el agua cada 30 días` and `Ir al super el 15 de cada mes`.
-- The date and the time can be written in any order, in English or Spanish: `Llamar mañana a las 9`, `Dentist 3pm tomorrow` and `Llamar a las 10 mañana` all land on the day and the hour you mean.
+- The date and the time can be written in any order, in any of the six languages: `Llamar mañana a las 9`, `Dentist 3pm tomorrow` and `Llamar a las 10 mañana` all land on the day and the hour you mean.
 - Daily, weekly, monthly, and yearly recurrence, including local date and time parsing.
 - Monthly and yearly repetitions keep their calendar day, so a series created on the 31st returns to the 31st.
 - Importance, groups, colors, notes, all-day events, and configurable reminders.

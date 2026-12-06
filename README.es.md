@@ -106,7 +106,7 @@ Muchas agendas encierran tu planificación tras una cuenta y una nube, o te enti
 
 - Vistas de lista y calendario para tareas y eventos.
 - Quick Add entiende frases como `Pagar el agua cada 30 días` e `Ir al super el 15 de cada mes`.
-- La fecha y la hora se pueden escribir en cualquier orden, en inglés o en español: `Llamar mañana a las 9`, `Dentist 3pm tomorrow` y `Llamar a las 10 mañana` aterrizan en el día y la hora que quieres.
+- La fecha y la hora se pueden escribir en cualquier orden, en cualquiera de los seis idiomas: `Llamar mañana a las 9`, `Dentist 3pm tomorrow` y `Llamar a las 10 mañana` aterrizan en el día y la hora que quieres.
 - Recurrencia diaria, semanal, mensual y anual, incluida la interpretación de fecha y hora local.
 - Las repeticiones mensuales y anuales conservan su día del calendario, así que una serie creada el día 31 vuelve al 31.
 - Importancia, grupos, colores, notas, eventos de todo el día y avisos configurables.
