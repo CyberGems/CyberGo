@@ -9,7 +9,7 @@
 <!-- IMPORTANT FOR AGENTS & MAINTAINERS: Always rewrite this entire section and highlights with the ACTUAL release notes for this specific new version before tagging. NEVER leave or copy previous version notes! Use 25-45 words for the summary, lead with user-facing changes, and do not repeat the app name or version. Keep the Spanish mirror inside the details block in sync: translate the summary and rewrite the highlights. -->
 <!-- COVERAGE: list every commit since the previous tag before drafting. Give every user-facing change at least one highlight and group related commits into one. Skip internal refactors, CI, tests and dependency bumps with no visible effect; keep small visible fixes such as copy, tooltips, shortcuts, themes, icons, spacing, stability and perceptible performance. Review the draft if 15+ user-facing commits produce fewer than 6 highlights, or 40+ total commits fewer than 8. Patch releases may have 1-3 highlights or a plain maintenance-only note. -->
 <!-- changelog-summary:start -->
-Adds verified manual updates from About, including download progress and installation when automatic notices are off. The setting is shared between About and Settings. Installer setup now opens the updated app, alongside refinements to the title bar, tray, task list, calendar, and themes.
+Speaks six languages, including Quick Add and the installer, and opens with a first-run wizard and a tray pin tip. Accent tints and a rebuilt light theme join a portable edition, a floating update notice and a GitHub star action.
 <!-- changelog-summary:end -->
 
 > **New to CyberGo?** A private, local-first agenda for tasks, events and reminders on Windows.
@@ -18,18 +18,24 @@ Adds verified manual updates from About, including download progress and install
 
 ### ✨ Key Features & Highlights
 
-- 🔄 **Verified manual updates:** About can check releases, download the matching installer with progress, verify its SHA-256 checksum, and install it. Manual checks and installs remain available when automatic notices are off.
+- 🌍 **Six languages everywhere:** The interface, the tray menu, the native dialogs, Quick Add and the installer speak English, Spanish, German, French and Italian, plus Portuguese (Brazil), from one registry. The installer offers a language selector.
 
-- 🔔 **One update notice setting:** The same preference is available in About and Settings, stays synchronized, and keeps its state after restarting the app.
+- 🧭 **A guided first run:** A wizard picks the language and the theme on the first launch, and an animated tip explains how to pin the app to the taskbar. The tip can stay hidden, and its row starts checked.
 
-- 🪟 **Installer and interface refinements:** In-app updates show the standard Windows setup assistant, whose Finish action opens the new version. The title bar, tray, task list, calendar, and theme-aware controls also received updates.
+- 🎨 **Measured colours:** Three accent tints can change the accent without editing the palette, and the light theme is rebuilt on a cyan palette whose contrast was measured in both directions. The icon is redrawn and the lock screen follows the theme.
+
+- 💼 **Portable edition:** A single executable keeps the database, the backups and the settings in a `data` folder beside it, so the whole agenda travels on a USB stick.
+
+- 🔔 **A clearer update notice:** The floating notice previews the release notes, shows the installed and the available version, and keeps download and installation separate.
+
+- 🐛 **Snooze that holds:** A typed snooze amount is clamped to one year, and a snooze until a past date is refused instead of bringing the reminder back on the next tick.
 
 <details>
 <summary><b>🇪🇸 Ver notas de la versión en Español</b></summary>
 
 ### 🚀 Novedades de esta versión
 
-Permite buscar, descargar e instalar actualizaciones manualmente desde Acerca de, con progreso y verificación SHA-256, incluso con los avisos automáticos apagados. El interruptor se comparte con Configuración y el asistente abre la nueva versión al finalizar.
+Habla seis idiomas, Quick Add y el instalador incluidos, y recibe al usuario con un asistente inicial y un consejo para anclar la app. Los tintes de acento y el tema claro reconstruido se suman a la edición portable, el aviso flotante de actualizaciones y la acción para dar una estrella en GitHub.
 
 > **¿Nuevo en CyberGo?** Una agenda local y privada para tareas, eventos y avisos en Windows.
 
@@ -37,11 +43,17 @@ Permite buscar, descargar e instalar actualizaciones manualmente desde Acerca de
 
 ### ✨ Novedades destacadas
 
-- 🔄 **Actualizaciones manuales verificadas:** Acerca de puede buscar versiones, descargar el instalador correspondiente mostrando el progreso, comprobar su checksum SHA-256 e instalarlo. La búsqueda y la instalación manual siguen disponibles con los avisos apagados.
+- 🌍 **Seis idiomas en todas partes:** La interfaz, el menú de la bandeja, los diálogos nativos, Quick Add y el instalador hablan inglés, español, alemán, francés e italiano, además de portugués (Brasil), desde un solo registro. El instalador ofrece un selector de idioma.
 
-- 🔔 **Una sola preferencia de avisos:** El mismo interruptor aparece en Acerca de y Configuración, sincroniza ambos sitios y conserva su estado al reiniciar la app.
+- 🧭 **Un primer inicio guiado:** Un asistente elige el idioma y el tema en el primer arranque, y un consejo animado explica cómo anclar la app a la barra de tareas. El consejo puede quedar oculto y su casilla empieza marcada.
 
-- 🪟 **Instalador e interfaz mejorados:** Las actualizaciones muestran el asistente normal de Windows y, al terminar, abren la nueva versión. También se actualizaron la barra de título, la bandeja, las vistas de tareas y calendario, y los controles adaptados al tema.
+- 🎨 **Colores medidos:** Tres tintes de acento cambian el color sin editar la paleta, y el tema claro se reconstruyó sobre una paleta cian cuyo contraste se midió en ambas direcciones. El icono se redibujó y la pantalla de bloqueo sigue el tema.
+
+- 💼 **Edición portable:** Un solo ejecutable guarda la base de datos, las copias y los ajustes en una carpeta `data` junto a él, así que toda la agenda viaja en un USB.
+
+- 🔔 **Un aviso de actualización más claro:** El aviso flotante muestra las notas de la versión, la versión instalada y la disponible, y separa la descarga de la instalación.
+
+- 🐛 **Un snooze que se sostiene:** La cantidad escrita se limita a un año, y un aplazamiento a una fecha pasada se rechaza en vez de devolver el aviso en el siguiente ciclo.
 
 ### ℹ️ Antes de instalar
 

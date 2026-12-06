@@ -1,12 +1,29 @@
-## Unreleased
+## 0.1.0-alpha.10 - 2026-12-06
 
-Six-language UI. The interface, the tray menu, the native dialogs and the installer now ship in English, Spanish, German, French, Italian and Portuguese (Brazil), all read from one registry.
+Tenth public pre-release of CyberGo. The whole interface now ships in six languages, a first-run wizard and a tray tip teach the basics, and the themes gain accent tints and a rebuilt light palette. The release also adds a portable edition, a floating update notice and a GitHub star action.
 
 ### Added
 
-- The app, the tray menu, the settings panel, the reminder window and the About dialog are available in six languages.
+- The app, the tray menu, the settings panel, the reminder window and the About dialog are available in English, Spanish, German, French, Italian and Portuguese (Brazil), all read from one registry, and the installer offers the six languages in a selection dialog.
 - Quick Add parses natural-language phrases in all six languages, including relative dates, weekdays with or without accents, times and recurrence in German, French, Italian and Portuguese.
 - A monthly series can repeat on the first, second, third or fourth weekday of the month, or on the last one, with the phrase understood in all six languages and the rule edited and shown in the item dialog.
+- A first-run wizard walks through the language, the theme and the basics, and an animated tray tip explains how to pin the app to the taskbar. The tip can stay hidden, and its "do not show again" row starts checked.
+- The three themes share a list of accent tints, each measured for contrast, so the accent can change without editing the palette. Gray keeps its neutral.
+- A portable edition ships as a single executable that keeps the database, the backups and the settings in a `data` folder beside it.
+- About and the Help menu of the tray can star the repository on GitHub, using the installed `gh` client first and the browser as a fallback.
+
+### Improved
+
+- Updates arrive as a three-step floating notice: it previews the release notes and keeps download and installation separate. It shows the installed and the available version.
+- The light theme is rebuilt on a measured cyan palette, the semantic colours are readable again, and the logo glow and the lock screen adapt to the theme.
+- The application icon is redrawn, the title-bar mark is larger, and the tray submenus drop their redundant titles.
+- The Spanish and English release notes and README files link to the website screenshot galleries and to the public source code.
+
+### Fixed
+
+- A typed snooze amount is clamped to one year and refuses values that would postpone a reminder into the far future, and a snooze until a past date is refused instead of bringing the reminder back on the next tick.
+- The snooze popup sits inside the window and keeps its row on screen, and the editable field menu offers Cut on every text surface.
+- The title bar no longer leaves placeholder boxes during the tray pin animation.
 
 ## 0.1.0-alpha.9 - 2026-11-22
 
