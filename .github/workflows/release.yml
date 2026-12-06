@@ -145,6 +145,15 @@ jobs:
           echo "Release ${TAG} staged:"
           gh release view "$TAG" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[].name]}'
 
+      # Read the checksum file back from the uploaded assets and compare it with
+      # the SHA-256 GitHub computed for each one. A build that a user downloads
+      # but cannot verify fails here instead of going out with a wrong hash.
+      - name: Verify published checksums
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run release:check -- ${{ github.ref_name }}
+
       # Upload the freshly built installer to VirusTotal so the SHA256 link
       # in the release body resolves as soon as the draft is published (new
       # builds are unknown to VirusTotal until someone submits them).
