@@ -11,8 +11,12 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
+      # scripts/check-github-star.mjs transpiles electron/github-star.ts, so
+      # the smoke run needs the installed dependencies, not just a checkout.
+      - run: npm ci
       - run: node scripts/smoke.mjs
