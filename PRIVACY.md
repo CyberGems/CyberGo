@@ -1,8 +1,8 @@
 # Privacy — CyberGo
 
-CyberGo runs on your PC and keeps your data on your PC. It has **no account, no telemetry, no analytics SDK and no ads**. It never sends your appointments, settings or backups to its author or to anyone else.
+CyberGo runs on your PC and keeps your data on your PC. It has **no account, no analytics SDK and no ads**. It never sends your appointments, settings or backups to its author or to anyone else.
 
-Everything it knows (appointments, settings or backups) stays in `%APPDATA%\cybergo.db` and the `backups\` folder. The installer keeps app data (`deleteAppDataOnUninstall: false`). Remove those files manually if you want them gone.
+In the installed edition, data stays in `%APPDATA%\cybergo.db` and the `backups\` folder. In the portable edition, it stays in a `data` folder beside the executable. The installer keeps app data (`deleteAppDataOnUninstall: false`). Remove those files manually if you want them gone.
 
 ## When CyberGo goes online
 

@@ -1,6 +1,6 @@
 # Privacidad — CyberGo
 
-CyberGo funciona en tu PC y guarda tus datos en tu PC. **No tiene cuenta, telemetría, SDK de analítica ni anuncios.** Nunca envía tu citas, ajustes o copias de seguridad a su autor ni a nadie más.
+CyberGo funciona en tu PC y guarda tus datos en tu PC. **No tiene cuenta, SDK de analítica ni anuncios.** Nunca envía tus citas, ajustes o copias de seguridad a su autor ni a nadie más.
 
 Todo lo que sabe (citas, ajustes o copias de seguridad) se queda en `%APPDATA%\cybergo.db` y la carpeta `backups\`. El instalador conserva los datos (`deleteAppDataOnUninstall: false`). Borra esos archivos manualmente si quieres eliminarlos.
 

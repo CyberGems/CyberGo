@@ -311,7 +311,7 @@ export default function TitleBar({
         { id: 'docs', icon: <BookOpen size={14} />, label: labels.helpDocs, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/wiki'); } },
         { id: 'faq', icon: <HelpCircle size={14} />, label: labels.helpFaq, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/wiki/FAQ'); } },
         { id: 'changelog', icon: <Tag size={14} />, label: labels.helpChangelog, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/releases'); } },
-        { id: 'website', icon: <Globe size={14} />, label: labels.helpWebsite, run: () => { setMenuOpen(false); void api.openExternal('https://cybergems.org/apps/cybergo/'); } },
+        { id: 'website', icon: <Globe size={14} />, label: labels.helpWebsite, run: () => { setMenuOpen(false); void api.openExternal('https://cybergems.org/'); } },
         { id: 'diagnostics', icon: <ClipboardCopy size={14} />, label: labels.about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnostics(); } },
         { id: 'help-divider', divider: true },
         { id: 'about', icon: <Info size={14} />, label: labels.aboutEntry, run: () => { setMenuOpen(false); onOpenAbout?.(); } },

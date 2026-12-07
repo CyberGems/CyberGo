@@ -4,12 +4,12 @@
 
 <p align="center">
   <a href="https://github.com/CyberGems/CyberGo">
-    <img src="https://cybergems.org/banners/cybergo.png" alt="Tasks, events and reminders, offline" />
+    <img src="https://cybergems.org/banners/cybergo.png" alt="Tasks, events and reminders, on your PC" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CyberGems/CyberGo/releases/latest"><img src="https://img.shields.io/badge/Download%20latest%20pre--release-0891B2?style=for-the-badge" alt="Download latest CyberGo pre-release" /></a>
+  <a href="https://github.com/CyberGems/CyberGo/releases/latest"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FCyberGems%2FCyberGo%2Fmain%2Fpackage.json&query=%24.version&prefix=%20Download%20v&suffix=%20&style=for-the-badge&label=&labelColor=0891B2&color=0891B2" alt="Download latest CyberGo release" /></a>
   <a href="https://github.com/CyberGems/CyberGo/releases"><img src="https://img.shields.io/badge/All%20releases-30363D?style=for-the-badge&logo=github&logoColor=white" alt="All releases" /></a>
 </p>
 
@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-2563EB?style=flat-square" alt="Windows 10 and 11" />
   <img src="https://img.shields.io/badge/Framework-Electron-334155?style=flat-square&logo=electron&logoColor=white" alt="Framework: Electron" />
   <img src="https://img.shields.io/badge/Status-alpha-F59E0B?style=flat-square" alt="Alpha status" />
-  <img src="https://img.shields.io/badge/License-GPL--3.0-334155?style=flat-square" alt="License: GPL-3.0" />
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-334155?style=flat-square" alt="License: GPL-3.0-only" />
 </p>
 
 ---
@@ -63,7 +63,7 @@
 Most planners ask you to create an account before you can write down a dentist appointment. CyberGo is a local agenda for Windows: type `Dentist 3pm tomorrow` and Quick Add works out the date, the time and the repeat. The interface ships in English, Spanish, German, French, Italian and Portuguese (Brazil), and Quick Add reads phrases in all six languages. Tasks and events live in list or calendar views with reminders, groups and colors, export to CSV or ICS whenever you need them elsewhere, and never leave your PC — with a daily automatic backup in case something goes wrong. Built with **Electron + React + TypeScript**.
 
 
-- **Privacy:** see [PRIVACY.md](PRIVACY.md). CyberGo does not send your data anywhere by itself. The only automatic connections are listed there, and none of them carries personal data.
+- **Privacy:** see [PRIVACY.md](PRIVACY.md). CyberGo does not send your agenda data anywhere. The only automatic connection is the public releases check listed there, and it carries no agenda data.
 
 ### 🧪 Alpha notes
 
@@ -78,11 +78,11 @@ Most planners ask you to create an account before you can write down a dentist a
 
 ---
 
-<!-- Screenshots: pending the bilingual EN/ES gallery in the capture plan at https://github.com/CyberGems/CyberGems.github.io/blob/main/docs/screenshots.md — replace the blockquote, keep this heading and the TOC entry. -->
+<!-- Screenshots are deferred while CyberGo is an alpha and the app page is unpublished. Keep this heading and the TOC entry. -->
 
 ## 🖼️ Screenshots
 
-See the full screenshot gallery on [cybergems.org](https://cybergems.org/apps/cybergo#screenshots).
+Screenshots are not published yet. The CyberGo page on cybergems.org is not live during the alpha. See the wiki guides for text documentation.
 
 ---
 
@@ -92,7 +92,7 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 
 | Need | Solution |
 |---|---|
-| Keep your agenda private | 100% local storage: no account, no cloud, no telemetry |
+| Keep your agenda private | Local storage: no account, no cloud, no data upload |
 | Plan without friction | Quick Add understands natural phrases in all six interface languages |
 | Never miss what matters | Local reminders with snooze, grouping, and per-row actions |
 | Stay in control of your data | CSV/ICS import & export, manual backups, and a daily automatic backup with rotating copies |
@@ -170,7 +170,7 @@ This alpha targets **Windows 10 and Windows 11, 64-bit**.
 
 ### 💼 Portable Edition
 
-No installation wanted? Download `CyberGo-Portable-x.x.x.exe`, drop it in any folder and run it. Your agenda, backups and settings live in a `data` folder beside the executable, so the whole setup travels on a USB stick. Auto-launch points at the executable you ran, but new versions are downloaded by hand from [Releases](https://github.com/CyberGems/CyberGo/releases/latest); the update notice links there.
+No installation wanted? Download `CyberGo-Portable-{version}.exe`, drop it in any folder and run it. Your agenda, backups and settings live in a `data` folder beside the executable, so the whole setup travels on a USB stick. Auto-launch points at the executable you ran, but new versions are downloaded by hand from [Releases](https://github.com/CyberGems/CyberGo/releases/latest); the update notice links there.
 
 ### 🛡️ Windows SmartScreen
 
@@ -183,8 +183,8 @@ To continue:
 
 Windows shows this warning for any installer without a paid code-signing certificate; it does not mean the file is unsafe. Do <strong>not</strong> click "Don't run":
 
-1. Run the `CyberGo-Setup.exe` installer. Windows may show the blue "Windows protected your PC" dialog.
-2. Click the small **More info** link. The expanded dialog shows your installer: `CyberGo-Setup.exe`.
+1. Run the `CyberGo.Setup.{version}.exe` installer. Windows may show the blue "Windows protected your PC" dialog.
+2. Click the small **More info** link. The expanded dialog shows your installer: `CyberGo.Setup.{version}.exe`.
 3. Click **Run anyway**. The installer starts normally.
 
 You can verify the file independently: compare the SHA with the GitHub release, scan it on VirusTotal, or build from source. More details: [SmartScreen guide on the website](https://cybergems.org/download#smartscreen).
@@ -233,10 +233,10 @@ npm run dev
 | `npm test` | Run the shared, renderer, and Electron tests |
 | `npm run build` | Build the production renderer and Electron bundles |
 | `npm run build:electron` | Run electron-builder with the default output directory |
-| `npm run release:pre` | Run validation and build a versioned Windows NSIS installer |
+| `npm run release:pre` | Run validation and build the Windows NSIS installer and portable executable in a temporary directory |
 | `npm run assets` | Regenerate the tray icon and the notification sound |
 
-`npm run release:pre` places artifacts in a unique temporary directory. The command prints the exact path when it finishes.
+`npm run release:pre` places both artifacts in a unique temporary directory. The command prints the exact path when it finishes.
 
 ### 🏗️ Architecture
 
@@ -352,7 +352,7 @@ Enjoying **CyberGo**? Leave a ⭐ on GitHub to support development and help othe
 
 ## 📄 License
 
-CyberGo is distributed under the terms of the GNU General Public License v3.0. See [LICENSE](LICENSE) for the full license text.
+CyberGo is distributed under the GNU General Public License v3.0 only (SPDX: GPL-3.0-only). See [LICENSE](LICENSE) for the full license text.
 
 This project uses AI coding assistants. See [AI disclosure](AI-DISCLOSURE.md).
 

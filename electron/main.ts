@@ -924,7 +924,7 @@ const TRAY_HELP_URLS = {
   docs: 'https://github.com/CyberGems/CyberGo/wiki',
   faq: 'https://github.com/CyberGems/CyberGo/wiki/FAQ',
   changelog: 'https://github.com/CyberGems/CyberGo/releases',
-  website: 'https://cybergems.org/apps/cybergo/',
+  website: 'https://cybergems.org/',
   donate: 'https://github.com/CyberGems/CyberGo#%EF%B8%8F-donate',
 } as const;
 
