@@ -484,6 +484,7 @@
   },
   "updates": {
     "available": "Update available",
+    "titleBarButton": "Update available: v{version}",
     "downloading": "Downloading update…",
     "cancelling": "Cancelling the download…",
     "ready": "Update ready",

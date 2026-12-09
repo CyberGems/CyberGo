@@ -352,11 +352,11 @@ export default function TitleBar({
       {children}
       <div style={{ position: 'relative', display: 'flex' }}>
         {updateVersion && (
-          <Tooltip label={labels.about.updateAvailable.replace('{version}', updateVersion.replace(/^v/, ''))} placement="bottom">
+          <Tooltip label={labels.updates.titleBarButton.replace('{version}', updateVersion.replace(/^v/, ''))} placement="bottom">
             <button
               type="button"
               className="titlebar-update-button"
-              aria-label={labels.about.updateAvailable.replace('{version}', updateVersion.replace(/^v/, ''))}
+              aria-label={labels.updates.titleBarButton.replace('{version}', updateVersion.replace(/^v/, ''))}
               onClick={onOpenUpdate}
             >
               <ArrowDown size={14} strokeWidth={2.4} aria-hidden="true" />

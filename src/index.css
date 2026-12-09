@@ -465,6 +465,17 @@ body.pointer-reset .settings-header-close:hover {
 .titlebar-update-button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .titlebar-update-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .titlebar-update-button:active { transform: scale(0.95); }
+/* The glyph answers the pointer with a small zoom, the suite's hover language for
+   this control. Nothing moves when the user asked for reduced motion. */
+.titlebar-update-button > svg {
+  transform-origin: center;
+  transition: transform 0.2s ease;
+}
+.titlebar-update-button:is(:hover, :focus-visible) > svg { transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  .titlebar-update-button > svg { transition: none; }
+  .titlebar-update-button:is(:hover, :focus-visible) > svg { transform: none; }
+}
 /* The hint of a key, the way the rest of the suite shows it. */
 .key-hint {
   display: inline-flex;
