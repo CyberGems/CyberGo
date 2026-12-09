@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import type { Copy } from '../i18n';
-import { releaseNotesPeek } from '../lib/releaseNotes';
+import { releaseNotesHighlights } from '../lib/releaseNotes';
 import type { UpdateOffer } from '../lib/useUpdateNotice';
 import type { Lang } from '@shared/types';
 
@@ -35,7 +35,7 @@ export default function UpdateNotice({
   const ui = copy.updates;
   const panel = useRef<HTMLElement>(null);
   useFocusTrap(panel, aboveAbout, 'container');
-  const notes = releaseNotesPeek(release.releaseNotes, releaseNotesLanguage(language));
+  const notes = releaseNotesHighlights(release.releaseNotes, releaseNotesLanguage(language));
   const published = release.publishedAt ? new Date(release.publishedAt) : null;
   const downloading = phase === 'downloading';
   const installing = phase === 'installing';

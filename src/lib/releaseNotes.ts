@@ -3,14 +3,14 @@
  *
  * The template groups the English body at the top and the Spanish translation
  * inside a `<details><summary>Español</summary>` block. The update notice shows
- * the highlights for the language the app is in, and falls back to whichever
+ * every highlight for the language the app is in, and falls back to whichever
  * body is present, so a release that only carries English still previews.
  *
  * Keys end at the first instructions heading (`Before you install`,
  * `Antes de instalar`, downloads, checksums), because those lines are release
  * page chrome, not changelog text.
  */
-export function releaseNotesPeek(body: string | undefined, language: 'en' | 'es'): string[] {
+export function releaseNotesHighlights(body: string | undefined, language: 'en' | 'es'): string[] {
   if (!body) return [];
   const details = /<details\b[^>]*>\s*<summary\b[^>]*>(.*?)<\/summary>(.*?)<\/details>/gis;
   const blocks = Array.from(body.matchAll(details));
@@ -29,5 +29,5 @@ export function releaseNotesPeek(body: string | undefined, language: 'en' | 'es'
       .replace(/\*\*|__|\x60/g, '').trim();
     if (cleaned) (bullet ? bullets : paragraphs).push(cleaned);
   }
-  return Array.from(new Set(bullets.length ? bullets : paragraphs)).slice(0, 4);
+  return Array.from(new Set(bullets.length ? bullets : paragraphs));
 }
