@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -199,14 +199,14 @@ export default function SettingsModal({
     } : undefined,
   });
 
-  const refreshBackups = () => api.listBackups().then(setBackups);
-  const refreshAccessLog = () => api.listAccessLog().then(setAccessLog);
+  const refreshBackups = useCallback(() => api.listBackups().then(setBackups), [api]);
+  const refreshAccessLog = useCallback(() => api.listAccessLog().then(setAccessLog), [api]);
   useEffect(() => {
     if (tab === 'data') {
       void refreshBackups().catch(() => setDataNotice({ tone: 'error', title: copy.dataLoadError }));
     }
-  }, [tab]);
-  useEffect(() => { if (tab === 'security') void refreshAccessLog(); }, [tab]);
+  }, [tab, refreshBackups, copy.dataLoadError]);
+  useEffect(() => { if (tab === 'security') void refreshAccessLog(); }, [tab, refreshAccessLog]);
   useEffect(() => () => {
     if (previewTimer.current) window.clearTimeout(previewTimer.current);
   }, []);
@@ -214,7 +214,7 @@ export default function SettingsModal({
     if (tab === 'notifications') {
       void api.listDisplays().then(setDisplays).catch(() => setDisplays([]));
     }
-  }, [tab]);
+  }, [tab, api]);
 
   function showSaved() {
     setMessage(copy.saved);

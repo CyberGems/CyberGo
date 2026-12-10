@@ -27,5 +27,7 @@ jobs:
         run: npm run installer:check
       - name: Typecheck
         run: npm run lint
+      - name: Check React hook rules
+        run: npm run lint:hooks
       - name: Smoke
         run: node scripts/smoke.mjs

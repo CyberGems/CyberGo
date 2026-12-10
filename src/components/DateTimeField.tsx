@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Lang } from '@shared/types';
@@ -78,10 +78,10 @@ export default function DateTimeField({
   const locale = intlLocale(lang);
 
   /** Closing the popover hands the focus back to the button that opened it. */
-  function closePicker() {
+  const closePicker = useCallback(() => {
     onOpenChange(false);
     buttonRef.current?.focus();
-  }
+  }, [onOpenChange]);
 
   useModalKeys(open, { esc: closePicker });
 
@@ -94,7 +94,7 @@ export default function DateTimeField({
     }
     document.addEventListener('mousedown', down);
     return () => document.removeEventListener('mousedown', down);
-  }, [open]);
+  }, [open, closePicker]);
 
   useLayoutEffect(() => {
     if (!open || !buttonRef.current) return;

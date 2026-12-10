@@ -118,11 +118,15 @@ export default function RemindersWindow() {
     }
   }
 
+  // Latest-value ref: the subscription registers once but calls the current reload.
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+
   useEffect(() => {
-    const offData = api.onDataChanged(() => void reload());
+    const offData = api.onDataChanged(() => void reloadRef.current());
     const off = api.onReminderUpdate((payload) => {
       previewModeRef.current = false;
-      void reload(payload.pulseIds);
+      void reloadRef.current(payload.pulseIds);
       if (payload.sound) void playAlert();
     });
     const offPreview = api.onReminderPreview((payload) => {
@@ -137,7 +141,7 @@ export default function RemindersWindow() {
       stopAlert();
       applyTheme(payload.settings.theme);
     });
-    void reload();
+    void reloadRef.current();
     return () => {
       offData();
       off();
@@ -147,7 +151,7 @@ export default function RemindersWindow() {
         pulseTimer.current = null;
       }
     };
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     const close = () => {
@@ -212,7 +216,7 @@ export default function RemindersWindow() {
       if (wanted > 0) void api.fitReminderWindow(bar + wanted);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [visibleItems.length, items.length]);
+  }, [visibleItems.length, items.length, api]);
 
   const overdueCount = useMemo(
     () => orderedItems.filter((item) => (dayOffset(item) ?? 0) < 0).length,
