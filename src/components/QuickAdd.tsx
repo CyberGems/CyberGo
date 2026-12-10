@@ -163,7 +163,7 @@ export default function QuickAdd({
     }
   }
 
-  function usePreset(preset: QuickPreset) {
+  function applyPreset(preset: QuickPreset) {
     if (!text.trim()) return;
     setArmed((current) => (current === preset ? null : preset));
     inputRef.current?.focus();
@@ -287,7 +287,7 @@ export default function QuickAdd({
                 key={preset}
                 className={`chip ${armed === preset ? 'on' : ''}`}
                 disabled={!text.trim()}
-                onClick={() => usePreset(preset)}
+                onClick={() => applyPreset(preset)}
               >
                 {preset === '10m' ? copy.preset10 : preset === '1h' ? copy.preset1h : preset === 'tonight' ? copy.presetTonight : copy.presetTomorrow9}
               </button>

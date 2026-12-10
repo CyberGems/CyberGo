@@ -70,7 +70,7 @@ export default function LockScreen({
     api.getAppInfo()
       .then((info) => setVersion(info?.version ?? ''))
       .catch(() => setVersion(''));
-  }, []);
+  }, [api]);
 
   async function unlock(e: FormEvent) {
     e.preventDefault();

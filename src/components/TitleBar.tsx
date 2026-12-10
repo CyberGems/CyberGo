@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, Bell, BookOpen, ChevronDown, ClipboardCopy, Download, Globe, Heart, HelpCircle, Info, Lock, Minus, MoreHorizontal, Power, Star, Tag, X, Zap } from 'lucide-react';
 import type { Copy } from '../i18n';
@@ -98,7 +98,7 @@ export default function TitleBar({
       alive = false;
       off?.();
     };
-  }, []);
+  }, [api]);
 
   function openMenu() {
     const rect = burgerRef.current?.getBoundingClientRect();
@@ -114,14 +114,14 @@ export default function TitleBar({
     });
   }
 
-  function clearFlyoutTimer() {
+  const clearFlyoutTimer = useCallback(() => {
     if (flyoutTimer.current) {
       clearTimeout(flyoutTimer.current);
       flyoutTimer.current = null;
     }
-  }
+  }, []);
 
-  function openFlyoutFor(section: MoreSectionId, trigger: HTMLElement, focusFirst = false) {
+  const openFlyoutFor = useCallback((section: MoreSectionId, trigger: HTMLElement, focusFirst = false) => {
     clearFlyoutTimer();
     const rect = trigger.getBoundingClientRect();
     const width = 240;
@@ -137,15 +137,15 @@ export default function TitleBar({
     setFlyoutPos({ top: Math.max(8, Math.min(rect.top - 6, window.innerHeight - 140)), left });
     setFlyout(section);
     if (focusFirst) requestAnimationFrame(() => flyoutRef.current?.querySelector<HTMLElement>('button')?.focus());
-  }
+  }, [clearFlyoutTimer]);
 
-  function closeFlyout(refocus = false) {
+  const closeFlyout = useCallback((refocus = false) => {
     clearFlyoutTimer();
     if (!flyout) return false;
     if (refocus) menuRef.current?.querySelector<HTMLElement>(`[data-section="${flyout}"]`)?.focus();
     setFlyout(null);
     return true;
-  }
+  }, [clearFlyoutTimer, flyout]);
 
   function scheduleFlyoutOpen(section: MoreSectionId, trigger: HTMLElement) {
     clearFlyoutTimer();
@@ -228,11 +228,11 @@ export default function TitleBar({
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onDown);
     };
-  }, [menuOpen, flyout]);
+  }, [menuOpen, flyout, closeFlyout, openFlyoutFor]);
 
   useEffect(() => () => {
     clearFlyoutTimer();
-  }, []);
+  }, [clearFlyoutTimer]);
 
   // Alt+M opens and closes the menu, the suite shortcut.
   useEffect(() => {

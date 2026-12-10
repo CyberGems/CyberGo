@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { Bell, BellRing, CalendarDays, Check, Command, Download, Flame, Info, List, ListChecks, ListX, Lock, Pencil, Plus, Power, Search, Settings, Trash2, X } from 'lucide-react';
 import type { AppInfo, Bootstrap, Item, ItemDraft, RecoveryNotice } from '@shared/types';
 import { formatLocalInput } from '@shared/schedule';
@@ -116,7 +116,7 @@ function MainApp() {
     promise.catch((err) => console.error(`CyberGo could not ${what}`, err));
   }
 
-  async function reload() {
+  const reload = useCallback(async () => {
     try {
       const next = await api.getBootstrap();
       setBoot(next);
@@ -132,7 +132,7 @@ function MainApp() {
       console.error('CyberGo could not load the data', err);
       setLoadError(err instanceof Error ? err.message : String(err));
     }
-  }
+  }, [api]);
 
   useEffect(() => {
     void reload();
@@ -167,13 +167,13 @@ function MainApp() {
       window.dispatchEvent(new Event('cybergo:window-visibility'));
     });
     return () => { off(); open(); focusQuick(); confirmClose(); stopAbout(); reminderVisibility(); visibility(); };
-  }, []);
+  }, [api, reload]);
 
   /** The answer to the question of what to do when the window is closed. */
-  function chooseClose(action: 'tray' | 'quit') {
+  const chooseClose = useCallback((action: 'tray' | 'quit') => {
     setCloseDialog(false);
     void api.respondFirstClose(action, closeRemember);
-  }
+  }, [api, closeRemember]);
 
   useEffect(() => {
     function keys(event: KeyboardEvent) {
@@ -241,7 +241,7 @@ function MainApp() {
   useEffect(() => {
     document.documentElement.lang = htmlLang(boot?.settings.language);
   }, [boot?.settings.language]);
-  const items = boot?.items ?? [];
+  const items = useMemo(() => boot?.items ?? [], [boot?.items]);
   const groups = boot?.groups ?? [];
   const filterLabels: Record<FilterId, string> = {
     all: copy.all,
@@ -323,10 +323,9 @@ function MainApp() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // chooseClose is rebuilt on every render and closes over closeRemember,
-    // so the effect has to follow it: answering with Space must carry the
-    // remember checkbox as it is at that moment, not as it was when the
-    // dialog opened.
+    // chooseClose changes with closeRemember, so the effect follows it:
+    // answering with Space must carry the remember checkbox as it is at that
+    // moment, not as it was when the dialog opened.
   }, [closeDialog, chooseClose]);
 
   function askDelete(item: Item) {
