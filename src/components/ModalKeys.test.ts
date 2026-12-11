@@ -21,6 +21,14 @@ test('a dialog that opens later wins over one that was already open', () => {
   assert.equal(resolveModalHandler([later, open], 'esc')?.(), 'later');
 });
 
+test('the innermost of three nested dialogs wins', () => {
+  const parent = entry(1, { esc: () => 'parent' });
+  const child = entry(2, { esc: () => 'child' });
+  const grandchild = entry(3, { esc: () => 'grandchild' });
+  // Effects run deepest first, so the stack is pushed in reverse nesting order.
+  assert.equal(resolveModalHandler([grandchild, child, parent], 'esc')?.(), 'grandchild');
+});
+
 test('the array order does not decide which dialog answers', () => {
   const first = entry(2, { esc: () => 'first' });
   const second = entry(5, { esc: () => 'second' });

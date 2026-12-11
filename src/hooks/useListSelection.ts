@@ -39,6 +39,36 @@ export interface ListSelection {
 }
 
 /**
+ * The selection a click or a key produces.
+ *
+ * A range goes from the anchor to the row, in either direction. An additive
+ * pick toggles the row, and a plain pick replaces the selection. The anchor
+ * moves to the picked row except when a range was resolved.
+ */
+export function nextSelection(
+  ids: string[],
+  current: string[],
+  id: string,
+  additive: boolean,
+  range: boolean,
+  anchor: string | null,
+): { selection: string[]; anchor: string | null } {
+  if (range && anchor) {
+    const from = ids.indexOf(anchor);
+    const to = ids.indexOf(id);
+    if (from >= 0 && to >= 0) {
+      const [start, end] = from <= to ? [from, to] : [to, from];
+      return { selection: ids.slice(start, end + 1), anchor };
+    }
+  }
+  if (additive) {
+    const selection = current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
+    return { selection, anchor: id };
+  }
+  return { selection: [id], anchor: id };
+}
+
+/**
  * The selection of a list of rows.
  *
  * A row can be picked with the mouse, with the keyboard, or by dragging a
@@ -71,8 +101,6 @@ export function useListSelection<T extends { id: string }>({
   const rowRectsRef = useRef<{ id: string; rect: DOMRect }[]>([]);
   /** The scroll of the list when the rows were measured. */
   const scrollRef = useRef(-1);
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
 
   /**
    * The rows a rectangle of the screen touches.
@@ -156,23 +184,10 @@ export function useListSelection<T extends { id: string }>({
 
   const select = useCallback((id: string, additive: boolean, range: boolean) => {
     const ids = rows.map((row) => row.id);
-    if (range && anchorRef.current) {
-      const from = ids.indexOf(anchorRef.current);
-      const to = ids.indexOf(id);
-      if (from >= 0 && to >= 0) {
-        const [start, end] = from <= to ? [from, to] : [to, from];
-        onChange(ids.slice(start, end + 1));
-        return;
-      }
-    }
-    anchorRef.current = id;
-    if (additive) {
-      const current = selectedRef.current;
-      onChange(current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
-      return;
-    }
-    onChange([id]);
-  }, [rows, onChange]);
+    const next = nextSelection(ids, selected, id, additive, range, anchorRef.current);
+    anchorRef.current = next.anchor;
+    onChange(next.selection);
+  }, [rows, onChange, selected]);
 
   // The keyboard: the arrows move, the space marks, Ctrl+A takes everything.
   useEffect(() => {
@@ -182,7 +197,7 @@ export function useListSelection<T extends { id: string }>({
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       const ids = rows.map((row) => row.id);
       if (!ids.length) return;
-      const current = selectedRef.current;
+      const current = selected;
       const index = current.length ? ids.indexOf(current[current.length - 1]) : -1;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
@@ -223,7 +238,7 @@ export function useListSelection<T extends { id: string }>({
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [disabled, rows, select, onChange, onActivate, onDelete, listRef]);
+  }, [disabled, rows, selected, select, onChange, onActivate, onDelete, listRef]);
 
   const onPointerDown = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -236,9 +251,9 @@ export function useListSelection<T extends { id: string }>({
       startY: event.clientY,
       moved: false,
       additive: event.ctrlKey || event.metaKey || event.shiftKey,
-      base: selectedRef.current,
+      base: selected,
     };
-  }, []);
+  }, [selected]);
 
   const consumeClick = useCallback(() => {
     const skip = skipClickRef.current;

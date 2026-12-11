@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type ModalKeys = { esc?: () => void; enter?: () => void };
 
@@ -59,21 +59,32 @@ function onKey(e: KeyboardEvent) {
 if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
 
 export function useModalKeys(enabled: boolean, keys: ModalKeys) {
+  // The handlers change identity on every render, so the module listener
+  // reads them through a ref that an effect keeps up to date.
   const ref = useRef(keys);
-  ref.current = keys;
-  const order = useRef(0);
-  const wasEnabled = useRef(false);
-  if (enabled && !wasEnabled.current) order.current = ++sequence;
-  wasEnabled.current = enabled;
+  useEffect(() => {
+    ref.current = keys;
+  });
+
+  // The order is taken while rendering, not in the effect, so a nested dialog
+  // always ends up above the dialog that contains it. It lives in state
+  // because a ref cannot be written during render.
+  const [order, setOrder] = useState(0);
+  const [wasEnabled, setWasEnabled] = useState(false);
+  if (enabled !== wasEnabled) {
+    setWasEnabled(enabled);
+    if (enabled) setOrder(++sequence);
+  }
+
   useEffect(() => {
     if (!enabled) return;
-    const entry: Entry = { ref, order: order.current };
+    const entry: Entry = { ref, order };
     stack.push(entry);
     return () => {
       const index = stack.indexOf(entry);
       if (index >= 0) stack.splice(index, 1);
     };
-  }, [enabled]);
+  }, [enabled, order]);
 }
 
 export function EscHint() {

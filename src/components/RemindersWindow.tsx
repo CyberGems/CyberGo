@@ -120,7 +120,9 @@ export default function RemindersWindow() {
 
   // Latest-value ref: the subscription registers once but calls the current reload.
   const reloadRef = useRef(reload);
-  reloadRef.current = reload;
+  useEffect(() => {
+    reloadRef.current = reload;
+  });
 
   useEffect(() => {
     const offData = api.onDataChanged(() => void reloadRef.current());
