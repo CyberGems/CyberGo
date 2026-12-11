@@ -116,22 +116,23 @@ function MainApp() {
     promise.catch((err) => console.error(`CyberGo could not ${what}`, err));
   }
 
-  const reload = useCallback(async () => {
-    try {
-      const next = await api.getBootstrap();
-      setBoot(next);
-      setLoadError(null);
-      // The tint lives beside the theme, so a tint change arrives through the
-      // same broadcast and has to repaint as well.
-      if (lastTheme.current !== next.settings.theme || lastTint.current !== next.settings.tint) {
-        lastTheme.current = next.settings.theme;
-        lastTint.current = next.settings.tint;
-        applyTheme(next.settings.theme, next.settings.tint);
-      }
-    } catch (err) {
-      console.error('CyberGo could not load the data', err);
-      setLoadError(err instanceof Error ? err.message : String(err));
-    }
+  const reload = useCallback(() => {
+    api.getBootstrap()
+      .then((next) => {
+        setBoot(next);
+        setLoadError(null);
+        // The tint lives beside the theme, so a tint change arrives through the
+        // same broadcast and has to repaint as well.
+        if (lastTheme.current !== next.settings.theme || lastTint.current !== next.settings.tint) {
+          lastTheme.current = next.settings.theme;
+          lastTint.current = next.settings.tint;
+          applyTheme(next.settings.theme, next.settings.tint);
+        }
+      })
+      .catch((err) => {
+        console.error('CyberGo could not load the data', err);
+        setLoadError(err instanceof Error ? err.message : String(err));
+      });
   }, [api]);
 
   useEffect(() => {
@@ -278,12 +279,16 @@ function MainApp() {
       return { column, direction: current.direction === 'asc' ? 'desc' : 'asc' };
     });
   }
-  useEffect(() => {
+  // Prune the selection when the visible list changes. Adjusting the state
+  // during render is the documented alternative to a syncing effect.
+  const [lastVisible, setLastVisible] = useState(visible);
+  if (lastVisible !== visible) {
+    setLastVisible(visible);
     setSelectedIds((previous) => {
       const valid = previous.filter((id) => visible.some((item) => item.id === id));
       return valid.length === previous.length ? previous : valid;
     });
-  }, [visible]);
+  }
   const selectedItems = items.filter((item) => selectedIds.includes(item.id));
   const selected = selectedItems[0] ?? null;
   /** True when everything that is on screen is already picked. */
