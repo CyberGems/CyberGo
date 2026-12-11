@@ -22,7 +22,7 @@
     "installer:check": "node scripts/check-installer-langs.mjs",
     "release:check": "node scripts/check-release-assets.mjs",
     "typecheck": "tsc --noEmit",
-    "lint:hooks": "eslint src shared electron"
+    "lint:hooks": "eslint src shared electron --max-warnings 0"
   },
   "build": {
     "appId": "com.cybergo.app",
