@@ -104,9 +104,13 @@ export default function CommandPalette({
     return out;
   }, [query, items, copy, lang, labels]);
 
-  useEffect(() => {
+  // A new query restarts the highlight. Adjusting the state during render is
+  // the documented alternative to a syncing effect.
+  const [lastQuery, setLastQuery] = useState(query);
+  if (lastQuery !== query) {
+    setLastQuery(query);
     setActive(0);
-  }, [query]);
+  }
 
   useEffect(() => {
     listRef.current?.querySelector('.palette-row.selected')?.scrollIntoView({ block: 'nearest' });
