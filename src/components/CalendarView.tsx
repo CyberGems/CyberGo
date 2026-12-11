@@ -136,8 +136,13 @@ export default function CalendarView({
     return total;
   }, [byDay, cursor]);
 
-  // Another month starts with its own cell in the tab order.
-  useEffect(() => { setFocusIndex(null); }, [cursor]);
+  // Another month starts with its own cell in the tab order. Adjusting the
+  // state during render is the documented alternative to a syncing effect.
+  const [lastCursor, setLastCursor] = useState(cursor);
+  if (lastCursor !== cursor) {
+    setLastCursor(cursor);
+    setFocusIndex(null);
+  }
 
   // The height of the grid tells how much room a day has for its items.
   useEffect(() => {
