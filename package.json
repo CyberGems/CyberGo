@@ -22,7 +22,8 @@
     "installer:check": "node scripts/check-installer-langs.mjs",
     "release:check": "node scripts/check-release-assets.mjs",
     "typecheck": "tsc --noEmit",
-    "lint:hooks": "eslint . --max-warnings 0"
+    "lint:hooks": "eslint . --max-warnings 0",
+    "lint:compiler": "node scripts/lint-compiler.mjs src"
   },
   "build": {
     "appId": "com.cybergo.app",
