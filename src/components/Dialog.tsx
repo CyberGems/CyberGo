@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -47,15 +47,12 @@ function focusSafely(el: HTMLElement | null) {
  * unmounts the focus goes back to the remembered element.
  */
 export function useFocusTrap<T extends HTMLElement>(ref: RefObject<T | null>, enabled = true, focusTarget: 'first' | 'container' = 'first') {
-  const restoreRef = useRef<HTMLElement | null>(null);
-  const wasEnabled = useRef(false);
-
-  // The opener is captured while rendering, before the browser moves the focus
-  // to an `autoFocus` field of the dialog that is about to mount.
-  if (enabled && !wasEnabled.current) {
-    wasEnabled.current = true;
-    restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }
+  // The opener is read while rendering, before the browser moves the focus to
+  // an `autoFocus` field of the dialog that is about to mount. It is kept in
+  // state because a ref cannot be written during render.
+  const [opener] = useState<HTMLElement | null>(
+    () => (document.activeElement instanceof HTMLElement ? document.activeElement : null),
+  );
 
   useEffect(() => {
     if (!enabled) return;
@@ -152,9 +149,9 @@ export function useFocusTrap<T extends HTMLElement>(ref: RefObject<T | null>, en
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
       window.cancelAnimationFrame(frame);
-      focusSafely(restoreRef.current);
+      focusSafely(opener);
     };
-  }, [ref, enabled, focusTarget]);
+  }, [ref, enabled, focusTarget, opener]);
 }
 
 export interface DialogPanelProps {

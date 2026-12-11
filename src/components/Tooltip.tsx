@@ -28,15 +28,16 @@ export default function Tooltip({
 }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number; arrow: CSSProperties } | null>(null);
+  // The tip only opens after hovering for a while. The wait lives in state so
+  // an effect can own the timer instead of a ref touched while rendering.
+  const [pending, setPending] = useState<DOMRect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearTimer = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
-  };
-
-  useEffect(() => () => clearTimer(), []);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setAnchor(pending), delay);
+    return () => clearTimeout(timer);
+  }, [pending, delay]);
 
   useLayoutEffect(() => {
     if (!anchor || !cardRef.current) {
@@ -73,7 +74,7 @@ export default function Tooltip({
   useEffect(() => {
     if (!anchor) return;
     const hide = () => {
-      clearTimer();
+      setPending(null);
       setAnchor(null);
     };
     /**
@@ -117,7 +118,6 @@ export default function Tooltip({
   const show = (event: ReactMouseEvent<HTMLElement> | ReactFocusEvent<HTMLElement>) => {
     child.props.onMouseEnter?.(event);
     child.props.onFocus?.(event);
-    clearTimer();
     if (!label) return;
     /**
      * A focus that comes from a click does not deserve a tip.
@@ -128,23 +128,23 @@ export default function Tooltip({
      */
     if (event.type === 'focus' && (event.nativeEvent as MouseEvent).detail !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    timerRef.current = setTimeout(() => setAnchor(rect), delay);
+    setPending(rect);
   };
   const hide = (event: ReactMouseEvent<HTMLElement> | ReactFocusEvent<HTMLElement>) => {
     child.props.onMouseLeave?.(event);
     child.props.onBlur?.(event);
-    clearTimer();
+    setPending(null);
     setAnchor(null);
   };
   const clickHide = (event: ReactMouseEvent<HTMLElement>) => {
     child.props.onClick?.(event);
-    clearTimer();
+    setPending(null);
     setAnchor(null);
   };
   /** The press of the button takes the tip away, before the click even. */
   const pressHide = (event: ReactMouseEvent<HTMLElement>) => {
     child.props.onMouseDown?.(event);
-    clearTimer();
+    setPending(null);
     setAnchor(null);
   };
   const cloned = cloneElement(child, {

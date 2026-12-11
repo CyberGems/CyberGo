@@ -44,11 +44,6 @@ export default function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // The parent sends the callbacks as inline arrows, so their identity changes
-  // on every render. They live in a ref to keep the row list stable.
-  const handlers = useRef({ onClose, onOpenItem, onNew, onGoFilter, onShowReminders, onLock, onOpenSettings });
-  handlers.current = { onClose, onOpenItem, onNew, onGoFilter, onShowReminders, onLock, onOpenSettings };
-
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -72,18 +67,18 @@ export default function CommandPalette({
     const match = (text: string) => !q || text.toLowerCase().includes(q);
     const out: Row[] = [];
     const actions: Row[] = [
-      { key: 'new-event', label: `${copy.newItem}: ${copy.event}`, hint: '', section: copy.cmdActions, run: () => handlers.current.onNew('event') },
-      { key: 'new-task', label: `${copy.newItem}: ${copy.task}`, hint: '', section: copy.cmdActions, run: () => handlers.current.onNew('task') },
-      { key: 'reminders', label: copy.reminders, hint: '', section: copy.cmdActions, run: () => handlers.current.onShowReminders() },
-      { key: 'settings', label: copy.settings, hint: '', section: copy.cmdActions, run: () => handlers.current.onOpenSettings() },
-      { key: 'lock', label: copy.lock, hint: '', section: copy.cmdActions, run: () => handlers.current.onLock() },
+      { key: 'new-event', label: `${copy.newItem}: ${copy.event}`, hint: '', section: copy.cmdActions, run: () => onNew('event') },
+      { key: 'new-task', label: `${copy.newItem}: ${copy.task}`, hint: '', section: copy.cmdActions, run: () => onNew('task') },
+      { key: 'reminders', label: copy.reminders, hint: '', section: copy.cmdActions, run: onShowReminders },
+      { key: 'settings', label: copy.settings, hint: '', section: copy.cmdActions, run: onOpenSettings },
+      { key: 'lock', label: copy.lock, hint: '', section: copy.cmdActions, run: onLock },
     ];
     for (const action of actions) {
       if (match(action.label)) out.push(action);
     }
     for (const filter of FILTERS) {
       if (match(labels[filter])) {
-        out.push({ key: `go-${filter}`, label: labels[filter], hint: copy.cmdGo, section: copy.cmdGo, run: () => handlers.current.onGoFilter(filter) });
+        out.push({ key: `go-${filter}`, label: labels[filter], hint: copy.cmdGo, section: copy.cmdGo, run: () => onGoFilter(filter) });
       }
     }
     if (q) {
@@ -97,12 +92,12 @@ export default function CommandPalette({
           label: item.title,
           hint: formatDate(item.occurrenceAt || item.startAt, lang),
           section: copy.cmdItems,
-          run: () => handlers.current.onOpenItem(item),
+          run: () => onOpenItem(item),
         });
       }
     }
     return out;
-  }, [query, items, copy, lang, labels]);
+  }, [query, items, copy, lang, labels, onNew, onShowReminders, onOpenSettings, onLock, onGoFilter, onOpenItem]);
 
   // A new query restarts the highlight. Adjusting the state during render is
   // the documented alternative to a syncing effect.
@@ -119,7 +114,7 @@ export default function CommandPalette({
   // Escape closes the palette no matter which element inside has the focus,
   // and Enter runs the highlighted row.
   useModalKeys(true, {
-    esc: () => handlers.current.onClose(),
+    esc: onClose,
     enter: () => {
       const row = rows[active];
       if (row) run(row);
@@ -128,7 +123,7 @@ export default function CommandPalette({
 
   function run(row: Row) {
     row.run();
-    handlers.current.onClose();
+    onClose();
   }
 
   function focusRow(index: number) {
@@ -167,7 +162,7 @@ export default function CommandPalette({
       backdropClassName="palette-backdrop"
       label={copy.cmdSearch}
       dataOverlay="palette"
-      onBackdropMouseDown={() => handlers.current.onClose()}
+      onBackdropMouseDown={() => onClose()}
       onKeyDown={onKeyDown}
     >
       <input
