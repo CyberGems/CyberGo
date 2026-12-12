@@ -229,3 +229,73 @@ test('the menu acts on the field that opened it', async () => {
   first.remove();
   second.remove();
 });
+
+// jsdom does not implement execCommand, so the tests install a controlled
+// stub of the browser API and remove it afterwards.
+function stubExecCommand(exec: (command: string) => boolean) {
+  const commands: string[] = [];
+  document.execCommand = ((command: string) => {
+    commands.push(command);
+    return exec(command);
+  }) as typeof document.execCommand;
+  return {
+    commands,
+    restore: () => {
+      delete (document as unknown as Record<string, unknown>).execCommand;
+    },
+  };
+}
+
+test('copy falls back to the clipboard when the command is refused', async () => {
+  const written: string[] = [];
+  Object.defineProperty(dom.window.navigator, 'clipboard', {
+    value: { writeText: async (text: string) => { written.push(text); } },
+    configurable: true,
+  });
+  const exec = stubExecCommand(() => false);
+  const input = textInput('hello world');
+  input.focus();
+  input.setSelectionRange(6, 11);
+  const view = await render(input);
+  await run(copy.contextCopy);
+  assert.deepEqual(exec.commands, ['copy']);
+  assert.deepEqual(written, ['world']);
+  await view.unmount();
+  input.remove();
+  exec.restore();
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: undefined, configurable: true });
+});
+
+test('cut removes the selection once the command accepts it', async () => {
+  const exec = stubExecCommand(() => true);
+  const input = textInput('hello world');
+  input.focus();
+  input.setSelectionRange(6, 11);
+  const view = await render(input);
+  await run(copy.contextCut);
+  assert.deepEqual(exec.commands, ['cut']);
+  assert.equal(input.value, 'hello ');
+  await view.unmount();
+  input.remove();
+  exec.restore();
+});
+
+test('cut copies first when the command is refused, then removes the text', async () => {
+  const written: string[] = [];
+  Object.defineProperty(dom.window.navigator, 'clipboard', {
+    value: { writeText: async (text: string) => { written.push(text); } },
+    configurable: true,
+  });
+  const exec = stubExecCommand(() => false);
+  const input = textInput('hello world');
+  input.focus();
+  input.setSelectionRange(6, 11);
+  const view = await render(input);
+  await run(copy.contextCut);
+  assert.deepEqual(written, ['world']);
+  assert.equal(input.value, 'hello ');
+  await view.unmount();
+  input.remove();
+  exec.restore();
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: undefined, configurable: true });
+});
