@@ -96,7 +96,7 @@ Muchas agendas encierran tu planificación tras una cuenta y una nube, o te enti
 | Planificar sin fricción | Quick Add entiende frases naturales en los seis idiomas de la interfaz |
 | No perder lo importante | Avisos locales con posponer, agrupación y acciones por fila |
 | Mantener el control de tus datos | Importación y exportación CSV/ICS, copias y restauración manuales, y una copia automática diaria con rotación |
-| Una herramienta que te respeta | Gratis y de código abierto (GPLv3), sin anuncios ni ventas |
+| Una herramienta que te respeta | Gratis y de código abierto (GPL-3.0-only), sin anuncios ni ventas |
 
 ---
 
