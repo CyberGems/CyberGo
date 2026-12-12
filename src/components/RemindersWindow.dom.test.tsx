@@ -354,8 +354,20 @@ test('Enter confirms the dismiss of everything', async () => {
   await openConfirm();
   await press('Enter');
   await flush();
+  // Regression: the list behind the modal used to open the selected item on
+  // the same Enter that confirmed the dismiss.
   assert.deepEqual(calls, ['dismissAll']);
   assert.equal(confirmDialog(), null);
+  await view.unmount();
+});
+
+test('the list shortcuts are off while a menu owns the keyboard', async () => {
+  const { view, calls } = await render();
+  await openSnooze();
+  await press('ArrowDown');
+  assert.deepEqual(selectedIds(), ['task-1']);
+  await press('Delete');
+  assert.deepEqual(calls, []);
   await view.unmount();
 });
 
