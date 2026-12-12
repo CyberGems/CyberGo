@@ -29,6 +29,7 @@ export async function setupDom() {
     FocusEvent: dom.window.FocusEvent,
     MouseEvent: dom.window.MouseEvent,
     CustomEvent: dom.window.CustomEvent,
+    localStorage: dom.window.localStorage,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
   };
   for (const [key, value] of Object.entries(globals)) {
