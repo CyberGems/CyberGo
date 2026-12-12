@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { MAX_SNOOZE_MINUTES } from '@shared/schedule';
 import type { Item, PublicSettings } from '@shared/types';
 import { setupDom } from '../test/dom';
 
@@ -53,12 +54,14 @@ const event = item({ id: 'event-1', kind: 'event', title: 'Standup', occurrenceA
 
 function createApi(items: Item[]) {
   const calls: string[] = [];
+  let preview: ((payload: { items: Item[]; settings: PublicSettings }) => void) | null = null;
+  let dataChanged: (() => void) | null = null;
   const api = {
     dueReminders: async () => items,
     getBootstrap: async () => ({ settings, locked: false, hasPassword: false }),
-    onDataChanged: () => () => {},
+    onDataChanged: (callback: () => void) => { dataChanged = callback; return () => {}; },
     onReminderUpdate: () => () => {},
-    onReminderPreview: () => () => {},
+    onReminderPreview: (callback: typeof preview) => { preview = callback; return () => {}; },
     dismissAll: async () => { calls.push('dismissAll'); },
     snooze: async (id: string, minutes: number) => { calls.push(`snooze:${id}:${minutes}`); },
     snoozeTomorrow: async (id: string) => { calls.push(`tomorrow:${id}`); },
@@ -71,7 +74,11 @@ function createApi(items: Item[]) {
     onMaximized: () => () => {},
   };
   (dom.window as unknown as { cyberGoAPI: unknown }).cyberGoAPI = api;
-  return calls;
+  return {
+    calls,
+    preview: (payload: { items: Item[]; settings: PublicSettings }) => preview!(payload),
+    dataChanged: () => dataChanged!(),
+  };
 }
 
 async function flush() {
@@ -81,10 +88,10 @@ async function flush() {
 }
 
 async function render(items: Item[] = [task, event]) {
-  const calls = createApi(items);
+  const api = createApi(items);
   const view = await mount(<RemindersWindow />);
   await flush();
-  return { view, calls };
+  return { view, ...api };
 }
 
 function rows() {
@@ -194,5 +201,99 @@ test('the right click menu acts on the reminder', async () => {
     .find((node) => node.textContent === copy.dismiss)!;
   await click(dismiss);
   assert.deepEqual(calls, ['dismiss:event-1']);
+  await view.unmount();
+});
+
+test('a preview shows its banner and survives a real reload', async () => {
+  const { view, preview, dataChanged } = await render();
+  const previewItems = [
+    item({ id: 'preview-1', title: 'Demo reminder', occurrenceAt: '2026-01-03T10:00:00' }),
+    item({ id: 'preview-2', title: 'Another demo', occurrenceAt: '2026-01-04T10:00:00' }),
+  ];
+  await act(async () => {
+    preview({ items: previewItems, settings });
+  });
+  assert.notEqual(document.querySelector('.reminder-preview-banner'), null);
+  assert.deepEqual(rows().map((node) => node.dataset.id), ['preview-1', 'preview-2']);
+  assert.deepEqual(selectedIds(), ['preview-1']);
+  // The keyboard selection is off during a preview.
+  await press('ArrowDown');
+  assert.deepEqual(selectedIds(), ['preview-1']);
+  // The row actions are off as well.
+  assert.equal(row('preview-1').querySelector<HTMLButtonElement>('.row-action')?.disabled, true);
+  // A real reload does not overwrite the preview.
+  await act(async () => {
+    dataChanged();
+  });
+  await flush();
+  assert.deepEqual(rows().map((node) => node.dataset.id), ['preview-1', 'preview-2']);
+  await view.unmount();
+});
+
+async function openSnooze() {
+  const footer = Array.from(document.querySelectorAll<HTMLElement>('.reminder-summary-actions .btn'))
+    .find((node) => node.textContent?.includes(copy.snoozeAll))!;
+  await click(footer);
+  assert.notEqual(document.querySelector('.snooze-menu'), null);
+  return {
+    input: document.querySelector<HTMLInputElement>('.snooze-menu-custom input')!,
+    select: document.querySelector<HTMLSelectElement>('.snooze-menu-custom select')!,
+  };
+}
+
+function typeInto(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!;
+  return act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+}
+
+function choose(select: HTMLSelectElement, value: string) {
+  return act(async () => {
+    select.value = value;
+    select.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  });
+}
+
+test('a snooze preset applies to every reminder and closes the menu', async () => {
+  const { view, calls } = await render();
+  await openSnooze();
+  const ten = Array.from(document.querySelectorAll<HTMLElement>('.snooze-menu-item'))
+    .find((node) => node.textContent === copy.min10)!;
+  await click(ten);
+  assert.deepEqual(calls, ['snooze:task-1:10', 'snooze:event-1:10']);
+  assert.equal(document.querySelector('.snooze-menu'), null);
+  await view.unmount();
+});
+
+test('the custom amount uses the chosen unit', async () => {
+  const { view, calls } = await render();
+  const { input, select } = await openSnooze();
+  await choose(select, 'minutes');
+  await typeInto(input, '2');
+  await click(document.querySelector<HTMLElement>('.snooze-menu-apply')!);
+  assert.deepEqual(calls, ['snooze:task-1:2', 'snooze:event-1:2']);
+  await view.unmount();
+});
+
+test('the amount is clamped to the maximum and never becomes NaN', async () => {
+  const { view } = await render();
+  const { input, select } = await openSnooze();
+  await choose(select, 'minutes');
+  await typeInto(input, '999999999');
+  assert.equal(input.value, String(MAX_SNOOZE_MINUTES));
+  await typeInto(input, '');
+  assert.equal(input.value, '1');
+  await view.unmount();
+});
+
+test('a press outside closes the snooze menu', async () => {
+  const { view } = await render();
+  await openSnooze();
+  await act(async () => {
+    document.body.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true }));
+  });
+  assert.equal(document.querySelector('.snooze-menu'), null);
   await view.unmount();
 });
