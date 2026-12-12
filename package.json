@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "release:pre": "npm run icons:sync && npm run lint && npm test && npm run build && node scripts/build-release.mjs",
     "lint": "tsc --noEmit",
-    "test": "tsx --test shared/schedule.test.ts shared/csv.test.ts shared/quick.test.ts shared/auth.test.ts shared/ics.test.ts src/lib/stats.test.ts src/lib/format.test.ts src/lib/view.test.ts src/lib/releaseNotes.test.ts src/lib/login-theme.test.ts src/lib/tints.test.ts shared/palette.test.ts src/components/ModalKeys.test.ts src/components/ModalKeys.dom.test.tsx src/components/Dialog.dom.test.tsx src/hooks/useListSelection.test.ts src/hooks/useListSelection.dom.test.tsx electron/db.test.ts electron/validate.test.ts electron/tray-tooltip.test.ts electron/window-bounds.test.ts electron/updater.test.ts electron/portable.test.ts scripts/check-release-assets.test.mjs",
+    "test": "tsx --test shared/schedule.test.ts shared/csv.test.ts shared/quick.test.ts shared/auth.test.ts shared/ics.test.ts src/lib/stats.test.ts src/lib/format.test.ts src/lib/view.test.ts src/lib/releaseNotes.test.ts src/lib/login-theme.test.ts src/lib/tints.test.ts shared/palette.test.ts src/components/ModalKeys.test.ts src/components/ModalKeys.dom.test.tsx src/components/Dialog.dom.test.tsx src/components/Tooltip.dom.test.tsx src/components/CommandPalette.dom.test.tsx src/hooks/useListSelection.test.ts src/hooks/useListSelection.dom.test.tsx electron/db.test.ts electron/validate.test.ts electron/tray-tooltip.test.ts electron/window-bounds.test.ts electron/updater.test.ts electron/portable.test.ts scripts/check-release-assets.test.mjs",
     "assets": "node scripts/gen-assets.mjs",
     "i18n:check": "node scripts/check-i18n.mjs",
     "installer:check": "node scripts/check-installer-langs.mjs",
