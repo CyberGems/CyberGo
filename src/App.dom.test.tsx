@@ -91,6 +91,12 @@ function createApi() {
     respondFirstClose: async (action: string, remember: boolean) => {
       calls.push(`close:${action}:${remember}`);
     },
+    completeItem: async (id: string) => {
+      calls.push(`complete:${id}`);
+    },
+    deleteItem: async (id: string) => {
+      calls.push(`delete:${id}`);
+    },
   };
   const api = new Proxy(base, {
     get(target, prop) {
@@ -133,6 +139,25 @@ function press(key: string) {
 function click(target: HTMLElement) {
   return act(async () => {
     target.click();
+  });
+}
+
+function typeInto(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!;
+  return act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+}
+
+function menuItem(label: string) {
+  return Array.from(document.querySelectorAll<HTMLElement>('.item-context-menu .text-context-menu-item'))
+    .find((node) => node.textContent === label)!;
+}
+
+async function openRowMenu(target: HTMLElement) {
+  await act(async () => {
+    target.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }));
   });
 }
 
@@ -220,5 +245,58 @@ test('the close-window dialog answers with the keyboard', async () => {
   await press(' ');
   await flushFrames();
   assert.deepEqual(calls, ['close:tray:false', 'close:quit:false']);
+  await view.unmount();
+});
+
+test('the row menu edits, completes and deletes', async () => {
+  const { view, calls } = await render();
+
+  await openRowMenu(rows()[0]);
+  await click(menuItem(copy.edit));
+  await flushFrames();
+  const editor = document.querySelector('[role="dialog"]');
+  assert.notEqual(editor, null);
+  assert.equal(editor!.querySelector<HTMLInputElement>('input[data-focus]')?.value, 'Alpha');
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+
+  await openRowMenu(rows()[0]);
+  await click(menuItem(copy.markDone));
+  await flushFrames();
+  assert.deepEqual(calls, ['complete:a']);
+  assert.deepEqual(selectedRows(), []);
+
+  await openRowMenu(rows()[0]);
+  await click(menuItem(copy.delete));
+  await flushFrames();
+  const confirm = document.querySelector('#confirm-title');
+  assert.notEqual(confirm, null);
+  await click(Array.from(document.querySelectorAll<HTMLButtonElement>('.row-actions .btn')).at(-1)!);
+  await flushFrames();
+  assert.deepEqual(calls, ['complete:a', 'delete:a']);
+  await view.unmount();
+});
+
+test('the search narrows the table and the clear button restores it', async () => {
+  const { view } = await render();
+  const search = document.querySelector<HTMLInputElement>('input.search')!;
+  await typeInto(search, 'alpha');
+  assert.deepEqual(rows().map((row) => row.getAttribute('data-id')), ['a']);
+  await click(document.querySelector<HTMLButtonElement>(`.search-clear[aria-label="${copy.clearSearch}"]`)!);
+  assert.equal(rows().length, 2);
+  await view.unmount();
+});
+
+test('the sidebar filters narrow the table', async () => {
+  const { view } = await render();
+  const nav = (label: string) => Array.from(document.querySelectorAll<HTMLElement>('.nav-btn'))
+    .find((node) => node.textContent?.includes(label))!;
+  await click(nav(copy.overdue));
+  assert.equal(rows().length, 2);
+  await click(nav(copy.today));
+  assert.equal(rows().length, 0);
+  await click(nav(copy.all));
+  assert.equal(rows().length, 2);
   await view.unmount();
 });
