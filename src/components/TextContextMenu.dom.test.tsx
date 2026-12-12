@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { setupDom } from '../test/dom';
+import TextContextMenu from './TextContextMenu';
+import { copyOf } from '../i18n';
+
+const { mount, act, dom } = await setupDom();
+const copy = copyOf('en');
+
+function menu() {
+  return document.querySelector('.text-context-menu');
+}
+
+function items() {
+  return Array.from(document.querySelectorAll<HTMLButtonElement>('.text-context-menu-item'));
+}
+
+function item(label: string) {
+  return items().find((node) => node.textContent === label)!;
+}
+
+function contextMenu(target: HTMLElement) {
+  return act(async () => {
+    target.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+  });
+}
+
+function keyDown(target: HTMLElement, key: string) {
+  return act(async () => {
+    target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  });
+}
+
+async function render(input: HTMLInputElement) {
+  document.body.appendChild(input);
+  const view = await mount(<TextContextMenu copy={copy} />);
+  await contextMenu(input);
+  return view;
+}
+
+function textInput(value = '') {
+  const input = document.createElement('input');
+  input.value = value;
+  return input;
+}
+
+test('a field that is not editable gets no menu', async () => {
+  const view = await mount(<TextContextMenu copy={copy} />);
+  const div = document.createElement('div');
+  document.body.appendChild(div);
+  await contextMenu(div);
+  assert.equal(menu(), null);
+  await view.unmount();
+  div.remove();
+});
+
+test('a read-only field gets no menu', async () => {
+  const input = textInput('hello');
+  input.readOnly = true;
+  const view = await render(input);
+  assert.equal(menu(), null);
+  await view.unmount();
+  input.remove();
+});
+
+test('the menu offers the seven commands and disables the ones that do not apply', async () => {
+  const input = textInput('');
+  const view = await render(input);
+  assert.notEqual(menu(), null);
+  assert.deepEqual(items().map((node) => node.textContent), [
+    copy.contextUndo,
+    copy.contextRedo,
+    copy.contextCut,
+    copy.contextCopy,
+    copy.contextPaste,
+    copy.contextSelectAll,
+    copy.contextDelete,
+  ]);
+  assert.equal(item(copy.contextUndo).disabled, true);
+  assert.equal(item(copy.contextRedo).disabled, true);
+  assert.equal(item(copy.contextCut).disabled, true);
+  assert.equal(item(copy.contextCopy).disabled, true);
+  assert.equal(item(copy.contextPaste).disabled, false);
+  assert.equal(item(copy.contextSelectAll).disabled, true);
+  assert.equal(item(copy.contextDelete).disabled, true);
+  await view.unmount();
+  input.remove();
+});
+
+test('a selection enables cut, copy and delete', async () => {
+  const input = textInput('hello');
+  input.focus();
+  input.setSelectionRange(1, 3);
+  const view = await render(input);
+  assert.equal(item(copy.contextCut).disabled, false);
+  assert.equal(item(copy.contextCopy).disabled, false);
+  assert.equal(item(copy.contextDelete).disabled, false);
+  assert.equal(item(copy.contextSelectAll).disabled, false);
+  await view.unmount();
+  input.remove();
+});
+
+test('Escape closes the menu and gives the focus back to the field', async () => {
+  const input = textInput('hello');
+  const view = await render(input);
+  await keyDown(menu() as HTMLElement, 'Escape');
+  assert.equal(menu(), null);
+  assert.equal(document.activeElement, input);
+  await view.unmount();
+  input.remove();
+});
+
+test('a press outside closes the menu', async () => {
+  const input = textInput('hello');
+  const view = await render(input);
+  await act(async () => {
+    document.body.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true }));
+  });
+  assert.equal(menu(), null);
+  await view.unmount();
+  input.remove();
+});
+
+test('the arrow moves the focus between the enabled commands', async () => {
+  const input = textInput('hello');
+  input.focus();
+  input.setSelectionRange(1, 3);
+  const view = await render(input);
+  assert.equal(document.activeElement?.textContent, copy.contextCut);
+  await keyDown(menu() as HTMLElement, 'ArrowDown');
+  assert.equal(document.activeElement?.textContent, copy.contextCopy);
+  await keyDown(menu() as HTMLElement, 'End');
+  assert.equal(document.activeElement?.textContent, copy.contextDelete);
+  await view.unmount();
+  input.remove();
+});
+
+test('paste writes the clipboard text into a date field', async () => {
+  Object.defineProperty(dom.window.navigator, 'clipboard', {
+    value: { readText: async () => '2024-01-02' },
+    configurable: true,
+  });
+  const input = document.createElement('input');
+  input.type = 'date';
+  const view = await render(input);
+  await act(async () => {
+    item(copy.contextPaste).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  assert.equal(input.value, '2024-01-02');
+  await view.unmount();
+  input.remove();
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: undefined, configurable: true });
+});
