@@ -76,6 +76,7 @@ export default function RemindersWindow() {
   const [previewMode, setPreviewMode] = useState(false);
   const previewModeRef = useRef(false);
   const [contextMenu, setContextMenu] = useState<{ ids: string[]; x: number; y: number } | null>(null);
+  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null);
   const [confirm, setConfirm] = useState<null | 'dismiss-all' | 'snooze-all'>(null);
   const [filter, setFilter] = useState<ReminderFilter>('all');
@@ -272,7 +273,8 @@ export default function RemindersWindow() {
     || Boolean(confirm)
     || Boolean(snoozeFor)
     || Boolean(moreMenu)
-    || Boolean(contextMenu);
+    || Boolean(contextMenu)
+    || fieldMenuOpen;
 
   const selection = useListSelection({
     listRef,
@@ -780,7 +782,7 @@ export default function RemindersWindow() {
         </DialogPanel>
       )}
 
-      <TextContextMenu copy={copy} />
+      <TextContextMenu copy={copy} onOpenChange={setFieldMenuOpen} />
       {contextMenu && (
         <div
           className="text-context-menu reminder-context-menu"

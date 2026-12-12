@@ -123,10 +123,16 @@ async function readClipboardText(): Promise<string | null> {
   }
 }
 
-export default function TextContextMenu({ copy }: { copy: Copy }) {
+export default function TextContextMenu({ copy, onOpenChange }: { copy: Copy; onOpenChange?: (open: boolean) => void }) {
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // The owner uses this to stop its own keyboard shortcuts while the menu
+  // owns the keyboard.
+  useEffect(() => {
+    onOpenChange?.(Boolean(menu));
+  }, [menu, onOpenChange]);
 
   useEffect(() => {
     if (!notice) return;

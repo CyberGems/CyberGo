@@ -104,8 +104,7 @@ test('Escape closes the menu and gives the focus back to the field', async () =>
   const input = textInput('hello');
   const view = await render(input);
   await keyDown(menu() as HTMLElement, 'Escape');
-  assert.equal(menu(), null);
-  assert.equal(document.activeElement, input);
+  assert.equal(menu(), null);  assert.equal(document.activeElement, input);
   await view.unmount();
   input.remove();
 });
@@ -151,4 +150,18 @@ test('paste writes the clipboard text into a date field', async () => {
   await view.unmount();
   input.remove();
   Object.defineProperty(dom.window.navigator, 'clipboard', { value: undefined, configurable: true });
+});
+
+test('the owner is told when the menu opens and closes', async () => {
+  const states: boolean[] = [];
+  const record = (open: boolean) => states.push(open);
+  const input = textInput('hello');
+  document.body.appendChild(input);
+  const view = await mount(<TextContextMenu copy={copy} onOpenChange={record} />);
+  await contextMenu(input);
+  assert.equal(states.at(-1), true);
+  await keyDown(menu() as HTMLElement, 'Escape');
+  assert.equal(states.at(-1), false);
+  await view.unmount();
+  input.remove();
 });
