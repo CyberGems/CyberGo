@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Measures the React Compiler rule findings without enforcing them.
+// Summarizes the React Compiler rule findings per rule.
 //
-// The regular guard (`lint:hooks`) only enforces rules-of-hooks and
-// exhaustive-deps. This probe applies the full recommended set read-only and
-// prints a summary per rule, so the remaining debt can be tracked over time.
-// It always exits 0: it is a measurement, not a gate.
+// The regular guard (`lint:hooks`) now enforces the full recommended set
+// through `eslint.config.js`. This probe repeats the same rules read-only and
+// prints a compact summary, which is handy to inspect a path without the
+// noise of the whole tree. It always exits 0: it is a measurement, not a gate.
 //
 // Usage:
 //   npm run lint:compiler                 # summary for src
