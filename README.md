@@ -96,7 +96,7 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 | Plan without friction | Quick Add understands natural phrases in all six interface languages |
 | Never miss what matters | Local reminders with snooze, grouping, and per-row actions |
 | Stay in control of your data | CSV/ICS import & export, manual backups, and a daily automatic backup with rotating copies |
-| A tool that respects you | Free and open source (GPLv3), no ads, no upsells |
+| A tool that respects you | Free and open source (GPL-3.0-only), no ads, no upsells |
 
 ---
 
