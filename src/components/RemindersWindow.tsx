@@ -265,13 +265,20 @@ export default function RemindersWindow() {
     },
   });
 
+  // A modal or a popup menu owns the keyboard while it is open, so the list
+  // shortcuts must not run behind it: ArrowDown, Space, Delete and Enter
+  // would act on the list at the same time as on the menu.
+  const listShortcutsOff = previewMode
+    || Boolean(confirm)
+    || Boolean(snoozeFor)
+    || Boolean(moreMenu)
+    || Boolean(contextMenu);
+
   const selection = useListSelection({
     listRef,
     rows: visibleItems,
     selected: selectedIds,
-    // The confirmation is modal: the list behind it must not react to the
-    // same key (Enter used to confirm and open the item at once).
-    disabled: previewMode || Boolean(confirm),
+    disabled: listShortcutsOff,
     onChange: setSelectedIds,
     onActivate: (item) => detach(api.openItem(item.id), 'open the item'),
     onDelete: () => {
