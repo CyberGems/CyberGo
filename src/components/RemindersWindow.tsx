@@ -269,7 +269,9 @@ export default function RemindersWindow() {
     listRef,
     rows: visibleItems,
     selected: selectedIds,
-    disabled: previewMode,
+    // The confirmation is modal: the list behind it must not react to the
+    // same key (Enter used to confirm and open the item at once).
+    disabled: previewMode || Boolean(confirm),
     onChange: setSelectedIds,
     onActivate: (item) => detach(api.openItem(item.id), 'open the item'),
     onDelete: () => {

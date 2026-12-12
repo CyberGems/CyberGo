@@ -297,3 +297,97 @@ test('a press outside closes the snooze menu', async () => {
   assert.equal(document.querySelector('.snooze-menu'), null);
   await view.unmount();
 });
+
+function confirmDialog() {
+  const title = document.querySelector('#reminder-confirm-title');
+  return title ? (title.closest('.modal') as HTMLElement) : null;
+}
+
+async function openConfirm() {
+  const dismissAll = Array.from(document.querySelectorAll<HTMLElement>('.reminder-summary-actions .btn'))
+    .find((node) => node.textContent?.includes(copy.dismissAll))!;
+  await click(dismissAll);
+  await flush();
+  assert.notEqual(confirmDialog(), null);
+  return confirmDialog()!;
+}
+
+test('the more menu offers the snooze and the dismiss of everything', async () => {
+  const { view } = await render();
+  const more = document.querySelector<HTMLButtonElement>(`.head-action[aria-label="${copy.moreActions}"]`)!;
+  await click(more);
+  const items = Array.from(document.querySelectorAll<HTMLElement>('.reminder-more-menu .text-context-menu-item'));
+  assert.deepEqual(items.map((node) => node.textContent), [copy.snoozeAll, copy.dismissAll]);
+  await click(items[1]);
+  await flush();
+  assert.equal(document.querySelector('#reminder-confirm-title')?.textContent, copy.confirmDismissAllTitle);
+  await view.unmount();
+});
+
+test('Escape and the backdrop close the confirmation', async () => {
+  const { view } = await render();
+  await openConfirm();
+  await press('Escape');
+  assert.equal(confirmDialog(), null);
+
+  await openConfirm();
+  await act(async () => {
+    confirmDialog()!.parentElement!.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true }));
+  });
+  assert.equal(confirmDialog(), null);
+  await view.unmount();
+});
+
+test('the confirmation dismisses every reminder from its button', async () => {
+  const { view, calls } = await render();
+  const dialog = await openConfirm();
+  const action = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.row-actions .btn')).at(-1)!;
+  await click(action);
+  await flush();
+  assert.deepEqual(calls, ['dismissAll']);
+  assert.equal(confirmDialog(), null);
+  await view.unmount();
+});
+
+test('Enter confirms the dismiss of everything', async () => {
+  const { view, calls } = await render();
+  await openConfirm();
+  await press('Enter');
+  await flush();
+  assert.deepEqual(calls, ['dismissAll']);
+  assert.equal(confirmDialog(), null);
+  await view.unmount();
+});
+
+function stubRowRects() {
+  rows().forEach((node, index) => {
+    node.getBoundingClientRect = () => rect(0, index * 30, 200, 30);
+  });
+}
+
+function rect(left: number, top: number, width: number, height: number): DOMRect {
+  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect;
+}
+
+test('a drag selects the rows it touches and swallows the closing click', async () => {
+  const { view } = await render();
+  stubRowRects();
+  const list = document.querySelector<HTMLElement>('.reminder-list')!;
+  await act(async () => {
+    list.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, button: 0, clientX: 5, clientY: 5 }));
+  });
+  await act(async () => {
+    document.dispatchEvent(new dom.window.MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 40 }));
+  });
+  assert.notEqual(document.querySelector('.drag-marquee'), null);
+  await act(async () => {
+    document.dispatchEvent(new dom.window.MouseEvent('mouseup', { bubbles: true }));
+  });
+  assert.equal(document.querySelector('.drag-marquee'), null);
+  assert.deepEqual(selectedIds().sort(), ['event-1', 'task-1']);
+
+  // The click that ends the drag must not reset the selection.
+  await click(row('task-1'));
+  assert.deepEqual(selectedIds().sort(), ['event-1', 'task-1']);
+  await view.unmount();
+});
