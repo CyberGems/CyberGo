@@ -97,6 +97,7 @@ function MainApp() {
   const [confirm, setConfirm] = useState<null | { title: string; body: string; action: string; danger?: boolean; run: () => void }>(null);
   /** The menu of the right button, with the items it acts on. */
   const [contextMenu, setContextMenu] = useState<null | { ids: string[]; x: number; y: number }>(null);
+  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
   /** The dialog that asks what to do when the window is closed. */
   const [closeDialog, setCloseDialog] = useState(false);
   const [closeRemember, setCloseRemember] = useState(false);
@@ -110,6 +111,12 @@ function MainApp() {
   const dialogOpen = useRef(false);
   const showOnboarding = Boolean(boot && !boot.locked && (!boot.settings.onboardingDone || onboardingReplayOpen));
   dialogOpen.current = Boolean(editing) || settingsOpen || aboutOpen || Boolean(confirm) || showOnboarding;
+  /**
+   * Whether a dialog or a menu owns the keyboard. The list must not act on
+   * the same key while one is open.
+   */
+  const listShortcutsOff = Boolean(editing) || settingsOpen || aboutOpen || Boolean(confirm)
+    || Boolean(closeDialog) || Boolean(contextMenu) || paletteOpen || showOnboarding || fieldMenuOpen;
 
   /** Runs a promise that nobody waits for, so a failure never becomes an unhandled rejection. */
   function detach(promise: Promise<unknown>, what: string) {
@@ -468,7 +475,7 @@ function MainApp() {
     return (
       <>
         <LockScreen copy={copy} hint={boot.settings.passwordHint} method={boot.settings.authMethod} hasPassword={boot.hasPassword} />
-        <TextContextMenu copy={copy} />
+        <TextContextMenu copy={copy} onOpenChange={setFieldMenuOpen} />
       </>
     );
   }
@@ -649,6 +656,7 @@ function MainApp() {
               onContextMenu={showContextMenu}
               sort={sort}
               onSort={orderBy}
+              disabled={listShortcutsOff}
             />
           )}
           {filter === 'trash' && items.some((item) => item.deletedAt) && (
@@ -799,7 +807,7 @@ function MainApp() {
         </DialogPanel>
       )}
       </div>
-      <TextContextMenu copy={copy} />
+      <TextContextMenu copy={copy} onOpenChange={setFieldMenuOpen} />
       {contextMenu && (
         <div
           className="text-context-menu item-context-menu"

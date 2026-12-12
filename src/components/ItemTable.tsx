@@ -65,6 +65,7 @@ export default function ItemTable({
   onContextMenu,
   sort,
   onSort,
+  disabled,
 }: {
   copy: Copy;
   lang: Lang;
@@ -77,6 +78,8 @@ export default function ItemTable({
   onContextMenu?: (event: ReactMouseEvent<HTMLElement>, id: string) => void;
   sort: { column: SortColumn; direction: SortDirection } | null;
   onSort: (column: SortColumn) => void;
+  /** True while a dialog or a menu owns the keyboard. */
+  disabled?: boolean;
 }) {
   const [widths, setWidths] = useState(initialTableWidths);
   const widthsRef = useRef(widths);
@@ -86,6 +89,7 @@ export default function ItemTable({
     listRef,
     rows: items,
     selected: selectedIds,
+    disabled,
     onChange: onSelect,
     onActivate: onOpen,
     onDelete,
