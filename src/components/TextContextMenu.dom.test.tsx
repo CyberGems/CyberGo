@@ -165,3 +165,67 @@ test('the owner is told when the menu opens and closes', async () => {
   await view.unmount();
   input.remove();
 });
+
+async function run(label: string) {
+  await act(async () => {
+    item(label).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+test('delete removes the selected text from the field', async () => {
+  const input = textInput('hello world');
+  input.focus();
+  input.setSelectionRange(6, 11);
+  const view = await render(input);
+  await run(copy.contextDelete);
+  assert.equal(input.value, 'hello ');
+  await view.unmount();
+  input.remove();
+});
+
+test('paste inserts the clipboard text at the selection', async () => {
+  Object.defineProperty(dom.window.navigator, 'clipboard', {
+    value: { readText: async () => 'there' },
+    configurable: true,
+  });
+  const input = textInput('hello world');
+  input.focus();
+  input.setSelectionRange(6, 11);
+  const view = await render(input);
+  await run(copy.contextPaste);
+  assert.equal(input.value, 'hello there');
+  await view.unmount();
+  input.remove();
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: undefined, configurable: true });
+});
+
+test('select all selects the whole field', async () => {
+  const input = textInput('hello');
+  input.focus();
+  input.setSelectionRange(1, 2);
+  const view = await render(input);
+  await run(copy.contextSelectAll);
+  assert.equal(input.selectionStart, 0);
+  assert.equal(input.selectionEnd, 5);
+  await view.unmount();
+  input.remove();
+});
+
+test('the menu acts on the field that opened it', async () => {
+  const first = textInput('first');
+  const second = textInput('second');
+  document.body.appendChild(first);
+  document.body.appendChild(second);
+  first.focus();
+  first.setSelectionRange(0, 5);
+  const view = await mount(<TextContextMenu copy={copy} />);
+  await contextMenu(first);
+  second.focus();
+  await run(copy.contextDelete);
+  assert.equal(first.value, '');
+  assert.equal(second.value, 'second');
+  await view.unmount();
+  first.remove();
+  second.remove();
+});
