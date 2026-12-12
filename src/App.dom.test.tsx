@@ -71,6 +71,8 @@ const boot: Bootstrap = {
  * everything else resolves.
  */
 function createApi() {
+  const calls: string[] = [];
+  let confirmFirstClose: (() => void) | null = null;
   const base: Record<string, unknown> = {
     getBootstrap: async () => boot,
     getAppInfo: async () => ({
@@ -82,6 +84,13 @@ function createApi() {
       arch: 'x64',
       osRelease: '',
     }),
+    onConfirmFirstClose: (callback: () => void) => {
+      confirmFirstClose = callback;
+      return () => {};
+    },
+    respondFirstClose: async (action: string, remember: boolean) => {
+      calls.push(`close:${action}:${remember}`);
+    },
   };
   const api = new Proxy(base, {
     get(target, prop) {
@@ -95,15 +104,16 @@ function createApi() {
     },
   });
   (dom.window as unknown as { cyberGoAPI: unknown }).cyberGoAPI = api;
+  return { calls, confirmFirstClose: () => confirmFirstClose!() };
 }
 
 async function render() {
-  createApi();
+  const api = createApi();
   localStorage.clear();
   const { default: App } = await import('./App');
   const view = await mount(<App />);
   await flushFrames();
-  return view;
+  return { view, ...api };
 }
 
 function rows() {
@@ -120,8 +130,14 @@ function press(key: string) {
   });
 }
 
+function click(target: HTMLElement) {
+  return act(async () => {
+    target.click();
+  });
+}
+
 test('the table keeps its selection while a dialog owns the keyboard', async () => {
-  const view = await render();
+  const { view } = await render();
   assert.equal(rows().length, 2);
 
   await press('ArrowDown');
@@ -143,5 +159,66 @@ test('the table keeps its selection while a dialog owns the keyboard', async () 
 
   await press('ArrowDown');
   assert.deepEqual(selectedRows(), ['b']);
+  await view.unmount();
+});
+
+test('the palette closes with Escape and runs a row with Enter', async () => {
+  const { view } = await render();
+  const paletteButton = document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.commandShortcut}"]`)!;
+
+  await click(paletteButton);
+  await flushFrames();
+  assert.notEqual(document.querySelector('.palette'), null);
+  await press('Escape');
+  assert.equal(document.querySelector('.palette'), null);
+
+  await click(paletteButton);
+  await flushFrames();
+  await press('Enter');
+  await flushFrames();
+  assert.equal(document.querySelector('.palette'), null);
+  // The first row creates a new event, so its editor is what opens.
+  assert.notEqual(document.querySelector('[role="dialog"]'), null);
+  await view.unmount();
+});
+
+test('a double click opens the item from the table', async () => {
+  const { view } = await render();
+  await act(async () => {
+    rows()[0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+  });
+  await flushFrames();
+  const dialog = document.querySelector('[role="dialog"]');
+  assert.notEqual(dialog, null);
+  assert.equal(dialog!.querySelector<HTMLInputElement>('input[data-focus]')?.value, 'Alpha');
+  await view.unmount();
+});
+
+test('the close-window dialog answers with the keyboard', async () => {
+  const { view, calls, confirmFirstClose } = await render();
+
+  await act(async () => {
+    confirmFirstClose();
+  });
+  await flushFrames();
+  assert.equal(document.querySelector('#close-window-title')?.textContent, copy.closeWindowTitle);
+  await press('Escape');
+  assert.equal(document.querySelector('#close-window-title'), null);
+
+  await act(async () => {
+    confirmFirstClose();
+  });
+  await flushFrames();
+  await press('Enter');
+  await flushFrames();
+  assert.deepEqual(calls, ['close:tray:false']);
+
+  await act(async () => {
+    confirmFirstClose();
+  });
+  await flushFrames();
+  await press(' ');
+  await flushFrames();
+  assert.deepEqual(calls, ['close:tray:false', 'close:quit:false']);
   await view.unmount();
 });

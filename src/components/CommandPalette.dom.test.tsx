@@ -11,10 +11,6 @@ const { copyOf } = await import('../i18n');
 
 const copy = copyOf('en');
 
-// jsdom does not implement scrollIntoView, which the palette uses to keep the
-// highlighted row in sight.
-dom.window.Element.prototype.scrollIntoView = () => {};
-
 function item(overrides: Partial<Item> = {}): Item {
   return {
     id: 'item-1',

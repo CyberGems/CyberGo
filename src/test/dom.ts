@@ -45,6 +45,8 @@ export async function setupDom() {
   dom.window.Element.prototype.getClientRects = function getClientRects() {
     return Object.assign([rect], { item: () => rect }) as unknown as DOMRectList;
   };
+  // jsdom has no layout, so there is nothing to scroll either.
+  dom.window.Element.prototype.scrollIntoView = () => {};
 
   const { act } = await import('react');
   const { createRoot } = await import('react-dom/client');
