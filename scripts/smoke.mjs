@@ -209,6 +209,13 @@ if (!mainTs.includes('isOnboardingDone') || !dbTs.includes('onboarding_done') ||
   process.exit(1);
 }
 
+// The login item starts the app in the tray. If the flag or its wiring is
+// lost, the window pops open at every login without anything failing.
+if (!mainTs.includes('startsHidden(process.argv)') || !mainTs.includes('loginItemArgs(')) {
+  console.error('SMOKE FAIL CyberGo hidden login startup wiring missing');
+  process.exit(1);
+}
+
 // The tray icon is derived from the application icon, and the installer icon
 // is a separate file that has to carry the same drawing. Replacing one and
 // forgetting the others is silent: the window would show the new mark while
