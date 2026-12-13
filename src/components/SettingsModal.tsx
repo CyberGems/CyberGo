@@ -511,6 +511,15 @@ export default function SettingsModal({
               <input type="checkbox" checked={settings.openAtLogin} onChange={(e) => void patch({ openAtLogin: e.target.checked })} />
               {copy.startWithWindows}
             </label>
+            {settings.openAtLogin && (
+              <>
+                <label className="check">
+                  <input type="checkbox" checked={settings.startMinimized} onChange={(e) => void patch({ startMinimized: e.target.checked })} />
+                  {copy.startMinimized}
+                </label>
+                <p className="hint">{copy.startMinimizedHint}</p>
+              </>
+            )}
             <p className="hint">{copy.trayHint}</p>
             <button
               type="button"

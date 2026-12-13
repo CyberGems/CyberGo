@@ -11,7 +11,9 @@ test('a manual launch shows the window', () => {
   assert.equal(startsHidden([]), false);
 });
 
-test('the login item carries the hidden flag in both builds', () => {
-  assert.deepEqual(loginItemArgs('C:\\project', true), ['--hidden']);
-  assert.deepEqual(loginItemArgs('C:\\project', false), ['C:\\project', '--hidden']);
+test('the login item carries the hidden flag only when the app starts minimized', () => {
+  assert.deepEqual(loginItemArgs('C:\\project', true, true), ['--hidden']);
+  assert.deepEqual(loginItemArgs('C:\\project', true, false), []);
+  assert.deepEqual(loginItemArgs('C:\\project', false, true), ['C:\\project', '--hidden']);
+  assert.deepEqual(loginItemArgs('C:\\project', false, false), ['C:\\project']);
 });

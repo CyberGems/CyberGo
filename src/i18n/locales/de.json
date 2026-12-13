@@ -184,6 +184,8 @@
   },
   "tintHint": "Ändert die Akzentfarbe in den Designs CyberGo und Hell. Grau behält seine neutrale Palette.",
   "startWithWindows": "Mit Windows starten",
+  "startMinimized": "Minimiert starten",
+  "startMinimizedHint": "Wenn Windows CyberGo startet, öffnet es sich im Infobereich.",
   "trayHint": "Beim Schließen bleibt CyberGo im Infobereich. Ein Klick auf das Symbol zeigt oder verbirgt es. Alt+G öffnet die schnelle Erfassung. Beenden steht im Menü des Symbols.",
   "sound": "Ton",
   "soundOn": "An",

@@ -12,8 +12,8 @@ export function startsHidden(argv: readonly string[]): boolean {
  * The arguments the login item is registered with.
  *
  * In development Electron also needs the app path, and the `--hidden` flag
- * goes after it so the startup launch stays in the tray.
+ * goes after it when the user asked the app to start in the tray.
  */
-export function loginItemArgs(appPath: string, packaged: boolean): string[] {
-  return [...(packaged ? [] : [appPath]), '--hidden'];
+export function loginItemArgs(appPath: string, packaged: boolean, startMinimized: boolean): string[] {
+  return [...(packaged ? [] : [appPath]), ...(startMinimized ? ['--hidden'] : [])];
 }
