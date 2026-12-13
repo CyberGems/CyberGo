@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Bootstrap, Item, PublicSettings } from '@shared/types';
+import type { Bootstrap, Item, ItemDraft, PublicSettings } from '@shared/types';
 import { setupDom } from './test/dom';
 
 const { mount, act, flushFrames, dom } = await setupDom();
@@ -57,7 +57,11 @@ const settings: PublicSettings = {
 };
 
 const boot: Bootstrap = {
-  items: [item('a', 'Alpha', '2026-01-01T10:00:00'), item('b', 'Beta', '2026-01-02T10:00:00')],
+  items: [
+    item('a', 'Alpha', '2026-01-01T10:00:00'),
+    item('b', 'Beta', '2026-01-02T10:00:00'),
+    { ...item('c', 'Gamma', '2026-01-03T10:00:00'), deletedAt: '2026-01-04T10:00:00' },
+  ],
   groups: [],
   settings,
   locked: false,
@@ -73,6 +77,7 @@ const boot: Bootstrap = {
 function createApi() {
   const calls: string[] = [];
   let confirmFirstClose: (() => void) | null = null;
+  const saved: ItemDraft[] = [];
   const base: Record<string, unknown> = {
     getBootstrap: async () => boot,
     getAppInfo: async () => ({
@@ -97,6 +102,15 @@ function createApi() {
     deleteItem: async (id: string) => {
       calls.push(`delete:${id}`);
     },
+    saveItem: async (draft: ItemDraft) => {
+      saved.push(draft);
+    },
+    restoreItem: async (id: string) => {
+      calls.push(`restore:${id}`);
+    },
+    emptyTrash: async () => {
+      calls.push('emptyTrash');
+    },
   };
   const api = new Proxy(base, {
     get(target, prop) {
@@ -110,7 +124,7 @@ function createApi() {
     },
   });
   (dom.window as unknown as { cyberGoAPI: unknown }).cyberGoAPI = api;
-  return { calls, confirmFirstClose: () => confirmFirstClose!() };
+  return { calls, saved, confirmFirstClose: () => confirmFirstClose!() };
 }
 
 async function render() {
@@ -298,5 +312,47 @@ test('the sidebar filters narrow the table', async () => {
   assert.equal(rows().length, 0);
   await click(nav(copy.all));
   assert.equal(rows().length, 2);
+  await view.unmount();
+});
+
+test('editing an item saves the changed draft', async () => {
+  const { view, saved } = await render();
+  await act(async () => {
+    rows()[0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+  });
+  await flushFrames();
+  const title = document.querySelector<HTMLInputElement>('[role="dialog"] input[data-focus]')!;
+  assert.equal(title.value, 'Alpha');
+  await typeInto(title, 'Alpha edited');
+  await press('Enter');
+  await flushFrames();
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].id, 'a');
+  assert.equal(saved[0].title, 'Alpha edited');
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+  await view.unmount();
+});
+
+test('the trash restores an item and empties the rest', async () => {
+  const { view, calls } = await render();
+  const nav = (label: string) => Array.from(document.querySelectorAll<HTMLElement>('.nav-btn'))
+    .find((node) => node.textContent?.includes(label))!;
+  await click(nav(copy.trash));
+  assert.deepEqual(rows().map((row) => row.getAttribute('data-id')), ['c']);
+
+  await click(rows()[0]);
+  const restore = Array.from(document.querySelectorAll<HTMLElement>('.side-foot .btn'))
+    .find((node) => node.textContent === copy.restore)!;
+  await click(restore);
+  assert.deepEqual(calls, ['restore:c']);
+
+  const clear = Array.from(document.querySelectorAll<HTMLElement>('.side-foot .btn'))
+    .find((node) => node.textContent === copy.clearTrash)!;
+  await click(clear);
+  await flushFrames();
+  assert.equal(document.querySelector('#confirm-title')?.textContent, copy.confirmTrash);
+  await click(Array.from(document.querySelectorAll<HTMLButtonElement>('.row-actions .btn')).at(-1)!);
+  await flushFrames();
+  assert.deepEqual(calls, ['restore:c', 'emptyTrash']);
   await view.unmount();
 });
