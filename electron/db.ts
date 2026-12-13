@@ -703,6 +703,7 @@ export function readSettings(locale: Lang): PublicSettings {
     autobackup: bool('autobackup', true),
     autobackupKeep: Math.max(1, Number(get('autobackup_keep') || '7') || 7),
     openAtLogin: bool('open_at_login', false),
+    startMinimized: bool('start_minimized', true),
     reminderAlwaysOnTop: bool('reminder_always_on_top', true),
     reminderDisplayId: Number.isFinite(reminderDisplayId) ? Math.trunc(reminderDisplayId) : -1,
     reminderDisplayBounds: displayBoundsSetting(get('reminder_display_bounds')),
@@ -1076,6 +1077,7 @@ export function applySettingsPatch(patch: Partial<PublicSettings>) {
     autobackup: patch.autobackup == null ? undefined : patch.autobackup ? '1' : '0',
     autobackup_keep: patch.autobackupKeep == null ? undefined : String(Math.max(1, Math.floor(patch.autobackupKeep))),
     open_at_login: patch.openAtLogin == null ? undefined : patch.openAtLogin ? '1' : '0',
+    start_minimized: patch.startMinimized == null ? undefined : patch.startMinimized ? '1' : '0',
     reminder_always_on_top: patch.reminderAlwaysOnTop == null ? undefined : patch.reminderAlwaysOnTop ? '1' : '0',
     reminder_display_id: patch.reminderDisplayId == null ? undefined : String(Math.trunc(patch.reminderDisplayId)),
     reminder_display_bounds: patch.reminderDisplayBounds === undefined

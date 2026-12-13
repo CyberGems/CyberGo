@@ -83,6 +83,7 @@ export function asSettingsPatch(value: unknown): Partial<PublicSettings> | null 
     if (keep != null && Number.isInteger(keep) && keep >= 1 && keep <= 60) out.autobackupKeep = keep;
   }
   if (typeof raw.openAtLogin === 'boolean') out.openAtLogin = raw.openAtLogin;
+  if (typeof raw.startMinimized === 'boolean') out.startMinimized = raw.startMinimized;
   if (typeof raw.reminderAlwaysOnTop === 'boolean') out.reminderAlwaysOnTop = raw.reminderAlwaysOnTop;
   if (raw.reminderDisplayId != null) {
     const displayId = asNumber(raw.reminderDisplayId);

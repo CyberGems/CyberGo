@@ -45,7 +45,8 @@ const settings: PublicSettings = {
   lockOnLaunch: false,
   autobackup: false,
   autobackupKeep: 3,
-  openAtLogin: false,
+  openAtLogin: true,
+  startMinimized: true,
   reminderAlwaysOnTop: true,
   reminderDisplayId: 0,
   reminderDisplayBounds: null,
@@ -74,10 +75,11 @@ const boot: Bootstrap = {
  * subscription returns its unsubscribe, a list returns an empty array and
  * everything else resolves.
  */
-function createApi() {
+function createApi(options: { saveError?: string } = {}) {
   const calls: string[] = [];
   let confirmFirstClose: (() => void) | null = null;
   const saved: ItemDraft[] = [];
+  const patches: Record<string, unknown>[] = [];
   const base: Record<string, unknown> = {
     getBootstrap: async () => boot,
     getAppInfo: async () => ({
@@ -103,6 +105,7 @@ function createApi() {
       calls.push(`delete:${id}`);
     },
     saveItem: async (draft: ItemDraft) => {
+      if (options.saveError) throw new Error(options.saveError);
       saved.push(draft);
     },
     restoreItem: async (id: string) => {
@@ -110,6 +113,9 @@ function createApi() {
     },
     emptyTrash: async () => {
       calls.push('emptyTrash');
+    },
+    patchSettings: async (patch: Record<string, unknown>) => {
+      patches.push(patch);
     },
   };
   const api = new Proxy(base, {
@@ -124,11 +130,11 @@ function createApi() {
     },
   });
   (dom.window as unknown as { cyberGoAPI: unknown }).cyberGoAPI = api;
-  return { calls, saved, confirmFirstClose: () => confirmFirstClose!() };
+  return { calls, saved, patches, confirmFirstClose: () => confirmFirstClose!() };
 }
 
-async function render() {
-  const api = createApi();
+async function render(options: { saveError?: string } = {}) {
+  const api = createApi(options);
   localStorage.clear();
   const { default: App } = await import('./App');
   const view = await mount(<App />);
@@ -354,5 +360,34 @@ test('the trash restores an item and empties the rest', async () => {
   await click(Array.from(document.querySelectorAll<HTMLButtonElement>('.row-actions .btn')).at(-1)!);
   await flushFrames();
   assert.deepEqual(calls, ['restore:c', 'emptyTrash']);
+  await view.unmount();
+});
+
+test('a save that fails keeps the editor open with the message', async () => {
+  const { view } = await render({ saveError: 'title is empty' });
+  await act(async () => {
+    rows()[0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+  });
+  await flushFrames();
+  const title = document.querySelector<HTMLInputElement>('[role="dialog"] input[data-focus]')!;
+  await typeInto(title, 'Still here');
+  await press('Enter');
+  await flushFrames();
+  const dialog = document.querySelector('[role="dialog"]');
+  assert.notEqual(dialog, null);
+  assert.ok(dialog!.textContent?.includes(copy.needTitle), `missing the message: ${dialog!.textContent}`);
+  await view.unmount();
+});
+
+test('the start-minimized setting is saved from the settings dialog', async () => {
+  const { view, patches } = await render();
+  await click(document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.settings}"]`)!);
+  await flushFrames();
+  const label = Array.from(document.querySelectorAll<HTMLLabelElement>('.check'))
+    .find((node) => node.textContent?.includes(copy.startMinimized))!;
+  const checkbox = label.querySelector<HTMLInputElement>('input')!;
+  assert.equal(checkbox.checked, true);
+  await click(checkbox);
+  assert.deepEqual(patches, [{ startMinimized: false }]);
   await view.unmount();
 });

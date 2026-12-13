@@ -184,6 +184,8 @@
   },
   "tintHint": "Changes the accent colour in the CyberGo and Light themes. Gray keeps its neutral palette.",
   "startWithWindows": "Start with Windows",
+  "startMinimized": "Start minimized",
+  "startMinimizedHint": "When Windows starts CyberGo, it opens in the tray.",
   "trayHint": "Closing the window keeps CyberGo in the tray. One click on the icon shows or hides it. Alt+G opens quick capture. Quit is on the tray menu.",
   "sound": "Sound",
   "soundOn": "On",

@@ -144,6 +144,8 @@ export interface PublicSettings {
   autobackup: boolean;
   autobackupKeep: number;
   openAtLogin: boolean;
+  /** Opens in the tray when Windows starts the app at login. */
+  startMinimized: boolean;
   reminderAlwaysOnTop: boolean;
   reminderDisplayId: number;
   reminderDisplayBounds: DisplayBounds | null;

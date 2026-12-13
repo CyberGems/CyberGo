@@ -203,11 +203,18 @@ function flushNavigate() {
   mainWindow.webContents.send('open-item', id);
 }
 
-function applyLogin(enabled: boolean) {
+/**
+ * Registers or removes the login item.
+ *
+ * The item carries `--hidden` when the user asked the app to start in the
+ * tray, so a launch at login never pops the window open.
+ */
+function applyLogin() {
+  const settings = db.readSettings(locale());
   app.setLoginItemSettings({
-    openAtLogin: enabled,
+    openAtLogin: settings.openAtLogin,
     path: portableExecutableFile() || process.execPath,
-    args: loginItemArgs(path.resolve(app.getAppPath()), app.isPackaged),
+    args: loginItemArgs(path.resolve(app.getAppPath()), app.isPackaged, settings.startMinimized),
   });
 }
 
@@ -752,9 +759,10 @@ function createMain() {
     screen.getAllDisplays(),
     screen.getPrimaryDisplay(),
   );
-  // A launch from the login item stays in the tray: the window is opened
-  // from the tray icon, the same way it is after a close.
-  const startHidden = startsHidden(process.argv);
+  // A launch from the login item stays in the tray when the user asked for
+  // it: the window is opened from the tray icon, the same way it is after a
+  // close.
+  const startHidden = startsHidden(process.argv) && db.getSetting('start_minimized') !== 'false';
   mainWindow = new BrowserWindow({
     x: startup.x,
     y: startup.y,
@@ -1868,7 +1876,7 @@ function registerIpc() {
     if (!clean || Object.keys(clean).length === 0) return db.readSettings(locale());
     const wasOnboardingDone = isOnboardingDone();
     db.applySettingsPatch(clean);
-    if (clean.openAtLogin != null) applyLogin(clean.openAtLogin);
+    if (clean.openAtLogin != null || clean.startMinimized != null) applyLogin();
     if (clean.reminderAlwaysOnTop != null && reminderWindow && !reminderWindow.isDestroyed()) {
       reminderWindow.setAlwaysOnTop(clean.reminderAlwaysOnTop, 'floating');
     }
@@ -2373,7 +2381,7 @@ if (!gotLock) {
       });
     }
     const settings = db.readSettings(locale());
-    applyLogin(settings.openAtLogin);
+    applyLogin();
     sessionLocked = db.hasPassword() && settings.lockOnLaunch;
     maybeAutoBackup();
     registerIpc();
