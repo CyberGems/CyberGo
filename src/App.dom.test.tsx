@@ -57,31 +57,38 @@ const settings: PublicSettings = {
   onboardingDone: true,
 };
 
-const boot: Bootstrap = {
-  items: [
-    item('a', 'Alpha', '2026-01-01T10:00:00'),
-    item('b', 'Beta', '2026-01-02T10:00:00'),
-    { ...item('c', 'Gamma', '2026-01-03T10:00:00'), deletedAt: '2026-01-04T10:00:00' },
-  ],
-  groups: [],
-  settings,
-  locked: false,
-  hasPassword: false,
-  recovery: null,
-};
+function bootstrap(overrides: Partial<PublicSettings> = {}): Bootstrap {
+  return {
+    items: [
+      item('a', 'Alpha', '2026-01-01T10:00:00'),
+      item('b', 'Beta', '2026-01-02T10:00:00'),
+      { ...item('c', 'Gamma', '2026-01-03T10:00:00'), deletedAt: '2026-01-04T10:00:00' },
+    ],
+    groups: [],
+    settings: { ...settings, ...overrides },
+    locked: false,
+    hasPassword: false,
+    recovery: null,
+  };
+}
+
+interface RenderOptions {
+  saveError?: string;
+  settings?: Partial<PublicSettings>;
+}
 
 /**
  * The whole preload API. Unknown members answer like the real ones: a
  * subscription returns its unsubscribe, a list returns an empty array and
  * everything else resolves.
  */
-function createApi(options: { saveError?: string } = {}) {
+function createApi(options: RenderOptions = {}) {
   const calls: string[] = [];
   let confirmFirstClose: (() => void) | null = null;
   const saved: ItemDraft[] = [];
   const patches: Record<string, unknown>[] = [];
   const base: Record<string, unknown> = {
-    getBootstrap: async () => boot,
+    getBootstrap: async () => bootstrap(options.settings),
     getAppInfo: async () => ({
       version: '0.0.0',
       electron: '',
@@ -133,7 +140,7 @@ function createApi(options: { saveError?: string } = {}) {
   return { calls, saved, patches, confirmFirstClose: () => confirmFirstClose!() };
 }
 
-async function render(options: { saveError?: string } = {}) {
+async function render(options: RenderOptions = {}) {
   const api = createApi(options);
   localStorage.clear();
   const { default: App } = await import('./App');
@@ -389,5 +396,15 @@ test('the start-minimized setting is saved from the settings dialog', async () =
   assert.equal(checkbox.checked, true);
   await click(checkbox);
   assert.deepEqual(patches, [{ startMinimized: false }]);
+  await view.unmount();
+});
+
+test('the start-minimized setting is hidden without start with Windows', async () => {
+  const { view } = await render({ settings: { openAtLogin: false } });
+  await click(document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.settings}"]`)!);
+  await flushFrames();
+  const labels = Array.from(document.querySelectorAll<HTMLLabelElement>('.check'));
+  assert.equal(labels.some((node) => node.textContent?.includes(copy.startWithWindows)), true);
+  assert.equal(labels.some((node) => node.textContent?.includes(copy.startMinimized)), false);
   await view.unmount();
 });
