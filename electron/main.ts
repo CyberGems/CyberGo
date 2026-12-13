@@ -17,6 +17,7 @@ import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, 
 import { TINT_IDS, tintVars } from '../src/lib/tints';
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
+import { loginItemArgs, startsHidden } from './startup';
 import { findReleaseInstaller, UpdateInstaller, type ReleaseInstaller } from './updater';
 import { copyOf } from '../src/i18n';
 import { intlLocale, resolveLanguage } from '../shared/languages';
@@ -206,7 +207,7 @@ function applyLogin(enabled: boolean) {
   app.setLoginItemSettings({
     openAtLogin: enabled,
     path: portableExecutableFile() || process.execPath,
-    args: app.isPackaged ? [] : [path.resolve(app.getAppPath())],
+    args: loginItemArgs(path.resolve(app.getAppPath()), app.isPackaged),
   });
 }
 
@@ -751,6 +752,9 @@ function createMain() {
     screen.getAllDisplays(),
     screen.getPrimaryDisplay(),
   );
+  // A launch from the login item stays in the tray: the window is opened
+  // from the tray icon, the same way it is after a close.
+  const startHidden = startsHidden(process.argv);
   mainWindow = new BrowserWindow({
     x: startup.x,
     y: startup.y,
@@ -821,7 +825,7 @@ function createMain() {
   });
   mainWindow.once('ready-to-show', () => {
     if (startup.maximized && !mainWindow?.isMaximized()) mainWindow?.maximize();
-    mainWindow?.show();
+    if (!startHidden) mainWindow?.show();
   });
   // The window comes back to the screen with the tips that were open, so the
   // application is told to close them.
@@ -851,6 +855,8 @@ function createMain() {
     // load settles the window is shown anyway, and a late paint fills it
     // in.
     setTimeout(() => {
+      // A hidden login launch is meant to stay hidden.
+      if (startHidden) return;
       if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
         console.warn('CyberGo: the main window never reported its first paint; showing it anyway.');
         mainWindow.show();
