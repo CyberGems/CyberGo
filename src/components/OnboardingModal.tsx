@@ -246,6 +246,14 @@ export default function OnboardingModal({
                   />
                   <span>{copy.onboarding.step2Startup}</span>
                 </label>
+                <label className="onboarding-check-card">
+                  <input
+                    type="checkbox"
+                    checked={settings.startMinimized}
+                    onChange={(event) => void patch({ startMinimized: event.target.checked })}
+                  />
+                  <span>{copy.startMinimized}</span>
+                </label>
                 <div className="onboarding-hotkey-note">
                   <Keyboard size={15} />
                   <span>{copy.onboarding.step2HotkeyHint}</span>
