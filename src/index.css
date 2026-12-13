@@ -2754,9 +2754,13 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   /* "Willkommen zurück" is one word longer than the content box of the card,
      so the line pushed the card 4px wide and drew a horizontal scrollbar
      under it. The line stays on one row, so the gaps give back the few pixels
-     instead of the words: 5px was 6px. The minimum lets a longer translation
-     shrink and ellipsize rather than widen the card again. */
+     instead of the words: 5px was 6px. Spanish is longer still, so the line
+     wraps instead of cutting the greeting: the date moves to its own row
+     before any word is ellipsized. */
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 5px;
+  row-gap: 2px;
   max-width: 100%;
   min-width: 0;
   color: var(--accent-light);
