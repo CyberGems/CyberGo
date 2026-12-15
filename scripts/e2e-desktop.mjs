@@ -197,8 +197,31 @@ async function main() {
       `The app opened ${appDataDir} instead of the isolated profile ${profile}`,
     );
 
+    // The narrow layout hides the toolbar labels with CSS, which leaves a
+    // button named only by its icon. A 1024x768 desktop (the CI runner) opens
+    // the window at 870 px, so the regression only shows below the 940 px
+    // breakpoint: shrink the window and prove the labels are gone while the
+    // buttons still answer to their name.
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((candidate) =>
+        candidate.webContents.getURL().includes("index.html"),
+      );
+      win.setSize(870, 700);
+    });
+    await waitFor(
+      () =>
+        page
+          .locator(".toolbar-label")
+          .first()
+          .evaluate((node) => getComputedStyle(node).display === "none")
+          .catch(() => false),
+      "the narrow layout to hide the toolbar labels",
+    );
+    const newButton = page.getByRole("button", { name: "New", exact: true });
+    await newButton.waitFor({ state: "visible", timeout: 20000 });
+
     // Real interaction: open the form, type a subject, save.
-    await page.getByRole("button", { name: "New", exact: true }).click();
+    await newButton.click();
     const modal = page.locator('[role="dialog"]').last();
     await modal.waitFor({ state: "visible", timeout: 20000 });
     await modal.locator("input[data-focus]").fill(ITEM_TITLE);
