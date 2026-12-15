@@ -408,3 +408,27 @@ test('the start-minimized setting is hidden without start with Windows', async (
   assert.equal(labels.some((node) => node.textContent?.includes(copy.startMinimized)), false);
   await view.unmount();
 });
+
+/**
+ * The narrow layout hides `.toolbar-label` with CSS, so a toolbar button whose
+ * text lives only in that span loses its accessible name. The names have to be
+ * on the button itself, which is what a screen reader and Playwright both read.
+ */
+test('every toolbar button keeps an accessible name without its visible label', async () => {
+  const { view } = await render();
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.toolbar button'));
+  // The label is removed before the name is read, so a button that relies on
+  // the hidden span is left unnamed exactly as the narrow layout leaves it.
+  const unnamed = buttons
+    .filter((button) => {
+      button.querySelector('.toolbar-label')?.remove();
+      const name = (button.getAttribute('aria-label') ?? '').trim() || (button.textContent ?? '').trim();
+      return name === '';
+    })
+    .map((button) => button.className);
+  // Unmounted before asserting: a failed assertion would otherwise leave the
+  // app mounted and the runner hanging on its timers.
+  await view.unmount();
+  assert.ok(buttons.length >= 5, `the toolbar should render its buttons, found ${buttons.length}`);
+  assert.deepEqual(unnamed, [], `toolbar buttons without a name: ${unnamed.join(', ')}`);
+});

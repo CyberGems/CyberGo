@@ -497,7 +497,7 @@ function MainApp() {
         >
         <div className="toolbar">
           <div className="toolbar-section">
-            <button className="btn btn-primary" onClick={() => { setSeed(null); setEditing('new'); }}>
+            <button className="btn btn-primary" aria-label={copy.newItem} onClick={() => { setSeed(null); setEditing('new'); }}>
               <Plus size={14} /><span className="toolbar-label">{copy.newItem}</span>
             </button>
           </div>
@@ -515,14 +515,15 @@ function MainApp() {
                 {allSelected ? <ListX size={15} /> : <ListChecks size={15} />}
               </button>
             </Tooltip>
-            <button className="btn" disabled={selectedItems.length !== 1 || filter === 'trash'} onClick={() => selected && setEditing(selected)}>
+            <button className="btn" aria-label={copy.edit} disabled={selectedItems.length !== 1 || filter === 'trash'} onClick={() => selected && setEditing(selected)}>
               <Pencil size={14} /><span className="toolbar-label">{copy.edit}</span>
             </button>
-            <button className="btn" disabled={!selectedItems.length} onClick={() => askDeleteSelection()}>
+            <button className="btn" aria-label={copy.delete} disabled={!selectedItems.length} onClick={() => askDeleteSelection()}>
               <Trash2 size={14} /><span className="toolbar-label">{copy.delete}</span>
             </button>
             <button
               className="btn"
+              aria-label={copy.done}
               disabled={!selectedItems.length || selectedItems.some((item) => item.kind !== 'task' || item.completedAt) || filter === 'trash'}
               onClick={() => {
                 for (const item of selectedItems) detach(api.completeItem(item.id), 'complete the item');
