@@ -23,6 +23,7 @@ import { copyOf } from '../src/i18n';
 import { intlLocale, resolveLanguage } from '../shared/languages';
 import type { Lang } from '../shared/types';
 import { isPortableBuild, portableExecutableFile, portableUserDataPath } from './portable';
+import { userDataOverride } from './test-profile';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberGo'));
 ipcMain.handle('github:star', () => starRepository());
@@ -37,6 +38,10 @@ function bootLog(message: string) {
 
 if (verify) {
   app.setPath('userData', path.join(os.tmpdir(), 'cybergo-verify'));
+} else if (userDataOverride()) {
+  // The desktop end-to-end test drives this app over its own throwaway profile.
+  // Applied before any getPath('userData'), like the portable path below.
+  app.setPath('userData', userDataOverride()!);
 } else {
   // Portable builds keep the database, backups and settings in a `data` folder
   // beside the executable. This must run before any getPath('userData'),

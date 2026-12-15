@@ -20,3 +20,22 @@ jobs:
       # the smoke run needs the installed dependencies, not just a checkout.
       - run: npm ci
       - run: node scripts/smoke.mjs
+
+  # The desktop E2E launches the real Electron build and drives its window, so
+  # it needs a Windows desktop, which the job above does not.
+  desktop-e2e:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the app
+        run: npm run build
+      # No browser download: _electron.launch starts the app's own Electron
+      # binary, so Playwright's bundled Chromium is not used.
+      - name: Run the desktop end-to-end test
+        run: npm run test:e2e:desktop
