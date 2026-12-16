@@ -174,15 +174,16 @@
   "themeLight": "Hell",
   "tint": "Akzentfarbe",
   "tints": {
-    "teal": "Blaugrün",
     "cyan": "Türkis",
-    "violet": "Violett",
+    "teal": "Blaugrün",
     "blue": "Blau",
+    "violet": "Violett",
     "green": "Grün",
     "amber": "Bernstein",
-    "rose": "Rosé"
+    "rose": "Rosé",
+    "silver": "Silber"
   },
-  "tintHint": "Ändert die Akzentfarbe in den Designs CyberGo und Hell. Grau behält seine neutrale Palette.",
+  "tintHint": "Ändert die Akzentfarbe in CyberGo, Grau und Hell. Wähle Silber für reines Grau.",
   "startWithWindows": "Mit Windows starten",
   "startMinimized": "Minimiert starten",
   "startMinimizedHint": "Wenn Windows CyberGo startet, öffnet es sich im Infobereich.",

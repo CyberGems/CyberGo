@@ -746,7 +746,7 @@ body.pointer-reset .settings-header-close:hover {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.about-title span { color: var(--accent-light); }
+.about-title span { color: var(--brand-accent); }
 .about-version {
   margin-bottom: 14px;
   color: var(--text-muted);
@@ -1038,8 +1038,7 @@ body.pointer-reset .settings-header-close:hover {
 .hint { color: var(--text-muted); font-size: 12px; }
 
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-/* The tint row sits under the themes, one card per accent. The gray face has
-   no hue by definition, so its cards are shown but cannot be chosen. */
+/* The tint row sits under the themes, one card per accent across every face. */
 .tints { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .tint-card {
   display: flex; align-items: center; gap: 7px; padding: 8px 9px;
@@ -3608,8 +3607,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   border: 1px solid var(--border);
 }
 .onboarding-swatch i { display: block; height: 4px; border-radius: 2px; }
-/* The tint row: the same cards as Settings, laid out on the onboarding grid.
-   The gray face has no hue, so its swatches stay disabled there. */
+/* The tint row: the same cards as Settings, laid out on the onboarding grid. */
 .onboarding-tints { grid-template-columns: repeat(4, 1fr); }
 .onboarding-tint {
   display: flex; align-items: center; gap: 7px; padding: 8px 9px;

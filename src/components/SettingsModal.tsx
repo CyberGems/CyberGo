@@ -490,7 +490,6 @@ export default function SettingsModal({
                     aria-checked={settings.tint === tint.id}
                     aria-label={copy.tints[tint.id]}
                     title={copy.tints[tint.id]}
-                    disabled={settings.theme === 'gray'}
                     className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
                     onClick={() => void patch({ tint: tint.id })}
                   >
