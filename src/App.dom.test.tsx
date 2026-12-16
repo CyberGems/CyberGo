@@ -37,7 +37,7 @@ function item(id: string, title: string, at: string): Item {
 
 const settings: PublicSettings = {
   theme: 'cybergo',
-  tint: 'teal',
+  tint: 'coral',
   language: 'en',
   soundEnabled: false,
   soundPath: '',
