@@ -10,6 +10,12 @@
   "settingsGeneralHelp": "Language, theme, and startup behavior.",
   "settingsNotificationsHelp": "Control sounds, reminders, and their display.",
   "settingsSecurityHelp": "Protect access and review authentication attempts.",
+  "settingsSearchPlaceholder": "Search settings...",
+  "settingsSearchNoResults": "No settings match your search.",
+  "settingsSearchResults": {
+    "one": "1 setting found",
+    "other": "{count} settings found"
+  },
   "lock": "Lock",
   "lockUnavailable": "Lock (no password set)",
   "moreOptions": "More options",

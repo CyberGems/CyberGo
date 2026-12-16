@@ -10,6 +10,13 @@
   "settingsGeneralHelp": "Lingua, tema e comportamento all’avvio.",
   "settingsNotificationsHelp": "Controlla i suoni, i promemoria e lo schermo in cui compaiono.",
   "settingsSecurityHelp": "Proteggi l’accesso e controlla i tentativi di autenticazione.",
+  "settingsSearchPlaceholder": "Cerca nelle impostazioni...",
+  "settingsSearchNoResults": "Nessuna impostazione corrisponde alla tua ricerca.",
+  "settingsSearchResults": {
+    "one": "1 impostazione trovata",
+    "other": "{count} impostazioni trovate",
+    "many": "{count} impostazioni trovate"
+  },
   "lock": "Blocca",
   "lockUnavailable": "Blocca (nessuna password impostata)",
   "moreOptions": "Altre opzioni",

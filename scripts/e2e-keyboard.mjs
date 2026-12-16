@@ -341,6 +341,13 @@ async function main() {
           settingsRoot,
         );
       await waitFor(focusInsideSettings, "focus to enter Settings");
+      const settingsSearch = settings.locator('input[type="search"]');
+      await settingsSearch.waitFor({ state: "visible", timeout: 10000 });
+      const searchFocused = async () => {
+        const handle = await settingsSearch.elementHandle();
+        return page.evaluate((el) => document.activeElement === el, handle);
+      };
+      await waitFor(searchFocused, "the settings search field to take focus");
       // Trap: focus the last focusable control, Tab must wrap inside.
       const focusedLast = await settings.evaluate((root) => {
         const items = [...root.querySelectorAll(
@@ -353,6 +360,23 @@ async function main() {
       assert(focusedLast, "Settings should contain focusable controls");
       await page.keyboard.press("Tab");
       await waitFor(focusInsideSettings, "Tab to stay inside Settings");
+      // Ctrl+F from another control focuses the search; filtering spans tabs;
+      // Escape clears before a second Escape closes and restores focus.
+      await focusElement(page, settings.locator(".settings-header-close"), "Settings close button");
+      await page.keyboard.press("Control+f");
+      await waitFor(searchFocused, "Ctrl+F to focus the settings search field");
+      await page.keyboard.type("file", { delay: 30 });
+      await waitFor(
+        async () => (await settings.locator('[data-settings-search-tab="notifications"]').count()) === 1
+          && (await settings.locator('[data-settings-search-tab="data"]').count()) === 1
+          && (await settings.locator('[data-settings-search-unit="general.language"]').count()) === 0,
+        "settings search to filter matching tabs and hide non-matching controls",
+      );
+      const searchStatus = await settings.locator(".settings-search-status").textContent();
+      assert(searchStatus === "3 settings found", `settings search count was "${searchStatus}"`);
+      await page.keyboard.press("Escape");
+      await waitFor(async () => (await settingsSearch.inputValue()) === "", "Escape to clear the settings search query");
+      assert(await settings.isVisible(), "Settings should remain open after clearing the search");
       await page.keyboard.press("Escape");
       await settings.waitFor({ state: "hidden", timeout: 15000 });
       const settingsHandle = await settingsBtn.elementHandle();
@@ -360,7 +384,7 @@ async function main() {
         () => page.evaluate((el) => document.activeElement === el, settingsHandle),
         "focus to return to the Settings button after Escape",
       );
-      console.log("[keyboard-e2e] Settings Tab trap and Escape opener restore verified");
+      console.log("[keyboard-e2e] Settings Tab trap, Ctrl+F search, cross-tab results, layered Escape and opener restore verified");
 
       // F1 opens About; Escape closes it.
       await page.keyboard.press("F1");
@@ -371,7 +395,7 @@ async function main() {
       console.log("[keyboard-e2e] F1 About opened and closed with Escape");
 
       console.log(
-        "KEYBOARD PASS: wizard, keyboard item creation persisted, list selection, Delete cancel, search filter, palette, item cancel, Settings trap/restore, F1 About",
+        "KEYBOARD PASS: wizard, keyboard item creation persisted, list selection, Delete cancel, search filter, palette, item cancel, Settings trap/search/restore, F1 About",
       );
     } catch (error) {
       await screenshotOnFailure(page);

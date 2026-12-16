@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -14,6 +14,7 @@ import {
   KeyRound,
   LoaderCircle,
   Database,
+  Search,
   Settings2,
   SlidersHorizontal,
   ShieldCheck,
@@ -40,6 +41,7 @@ import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
 import { TINTS, tintRadioKeys } from '../lib/tints';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
+import { matchSettingsSearch, settingsSearchResultsText } from '../lib/settingsSearch';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import { useFocusTrap } from './Dialog';
 import Tooltip from './Tooltip';
@@ -173,7 +175,10 @@ export default function SettingsModal({
   const [previewing, setPreviewing] = useState(false);
   const [dataBusy, setDataBusy] = useState<DataBusy | null>(null);
   const [dataNotice, setDataNotice] = useState<DataNotice | null>(null);
+  const [query, setQuery] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useFocusTrap(panelRef);
   // An empty or invalid retention field means "not changed", never 0. The
@@ -188,33 +193,75 @@ export default function SettingsModal({
     { id: 'data' as const, label: copy.data, icon: <Database size={15} /> },
   ];
 
+  const searchResult = matchSettingsSearch(query, copy, {
+    openAtLogin: settings.openAtLogin,
+    hasPassword,
+    authMethod: settings.authMethod,
+    method,
+    hasRecovery: recovery !== '',
+    accessLogEnabled: settings.accessLogEnabled,
+  });
+  const searchActive = searchResult.tokens.length > 0;
+  const resultCount = searchResult.matchedIds.size;
+  const visible = (id: string) => !searchActive || searchResult.matchedIds.has(id);
+  const showingData = tab === 'data' || (searchActive && searchResult.matchedTabs.has('data'));
+  const showingSecurity = tab === 'security' || (searchActive && searchResult.matchedTabs.has('security'));
+  const showingNotifications = tab === 'notifications' || (searchActive && searchResult.matchedTabs.has('notifications'));
+
   useModalKeys(true, {
     esc: () => {
-      if (restoreName) setRestoreName(null);
+      if (searchActive) {
+        setQuery('');
+        searchInputRef.current?.focus();
+      } else if (restoreName) setRestoreName(null);
       else onClose();
     },
-    enter: restoreName ? () => {
+    enter: restoreName && !searchActive ? () => {
       void restoreBackup();
       setRestoreName(null);
     } : undefined,
   });
 
+  // Ctrl+F focuses the settings search; nested dialogs and menus keep the keyboard.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+        if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
+        const active = document.activeElement;
+        if (active instanceof Element) {
+          const owningDialog = active.closest('[role="dialog"][aria-modal="true"]');
+          if (owningDialog && owningDialog !== panelRef.current) return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, []);
+
+  useEffect(() => {
+    if (searchActive && contentRef.current) contentRef.current.scrollTop = 0;
+  }, [searchActive]);
+
   const refreshBackups = useCallback(() => api.listBackups().then(setBackups), [api]);
   const refreshAccessLog = useCallback(() => api.listAccessLog().then(setAccessLog), [api]);
   useEffect(() => {
-    if (tab === 'data') {
+    if (showingData) {
       void refreshBackups().catch(() => setDataNotice({ tone: 'error', title: copy.dataLoadError }));
     }
-  }, [tab, refreshBackups, copy.dataLoadError]);
-  useEffect(() => { if (tab === 'security') void refreshAccessLog(); }, [tab, refreshAccessLog]);
+  }, [showingData, refreshBackups, copy.dataLoadError]);
+  useEffect(() => { if (showingSecurity) void refreshAccessLog(); }, [showingSecurity, refreshAccessLog]);
   useEffect(() => () => {
     if (previewTimer.current) window.clearTimeout(previewTimer.current);
   }, []);
   useEffect(() => {
-    if (tab === 'notifications') {
+    if (showingNotifications) {
       void api.listDisplays().then(setDisplays).catch(() => setDisplays([]));
     }
-  }, [tab, api]);
+  }, [showingNotifications, api]);
 
   function showSaved() {
     setMessage(copy.saved);
@@ -381,6 +428,24 @@ export default function SettingsModal({
     setMessage('');
   }
 
+  function renderTabSection(id: Tab, label: string, content: ReactNode) {
+    if (searchActive ? !searchResult.matchedTabs.has(id) : tab !== id) return null;
+    return (
+      <section
+        className={searchActive ? 'settings-search-tab' : undefined}
+        data-settings-search-tab={searchActive ? id : undefined}
+        aria-label={searchActive ? label : undefined}
+      >
+        {searchActive && (
+          <div className="settings-search-tab-heading">
+            <span>{label}</span>
+          </div>
+        )}
+        {content}
+      </section>
+    );
+  }
+
   return (
     <div className="panel-overlay" onMouseDown={onClose}>
       <div ref={panelRef} className="panel settings-panel" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={copy.settings}>
@@ -400,6 +465,33 @@ export default function SettingsModal({
         </header>
         <div className="settings-layout">
           <aside className="settings-nav">
+            <div className="search-wrap settings-search-wrap">
+              <Search size={14} aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                className="search"
+                data-focus
+                aria-label={copy.settingsSearchPlaceholder}
+                aria-keyshortcuts="Control+F"
+                placeholder={copy.settingsSearchPlaceholder}
+                value={query}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label={copy.clearSearch}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => { setQuery(''); searchInputRef.current?.focus(); }}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
             <nav className="settings-nav-items" aria-label={copy.settings}>
               {navItems.map((item) => (
                 <button
@@ -407,7 +499,7 @@ export default function SettingsModal({
                   key={item.id}
                   className={`settings-nav-btn${tab === item.id ? ' active' : ''}`}
                   aria-current={tab === item.id ? 'page' : undefined}
-                  onClick={() => { setTab(item.id); setMessage(''); setClearAccessConfirm(false); }}
+                  onClick={() => { setQuery(''); setTab(item.id); setMessage(''); setClearAccessConfirm(false); }}
                 >
                   {item.icon}
                   <span>{item.label}</span>
@@ -444,132 +536,161 @@ export default function SettingsModal({
               </Tooltip>
             </div>
           </aside>
-          <div className="settings-content">
+          <div ref={contentRef} className="settings-content">
+            {searchActive && (
+              <p className="settings-search-status" role="status" aria-live="polite" aria-atomic="true">
+                {resultCount > 0
+                  ? settingsSearchResultsText(copy, settings.language, resultCount)
+                  : copy.settingsSearchNoResults}
+              </p>
+            )}
 
-        {tab === 'general' && (
+        {renderTabSection('general', copy.general, (
           <div className="settings-tab-content">
-            <div className="settings-tab-heading">
-              <span className="settings-tab-heading-icon"><SlidersHorizontal size={18} /></span>
-              <div>
-                <h2>{copy.general}</h2>
-                <p>{copy.settingsGeneralHelp}</p>
+            {!searchActive && (
+              <div className="settings-tab-heading">
+                <span className="settings-tab-heading-icon"><SlidersHorizontal size={18} /></span>
+                <div>
+                  <h2>{copy.general}</h2>
+                  <p>{copy.settingsGeneralHelp}</p>
+                </div>
               </div>
-            </div>
-            <label className="field">
-              <span>{copy.language}</span>
-              <select value={settings.language} onChange={(e) => void patch({ language: e.target.value as Lang })}>
-                {LANGUAGE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value} lang={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-            <div className="field">
-              <span>{copy.theme}</span>
-              <div className="themes">
-                {([['cybergo', copy.themeCyber], ['gray', copy.themeGray], ['light', copy.themeLight]] as const).map(([id, label]) => (
-                  <button key={id} className={`theme-card ${settings.theme === id ? 'on' : ''}`} onClick={() => void patch({ theme: id })}>
-                    <strong>{label}</strong>
-                  </button>
-                ))}
+            )}
+            {visible('general.language') && (
+              <label className="field" data-settings-search-unit="general.language">
+                <span>{copy.language}</span>
+                <select value={settings.language} onChange={(e) => void patch({ language: e.target.value as Lang })}>
+                  {LANGUAGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value} lang={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {visible('general.theme') && (
+              <div className="field" data-settings-search-unit="general.theme">
+                <span>{copy.theme}</span>
+                <div className="themes">
+                  {([['cybergo', copy.themeCyber], ['gray', copy.themeGray], ['light', copy.themeLight]] as const).map(([id, label]) => (
+                    <button key={id} className={`theme-card ${settings.theme === id ? 'on' : ''}`} onClick={() => void patch({ theme: id })}>
+                      <strong>{label}</strong>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="field">
-              <span>{copy.tint}</span>
-              <div
-                className="tints"
-                role="radiogroup"
-                aria-label={copy.tint}
-                onKeyDown={tintRadioKeys}
-              >
-                {TINTS.map((tint) => (
-                  <button
-                    key={tint.id}
-                    type="button"
-                    role="radio"
-                    data-tint={tint.id}
-                    aria-checked={settings.tint === tint.id}
-                    aria-label={copy.tints[tint.id]}
-                    title={copy.tints[tint.id]}
-                    className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
-                    onClick={() => void patch({ tint: tint.id })}
-                  >
-                    <i
-                      style={{
-                        background:
-                          settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
-                      }}
-                      aria-hidden="true"
-                    />
-                    <span>{copy.tints[tint.id]}</span>
-                  </button>
-                ))}
+            )}
+            {visible('general.tint') && (
+              <div className="field" data-settings-search-unit="general.tint">
+                <span>{copy.tint}</span>
+                <div
+                  className="tints"
+                  role="radiogroup"
+                  aria-label={copy.tint}
+                  onKeyDown={tintRadioKeys}
+                >
+                  {TINTS.map((tint) => (
+                    <button
+                      key={tint.id}
+                      type="button"
+                      role="radio"
+                      data-tint={tint.id}
+                      aria-checked={settings.tint === tint.id}
+                      aria-label={copy.tints[tint.id]}
+                      title={copy.tints[tint.id]}
+                      className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
+                      onClick={() => void patch({ tint: tint.id })}
+                    >
+                      <i
+                        style={{
+                          background:
+                            settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                        }}
+                        aria-hidden="true"
+                      />
+                      <span>{copy.tints[tint.id]}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="hint">{copy.tintHint}</p>
               </div>
-              <p className="hint">{copy.tintHint}</p>
-            </div>
-            <label className="check">
-              <input type="checkbox" checked={settings.openAtLogin} onChange={(e) => void patch({ openAtLogin: e.target.checked })} />
-              {copy.startWithWindows}
-            </label>
-            {settings.openAtLogin && (
+            )}
+            {visible('general.startWithWindows') && (
+              <label className="check" data-settings-search-unit="general.startWithWindows">
+                <input type="checkbox" checked={settings.openAtLogin} onChange={(e) => void patch({ openAtLogin: e.target.checked })} />
+                {copy.startWithWindows}
+              </label>
+            )}
+            {settings.openAtLogin && visible('general.startMinimized') && (
               <>
-                <label className="check">
+                <label className="check" data-settings-search-unit="general.startMinimized">
                   <input type="checkbox" checked={settings.startMinimized} onChange={(e) => void patch({ startMinimized: e.target.checked })} />
                   {copy.startMinimized}
                 </label>
                 <p className="hint">{copy.startMinimizedHint}</p>
               </>
             )}
-            <p className="hint">{copy.trayHint}</p>
-            <button
-              type="button"
-              className="check about-toggle settings-update-notifications"
-              role="switch"
-              aria-checked={updateNotifications}
-              aria-labelledby="go-update-notifications-title"
-              aria-describedby="go-update-notifications-desc"
-              onClick={() => onUpdateNotificationsChange(!updateNotifications)}
-            >
-              <span className="settings-update-notifications-copy">
-                <strong id="go-update-notifications-title">{copy.about.autoCheck}</strong>
-                <small id="go-update-notifications-desc">{copy.about.autoCheckHint}</small>
-              </span>
-              <span aria-hidden="true" className="about-toggle-knob" />
-            </button>
-            <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
-              <button type="button" className="btn" onClick={() => { onClose(); onOpenOnboarding(); }}>
-                {copy.showWelcomeGuide}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {tab === 'notifications' && (
-          <div className="settings-tab-content">
-            <div className="settings-tab-heading">
-              <span className="settings-tab-heading-icon"><BellRing size={18} /></span>
-              <div>
-                <h2>{copy.notifications}</h2>
-                <p>{copy.settingsNotificationsHelp}</p>
-              </div>
-            </div>
-            <label className="check">
-              <input type="checkbox" checked={settings.soundEnabled} onChange={(e) => void patch({ soundEnabled: e.target.checked })} />
-              {copy.sound}: {copy.soundOn}
-            </label>
-            <p className="hint">{settings.soundPath || copy.defaultSound}</p>
-            <p className="hint">{copy.soundHelp}</p>
-            <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
-              <button className="btn" onClick={() => void api.pickSound()}>{copy.chooseSound}</button>
-              <button className="btn" onClick={() => void api.clearSound()}>{copy.defaultSound}</button>
+            {visible('general.startWithWindows') && <p className="hint">{copy.trayHint}</p>}
+            {visible('general.updateNotifications') && (
               <button
-                className="btn btn-primary"
-                onClick={() => void playAlert(settings.soundPath || builtInSoundUrl())}
+                type="button"
+                className="check about-toggle settings-update-notifications"
+                role="switch"
+                aria-checked={updateNotifications}
+                aria-labelledby="go-update-notifications-title"
+                aria-describedby="go-update-notifications-desc"
+                data-settings-search-unit="general.updateNotifications"
+                onClick={() => onUpdateNotificationsChange(!updateNotifications)}
               >
-                <Volume2 size={14} />
-                {copy.testSound}
+                <span className="settings-update-notifications-copy">
+                  <strong id="go-update-notifications-title">{copy.about.autoCheck}</strong>
+                  <small id="go-update-notifications-desc">{copy.about.autoCheckHint}</small>
+                </span>
+                <span aria-hidden="true" className="about-toggle-knob" />
               </button>
-            </div>
-            <section className="settings-section notification-display-section">
+            )}
+            {visible('general.welcomeGuide') && (
+              <div className="row-actions" style={{ justifyContent: 'flex-start' }} data-settings-search-unit="general.welcomeGuide">
+                <button type="button" className="btn" onClick={() => { onClose(); onOpenOnboarding(); }}>
+                  {copy.showWelcomeGuide}
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+
+        {renderTabSection('notifications', copy.notifications, (
+          <div className="settings-tab-content">
+            {!searchActive && (
+              <div className="settings-tab-heading">
+                <span className="settings-tab-heading-icon"><BellRing size={18} /></span>
+                <div>
+                  <h2>{copy.notifications}</h2>
+                  <p>{copy.settingsNotificationsHelp}</p>
+                </div>
+              </div>
+            )}
+            {visible('notifications.sound') && (
+              <>
+                <label className="check" data-settings-search-unit="notifications.sound">
+                  <input type="checkbox" checked={settings.soundEnabled} onChange={(e) => void patch({ soundEnabled: e.target.checked })} />
+                  {copy.sound}: {copy.soundOn}
+                </label>
+                <p className="hint">{settings.soundPath || copy.defaultSound}</p>
+                <p className="hint">{copy.soundHelp}</p>
+                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                  <button className="btn" onClick={() => void api.pickSound()}>{copy.chooseSound}</button>
+                  <button className="btn" onClick={() => void api.clearSound()}>{copy.defaultSound}</button>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => void playAlert(settings.soundPath || builtInSoundUrl())}
+                  >
+                    <Volume2 size={14} />
+                    {copy.testSound}
+                  </button>
+                </div>
+              </>
+            )}
+            {visible('notifications.display') && (
+            <section className="settings-section notification-display-section" data-settings-search-unit="notifications.display">
               <div className="settings-section-heading">
                 <div>
                   <h3>{copy.displayAndPosition}</h3>
@@ -635,61 +756,72 @@ export default function SettingsModal({
                 </button>
               </div>
             </section>
-          </div>
-        )}
-
-        {tab === 'security' && (
-          <div className="settings-tab-content">
-            <div className="settings-tab-heading">
-              <span className="settings-tab-heading-icon"><ShieldCheck size={18} /></span>
-              <div>
-                <h2>{copy.security}</h2>
-                <p>{copy.settingsSecurityHelp}</p>
-              </div>
-            </div>
-            <div className="themes">
-              <button className={`theme-card ${settings.lockLevel === 'visible' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'visible' })}>
-                <strong>{copy.lockVisible}</strong>
-                <span className="hint">{copy.lockVisibleHelp}</span>
-              </button>
-              <button className={`theme-card ${settings.lockLevel === 'soft' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'soft' })}>
-                <strong>{copy.lockSoft}</strong>
-                <span className="hint">{copy.lockSoftHelp}</span>
-              </button>
-              <button className={`theme-card ${settings.lockLevel === 'hard' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'hard' })}>
-                <strong>{copy.lockHard}</strong>
-                <span className="hint">{copy.lockHardHelp}</span>
-              </button>
-            </div>
-            <label className="check">
-              <input type="checkbox" checked={settings.lockOnLaunch} onChange={(e) => void patch({ lockOnLaunch: e.target.checked })} />
-              {copy.lockOnLaunch}
-            </label>
-            {!hasPassword && <p className="hint">{copy.noPassword}</p>}
-            <div className="field">
-              <span>{copy.kind}</span>
-              <div className="seg">
-                <button type="button" className={method === 'password' ? 'on' : ''} onClick={() => pickMethod('password')}>{copy.password}</button>
-                <button type="button" className={method === 'pin' ? 'on' : ''} onClick={() => pickMethod('pin')}>{copy.authPin}</button>
-              </div>
-              {method === 'pin' && <p className="hint">{copy.pinDigits}</p>}
-            </div>
-            <label className="field"><span>{copy.hint}</span><input value={hint} placeholder={copy.hintOptional} onChange={(e) => setHint(e.target.value)} /></label>
-            {hasPassword && (
-              <label className="field">
-                <span>{settings.authMethod === 'pin' ? copy.currentPin : copy.currentPassword}</span>
-                <input
-                  type="password"
-                  value={current}
-                  inputMode={settings.authMethod === 'pin' ? 'numeric' : undefined}
-                  className={settings.authMethod === 'pin' ? 'pin-input' : undefined}
-                  autoComplete="off"
-                  onChange={(e) => setCurrent(settings.authMethod === 'pin' ? digits(e.target.value) : e.target.value)}
-                />
-              </label>
             )}
-            <label className="field">
-              <span>{method === 'pin' ? (hasPassword ? copy.newPin : copy.authPin) : (hasPassword ? copy.newPassword : copy.password)}</span>
+          </div>
+        ))}
+
+        {renderTabSection('security', copy.security, (
+          <div className="settings-tab-content">
+            {!searchActive && (
+              <div className="settings-tab-heading">
+                <span className="settings-tab-heading-icon"><ShieldCheck size={18} /></span>
+                <div>
+                  <h2>{copy.security}</h2>
+                  <p>{copy.settingsSecurityHelp}</p>
+                </div>
+              </div>
+            )}
+            {visible('security.lockLevel') && (
+              <div className="themes" data-settings-search-unit="security.lockLevel">
+                <button className={`theme-card ${settings.lockLevel === 'visible' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'visible' })}>
+                  <strong>{copy.lockVisible}</strong>
+                  <span className="hint">{copy.lockVisibleHelp}</span>
+                </button>
+                <button className={`theme-card ${settings.lockLevel === 'soft' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'soft' })}>
+                  <strong>{copy.lockSoft}</strong>
+                  <span className="hint">{copy.lockSoftHelp}</span>
+                </button>
+                <button className={`theme-card ${settings.lockLevel === 'hard' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'hard' })}>
+                  <strong>{copy.lockHard}</strong>
+                  <span className="hint">{copy.lockHardHelp}</span>
+                </button>
+              </div>
+            )}
+            {visible('security.lockOnLaunch') && (
+              <>
+                <label className="check" data-settings-search-unit="security.lockOnLaunch">
+                  <input type="checkbox" checked={settings.lockOnLaunch} onChange={(e) => void patch({ lockOnLaunch: e.target.checked })} />
+                  {copy.lockOnLaunch}
+                </label>
+                {!hasPassword && <p className="hint">{copy.noPassword}</p>}
+              </>
+            )}
+            {visible('security.credentials') && (
+              <>
+                <div className="field" data-settings-search-unit="security.credentials">
+                  <span>{copy.kind}</span>
+                  <div className="seg">
+                    <button type="button" className={method === 'password' ? 'on' : ''} onClick={() => pickMethod('password')}>{copy.password}</button>
+                    <button type="button" className={method === 'pin' ? 'on' : ''} onClick={() => pickMethod('pin')}>{copy.authPin}</button>
+                  </div>
+                  {method === 'pin' && <p className="hint">{copy.pinDigits}</p>}
+                </div>
+                <label className="field"><span>{copy.hint}</span><input value={hint} placeholder={copy.hintOptional} onChange={(e) => setHint(e.target.value)} /></label>
+                {hasPassword && (
+                  <label className="field">
+                    <span>{settings.authMethod === 'pin' ? copy.currentPin : copy.currentPassword}</span>
+                    <input
+                      type="password"
+                      value={current}
+                      inputMode={settings.authMethod === 'pin' ? 'numeric' : undefined}
+                      className={settings.authMethod === 'pin' ? 'pin-input' : undefined}
+                      autoComplete="off"
+                      onChange={(e) => setCurrent(settings.authMethod === 'pin' ? digits(e.target.value) : e.target.value)}
+                    />
+                  </label>
+                )}
+                <label className="field">
+                  <span>{method === 'pin' ? (hasPassword ? copy.newPin : copy.authPin) : (hasPassword ? copy.newPassword : copy.password)}</span>
               <input
                 type="password"
                 value={next}
@@ -713,7 +845,10 @@ export default function SettingsModal({
                 <button className="btn" onClick={() => setRecovery('')}>{copy.recoverySaved}</button>
               </div>
             )}
-            <section className={`settings-section access-log-section ${!settings.accessLogEnabled ? 'is-disabled' : ''}`}>
+              </>
+            )}
+            {visible('security.accessLog') && (
+            <section className={`settings-section access-log-section ${!settings.accessLogEnabled ? 'is-disabled' : ''}`} data-settings-search-unit="security.accessLog">
               <div className="settings-section-heading">
                 <div>
                   <h3>{copy.accessLog}</h3>
@@ -768,20 +903,24 @@ export default function SettingsModal({
                 )}
               </div>
             </section>
+            )}
           </div>
-        )}
+        ))}
 
-        {tab === 'data' && (
+        {renderTabSection('data', copy.data, (
           <div className="settings-tab-content data-tab">
-            <div className="data-intro">
-              <div className="data-intro-icon"><HardDrive size={21} /></div>
-              <div>
-                <h3>{copy.dataTitle}</h3>
-                <p>{copy.dataIntro}</p>
+            {!searchActive && (
+              <div className="data-intro">
+                <div className="data-intro-icon"><HardDrive size={21} /></div>
+                <div>
+                  <h3>{copy.dataTitle}</h3>
+                  <p>{copy.dataIntro}</p>
+                </div>
               </div>
-            </div>
+            )}
 
-            <section className="data-card">
+            {visible('data.autobackup') && (
+            <section className="data-card" data-settings-search-unit="data.autobackup">
               <div className="data-card-heading">
                 <div className="data-card-icon"><Archive size={17} /></div>
                 <div>
@@ -809,8 +948,10 @@ export default function SettingsModal({
                 />
               </label>
             </section>
+            )}
 
-            <section className="data-card">
+            {visible('data.actions') && (
+            <section className="data-card" data-settings-search-unit="data.actions">
               <div className="data-card-heading">
                 <div className="data-card-icon"><ShieldCheck size={17} /></div>
                 <div>
@@ -833,8 +974,10 @@ export default function SettingsModal({
                 </button>
               </div>
             </section>
+            )}
 
-            <section className="data-card">
+            {visible('data.transfer') && (
+            <section className="data-card" data-settings-search-unit="data.transfer">
               <div className="data-card-heading">
                 <div className="data-card-icon"><FileSpreadsheet size={17} /></div>
                 <div>
@@ -866,6 +1009,7 @@ export default function SettingsModal({
               <p className="data-format-note"><Info size={14} />{copy.csvHelp}</p>
               <p className="data-format-note"><Info size={14} />{copy.icsHelp}</p>
             </section>
+            )}
 
             {dataNotice && (
               <div className={`data-notice ${dataNotice.tone}`} role={dataNotice.tone === 'error' ? 'alert' : 'status'} aria-live="polite">
@@ -882,7 +1026,8 @@ export default function SettingsModal({
               </div>
             )}
 
-            <section className="data-card backup-list-card">
+            {visible('data.backupList') && (
+            <section className="data-card backup-list-card" data-settings-search-unit="data.backupList">
               <div className="data-card-heading backup-list-heading">
                 <div className="data-card-icon"><Archive size={17} /></div>
                 <div>
@@ -908,10 +1053,11 @@ export default function SettingsModal({
                 </div>
               )}
             </section>
+            )}
           </div>
-        )}
+        ))}
 
-        {restoreName && (
+        {restoreName && visible('data.backupList') && (
           <div className="field">
             <span>{copy.confirmRestore}</span>
             <p className="hint">{copy.confirmRestoreBody}</p>
