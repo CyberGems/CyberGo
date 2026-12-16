@@ -20,7 +20,7 @@
 
 export const TINT_IDS = [
   'cyan',
-  'teal',
+  'coral',
   'blue',
   'violet',
   'green',
@@ -72,18 +72,18 @@ export const TINTS: readonly Tint[] = [
     },
   },
   {
-    id: 'teal',
+    id: 'coral',
     cybergo: {
-      base: '#327e88',
-      light: '#b7dce1',
-      glow: 'rgba(50,126,136,0.20)',
-      dim: 'rgba(50,126,136,0.16)',
+      base: '#c64d28',
+      light: '#f6b39c',
+      glow: 'rgba(198,77,40,0.22)',
+      dim: 'rgba(198,77,40,0.16)',
     },
     light: {
-      base: '#317e86',
-      light: '#2d7079',
-      glow: 'rgba(49,126,134,0.18)',
-      dim: 'rgba(49,126,134,0.10)',
+      base: '#c24924',
+      light: '#a93d1c',
+      glow: 'rgba(194,73,36,0.18)',
+      dim: 'rgba(194,73,36,0.10)',
     },
   },
   {

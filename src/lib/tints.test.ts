@@ -30,6 +30,9 @@ describe('accent tints', () => {
   it('ships cyan first, silver included, and every id maps to an entry', () => {
     assert.equal(TINT_IDS[0], 'cyan', 'Cyan must stay first in the tint list');
     assert.equal(DEFAULT_TINT, 'cyan');
+    assert.ok(TINT_IDS.includes('coral'), 'Coral must be shipped as a distinct warm tint');
+    assert.ok(!TINT_IDS.includes('teal' as unknown as (typeof TINT_IDS)[number]), 'Near-duplicate teal must not be shipped');
+    assert.equal(normalizeTintId('teal'), DEFAULT_TINT);
     assert.ok(TINT_IDS.includes('silver'), 'Silver must stay available for monochrome Gray');
     assert.ok(TINTS.some((tint) => tint.id === DEFAULT_TINT));
     for (const tint of TINTS) {
@@ -99,7 +102,7 @@ describe('accent tints', () => {
     assert.ok(vars['--accent-glow'].startsWith('rgba('));
   });
 
-  it('keeps About wordmark cyan/teal via --brand-accent and never disables tints on gray', () => {
+  it('keeps About wordmark cyan via --brand-accent and never disables tints on gray', () => {
     const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     assert.match(css, /\.about-title span\s*\{\s*color:\s*var\(--brand-accent\);/);
 
