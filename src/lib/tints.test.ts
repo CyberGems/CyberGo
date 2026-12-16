@@ -9,24 +9,28 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AA_NORMAL, contrast, parseHex } from '../../shared/palette';
 import fs from 'node:fs';
-import { DEFAULT_TINT, TINTS, normalizeTintId, tintVars } from './tints';
+import { DEFAULT_TINT, TINT_IDS, TINTS, normalizeTintId, tintVars } from './tints';
 
 const ratio = (a: string, b: string) => contrast(parseHex(a)!, parseHex(b)!);
 
 /**
  * The surfaces each face paints behind ink, read from `src/themes.ts` by hand:
  * app, sidebar, list, surface, input and modal. A tint used as text has to
- * clear the ratio on the lightest of the dark ones and the darkest of the
+ * clear the ratio on the lightest of the dark/gray ones and the darkest of the
  * pale ones, so every surface is measured and the worst one decides.
  */
 const DARK_SURFACES = ['#0d0f17', '#10131d', '#131622', '#1b1f33', '#191d2b', '#171a28'];
+const GRAY_SURFACES = ['#1a1a1a', '#242424', '#1e1e1e', '#161616', '#121212'];
 const LIGHT_SURFACES = ['#f4f5f9', '#e8eaf2', '#ffffff', '#d9ecf1', '#eef5f7'];
 
 const worstOn = (hex: string, surfaces: string[]) =>
   Math.min(...surfaces.map((surface) => ratio(hex, surface)));
 
 describe('accent tints', () => {
-  it('ships a default tint and every id maps to an entry', () => {
+  it('ships cyan first, silver included, and every id maps to an entry', () => {
+    assert.equal(TINT_IDS[0], 'cyan', 'Cyan must stay first in the tint list');
+    assert.equal(DEFAULT_TINT, 'cyan');
+    assert.ok(TINT_IDS.includes('silver'), 'Silver must stay available for monochrome Gray');
     assert.ok(TINTS.some((tint) => tint.id === DEFAULT_TINT));
     for (const tint of TINTS) {
       assert.equal(normalizeTintId(tint.id), tint.id);
@@ -43,11 +47,16 @@ describe('accent tints', () => {
     describe(tint.id, () => {
       // Only `light` is used as ink. `base` fills buttons behind a white label
       // and is too dark to read as text, which is why the two roles are split.
-      it('reads as text on every dark surface', () => {
-        const worst = worstOn(tint.cybergo.light, DARK_SURFACES);
+      it('reads as text on every dark and gray surface', () => {
+        const worstDark = worstOn(tint.cybergo.light, DARK_SURFACES);
         assert.ok(
-          worst >= AA_NORMAL,
-          `light ${tint.cybergo.light} is ${worst.toFixed(2)}:1 on the dark face`,
+          worstDark >= AA_NORMAL,
+          `light ${tint.cybergo.light} is ${worstDark.toFixed(2)}:1 on the dark face`,
+        );
+        const worstGray = worstOn(tint.cybergo.light, GRAY_SURFACES);
+        assert.ok(
+          worstGray >= AA_NORMAL,
+          `light ${tint.cybergo.light} is ${worstGray.toFixed(2)}:1 on the gray face`,
         );
       });
 
@@ -71,18 +80,33 @@ describe('accent tints', () => {
     });
   }
 
-  it('leaves the gray face alone', () => {
-    assert.deepEqual(tintVars('teal', 'gray'), {});
-    assert.deepEqual(tintVars('rose', 'gray'), {});
+  it('keeps the selected tint active on gray with white button text', () => {
+    const violet = tintVars('violet', 'gray');
+    assert.equal(violet['--accent'], TINTS.find((t) => t.id === 'violet')!.cybergo.base);
+    assert.equal(violet['--accent-light'], TINTS.find((t) => t.id === 'violet')!.cybergo.light);
+    assert.equal(violet['--text-on-accent'], '#ffffff');
+    const silver = tintVars('silver', 'gray');
+    assert.equal(silver['--accent'], TINTS.find((t) => t.id === 'silver')!.cybergo.base);
   });
 
-  it('writes the five accent variables the stylesheet reads', () => {
+  it('writes the accent variables the stylesheet reads', () => {
     const vars = tintVars('blue', 'cybergo');
     assert.equal(vars['--accent'], TINTS.find((t) => t.id === 'blue')!.cybergo.base);
     assert.equal(vars['--accent-light'], TINTS.find((t) => t.id === 'blue')!.cybergo.light);
     assert.equal(vars['--border-focus'], vars['--accent']);
+    assert.equal(vars['--text-on-accent'], '#ffffff');
     assert.ok(vars['--accent-dim'].startsWith('rgba('));
     assert.ok(vars['--accent-glow'].startsWith('rgba('));
+  });
+
+  it('keeps About wordmark cyan/teal via --brand-accent and never disables tints on gray', () => {
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(css, /\.about-title span\s*\{\s*color:\s*var\(--brand-accent\);/);
+
+    const settingsModal = fs.readFileSync(new URL('../components/SettingsModal.tsx', import.meta.url), 'utf8');
+    const onboardingModal = fs.readFileSync(new URL('../components/OnboardingModal.tsx', import.meta.url), 'utf8');
+    assert.doesNotMatch(settingsModal, /disabled=\{settings\.theme\s*===\s*'gray'\}/);
+    assert.doesNotMatch(onboardingModal, /disabled=\{settings\.theme\s*===\s*'gray'\}/);
   });
 });
 

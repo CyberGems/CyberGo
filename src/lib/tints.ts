@@ -19,13 +19,14 @@
  */
 
 export const TINT_IDS = [
-  'teal',
   'cyan',
-  'violet',
+  'teal',
   'blue',
+  'violet',
   'green',
   'amber',
   'rose',
+  'silver',
 ] as const;
 
 export type TintId = (typeof TINT_IDS)[number];
@@ -56,21 +57,6 @@ export interface Tint {
  */
 export const TINTS: readonly Tint[] = [
   {
-    id: 'teal',
-    cybergo: {
-      base: '#327e88',
-      light: '#b7dce1',
-      glow: 'rgba(50,126,136,0.20)',
-      dim: 'rgba(50,126,136,0.16)',
-    },
-    light: {
-      base: '#317e86',
-      light: '#2d7079',
-      glow: 'rgba(49,126,134,0.18)',
-      dim: 'rgba(49,126,134,0.10)',
-    },
-  },
-  {
     id: 'cyan',
     cybergo: {
       base: '#0d818d',
@@ -86,18 +72,18 @@ export const TINTS: readonly Tint[] = [
     },
   },
   {
-    id: 'violet',
+    id: 'teal',
     cybergo: {
-      base: '#705eef',
-      light: '#b0a6f2',
-      glow: 'rgba(112,94,239,0.24)',
-      dim: 'rgba(112,94,239,0.18)',
+      base: '#327e88',
+      light: '#b7dce1',
+      glow: 'rgba(50,126,136,0.20)',
+      dim: 'rgba(50,126,136,0.16)',
     },
     light: {
-      base: '#5a46ec',
-      light: '#5a46ec',
-      glow: 'rgba(90,70,236,0.18)',
-      dim: 'rgba(90,70,236,0.10)',
+      base: '#317e86',
+      light: '#2d7079',
+      glow: 'rgba(49,126,134,0.18)',
+      dim: 'rgba(49,126,134,0.10)',
     },
   },
   {
@@ -113,6 +99,21 @@ export const TINTS: readonly Tint[] = [
       light: '#2866bb',
       glow: 'rgba(47,116,211,0.18)',
       dim: 'rgba(47,116,211,0.10)',
+    },
+  },
+  {
+    id: 'violet',
+    cybergo: {
+      base: '#705eef',
+      light: '#b0a6f2',
+      glow: 'rgba(112,94,239,0.24)',
+      dim: 'rgba(112,94,239,0.18)',
+    },
+    light: {
+      base: '#5a46ec',
+      light: '#5a46ec',
+      glow: 'rgba(90,70,236,0.18)',
+      dim: 'rgba(90,70,236,0.10)',
     },
   },
   {
@@ -160,9 +161,24 @@ export const TINTS: readonly Tint[] = [
       dim: 'rgba(196,74,111,0.10)',
     },
   },
+  {
+    id: 'silver',
+    cybergo: {
+      base: '#5c6470',
+      light: '#d1d5db',
+      glow: 'rgba(156,163,175,0.20)',
+      dim: 'rgba(156,163,175,0.16)',
+    },
+    light: {
+      base: '#525a66',
+      light: '#475569',
+      glow: 'rgba(82,90,102,0.18)',
+      dim: 'rgba(82,90,102,0.10)',
+    },
+  },
 ];
 
-export const DEFAULT_TINT: TintId = 'teal';
+export const DEFAULT_TINT: TintId = 'cyan';
 
 /**
  * Read a stored tint.
@@ -181,13 +197,13 @@ export function getTint(id: unknown): Tint {
 }
 
 /**
- * The accent variables a face needs, or an empty object for the gray face.
+ * The accent variables a face needs across CyberGo, Gray, and Light.
  *
- * Gray is the face whose whole point is to drop the hue: its accent is a
- * neutral it ships itself, so a tint has nothing to say there.
+ * Gray keeps the selected tint (or Silver when monochrome gray is wanted),
+ * paired with dark neutral surfaces, so `--text-on-accent` stays white on
+ * every tint fill.
  */
 export function tintVars(id: unknown, themeId: string): Record<string, string> {
-  if (themeId === 'gray') return {};
   const tint = getTint(id);
   const face = themeId === 'light' ? tint.light : tint.cybergo;
   return {
@@ -196,15 +212,12 @@ export function tintVars(id: unknown, themeId: string): Record<string, string> {
     '--border-focus': face.base,
     '--accent-dim': face.dim,
     '--accent-glow': face.glow,
+    '--text-on-accent': '#ffffff',
   };
 }
 
 /**
  * Arrow-key navigation for a row of tint radios.
- *
- * The gray face disables every swatch, and a click on a disabled button does
- * nothing, so the disabled ones are skipped: stepping onto one would swallow
- * the key and the row would look broken.
  */
 type RadioKeyEvent = Pick<KeyboardEvent, 'key' | 'preventDefault' | 'currentTarget'>;
 

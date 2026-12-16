@@ -2488,8 +2488,8 @@ if (!gotLock) {
             changed();
             await new Promise<void>((resolve) => setTimeout(resolve, 900));
             bootLog(`onboarding languages: ${JSON.stringify(await mainWindow?.webContents.executeJavaScript(domText('.onboarding-modal .onboarding-lang-grid button')))}`);
-            // The tint row is new in the wizard; it has to be present, follow
-            // the disabled rule on the gray face and paint the current accent.
+            // The tint row is new in the wizard; it has to be present, stay
+            // enabled on the gray face, and paint the current accent.
             const tintProbe = `(async () => {
               const card = (tint) => document.querySelector('.onboarding-tints [data-tint="' + tint + '"]');
               const row = document.querySelector('.onboarding-tints');
@@ -3267,10 +3267,9 @@ if (!gotLock) {
             } else {
               bootLog('reminder lock: the window did not open');
             }
-            // Every tint has to land on the document, on both tinted faces,
-            // and the gray face has to keep its own neutral. The values come
-            // from the shared module, so this reads what the stylesheet ends
-            // up painting rather than what the module says it should.
+            // Every tint has to land on the document, across CyberGo, Gray, and
+            // Light. The values come from the shared module, so this reads what
+            // the stylesheet ends up painting rather than what the module says it should.
             {
               const tintProbe = async (): Promise<string> => {
                 const win = mainWindow;
@@ -3286,7 +3285,7 @@ if (!gotLock) {
                   });
                 })()`);
                 const failures: string[] = [];
-                for (const theme of ['cybergo', 'light', 'gray'] as const) {
+                for (const theme of ['cybergo', 'gray', 'light'] as const) {
                   db.applySettingsPatch({ theme });
                   changed();
                   await new Promise<void>((resolve) => setTimeout(resolve, 180));
@@ -3295,17 +3294,13 @@ if (!gotLock) {
                     changed();
                     await new Promise<void>((resolve) => setTimeout(resolve, 140));
                     const state = JSON.parse(await read()) as Record<string, string>;
-                    if (theme === 'gray') {
-                      if (state.accent !== '#9ca3af') failures.push(`gray kept ${state.accent} (${tint})`);
-                      continue;
-                    }
                     const want = tintVars(tint, theme)['--accent'];
                     if (state.accent !== want) failures.push(`${theme}/${tint}: ${state.accent} != ${want}`);
                     if (!state.accentLight) failures.push(`${theme}/${tint}: no accent-light`);
                     if (!state.glow.startsWith('rgba(')) failures.push(`${theme}/${tint}: glow ${state.glow}`);
                   }
                 }
-                return failures.length ? `FAIL ${failures.join('; ')}` : `${TINT_IDS.length} tints on 2 faces, gray neutral`;
+                return failures.length ? `FAIL ${failures.join('; ')}` : `${TINT_IDS.length} tints on 3 faces`;
               };
               bootLog(`tints: ${await tintProbe()}`);
             }

@@ -19,15 +19,16 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--bg-tooltip': 'rgba(13, 15, 23, 0.97)',
       '--border': '#262d40',
       '--border-strong': '#313a56',
-      '--border-focus': '#3a949e',
-      '--accent': '#3a949e',
-      '--accent-light': '#7ccdd6',
-      '--accent-dim': 'rgba(58,148,158,0.16)',
-      '--accent-glow': 'rgba(58,148,158,0.20)',
+      '--border-focus': '#0d818d',
+      '--accent': '#0d818d',
+      '--accent-light': '#a6ebf2',
+      '--accent-dim': 'rgba(13,129,141,0.16)',
+      '--accent-glow': 'rgba(13,129,141,0.22)',
       // The lock-screen halo and the bell shadow read against different
       // surfaces in every theme, so they carry their own glow: a pale glow
       // that works on navy disappears on off-white.
       '--logo-glow': 'rgba(58,148,158,0.62)',
+      '--brand-accent': '#7ccdd6',
       '--text-primary': '#e6f0ff',
       '--text-secondary': '#a0b4d2',
       '--text-muted': '#6e82a0',
@@ -67,6 +68,7 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--accent-dim': 'rgba(156,163,175,0.15)',
       '--accent-glow': 'rgba(156,163,175,0.20)',
       '--logo-glow': 'rgba(156,163,175,0.60)',
+      '--brand-accent': '#7ccdd6',
       '--text-primary': '#f9fafb',
       '--text-secondary': '#c9d1d9',
       '--text-muted': '#9aa3ad',
@@ -119,6 +121,7 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       // it colours the card while keeping it bright, which is the only way a
       // glow can read on an off-white surface.
       '--logo-glow': 'rgba(178,226,235,0.85)',
+      '--brand-accent': '#0b6f89',
       '--text-primary': '#0f2b33',
       '--text-secondary': '#3f6070',
       '--text-muted': '#54707c',

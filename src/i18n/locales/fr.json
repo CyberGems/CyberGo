@@ -174,15 +174,16 @@
   "themeLight": "Clair",
   "tint": "Teinte d'accent",
   "tints": {
-    "teal": "Bleu canard",
     "cyan": "Cyan",
-    "violet": "Violet",
+    "teal": "Bleu canard",
     "blue": "Bleu",
+    "violet": "Violet",
     "green": "Vert",
     "amber": "Ambre",
-    "rose": "Rose"
+    "rose": "Rose",
+    "silver": "Argent"
   },
-  "tintHint": "Change la couleur d'accent dans les thèmes CyberGo et Clair. Le gris conserve sa palette neutre.",
+  "tintHint": "Change la couleur d'accent dans CyberGo, Gris et Clair. Choisissez Argent pour un gris pur.",
   "startWithWindows": "Démarrer avec Windows",
   "startMinimized": "Démarrer réduit",
   "startMinimizedHint": "Quand Windows démarre CyberGo, il s’ouvre dans la zone de notification.",

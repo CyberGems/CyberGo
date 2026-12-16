@@ -174,15 +174,16 @@
   "themeLight": "Light",
   "tint": "Accent tint",
   "tints": {
-    "teal": "Teal",
     "cyan": "Cyan",
-    "violet": "Violet",
+    "teal": "Teal",
     "blue": "Blue",
+    "violet": "Violet",
     "green": "Green",
     "amber": "Amber",
-    "rose": "Rose"
+    "rose": "Rose",
+    "silver": "Silver"
   },
-  "tintHint": "Changes the accent colour in the CyberGo and Light themes. Gray keeps its neutral palette.",
+  "tintHint": "Changes the accent colour across CyberGo, Gray and Light. Pick Silver for monochrome gray.",
   "startWithWindows": "Start with Windows",
   "startMinimized": "Start minimized",
   "startMinimizedHint": "When Windows starts CyberGo, it opens in the tray.",

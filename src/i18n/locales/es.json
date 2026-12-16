@@ -174,15 +174,16 @@
   "themeLight": "Claro",
   "tint": "Tinte de acento",
   "tints": {
-    "teal": "Verde azulado",
     "cyan": "Cian",
-    "violet": "Violeta",
+    "teal": "Verde azulado",
     "blue": "Azul",
+    "violet": "Violeta",
     "green": "Verde",
     "amber": "Ámbar",
-    "rose": "Rosa"
+    "rose": "Rosa",
+    "silver": "Plata"
   },
-  "tintHint": "Cambia el color de acento en los temas CyberGo y Claro. El gris conserva su paleta neutra.",
+  "tintHint": "Cambia el color de acento en CyberGo, Gris y Claro. Elige Plata para gris puro.",
   "startWithWindows": "Iniciar con Windows",
   "startMinimized": "Iniciar minimizado",
   "startMinimizedHint": "Cuando Windows inicia CyberGo, se abre en la bandeja.",

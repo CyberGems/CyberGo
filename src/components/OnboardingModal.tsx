@@ -156,7 +156,6 @@ export default function OnboardingModal({
                     aria-checked={settings.tint === tint.id}
                     aria-label={copy.tints[tint.id]}
                     title={copy.tints[tint.id]}
-                    disabled={settings.theme === 'gray'}
                     className={`onboarding-tint ${settings.tint === tint.id ? 'on' : ''}`}
                     onClick={() => void patch({ tint: tint.id })}
                   >
