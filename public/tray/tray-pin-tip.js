@@ -14,19 +14,20 @@
   var gotItBtn = document.getElementById('gotItBtn');
   var openSettingsBtn = document.getElementById('openSettingsBtn');
 
-  var currentState = { lang: 'en', theme: 'cybergo', tint: 'teal', automatic: true };
+  var currentState = { lang: 'en', theme: 'cybergo', tint: 'cyan', automatic: true };
   var prevAutomatic = null;
   // Mirrors the accent family in src/lib/tints.ts. This page is plain script
   // with no bundler, so it cannot import the module; only the two values it
   // paints are copied, per face.
   var pinTints = {
-    teal: { dark: '#327e88', light: '#317e86' },
     cyan: { dark: '#0d818d', light: '#0d818c' },
-    violet: { dark: '#705eef', light: '#5a46ec' },
+    coral: { dark: '#c64d28', light: '#c24924' },
     blue: { dark: '#2e74d2', light: '#2f74d3' },
+    violet: { dark: '#705eef', light: '#5a46ec' },
     green: { dark: '#278450', light: '#27844f' },
     amber: { dark: '#9b6a0d', light: '#9b6b0d' },
     rose: { dark: '#c2456b', light: '#c44a6f' },
+    silver: { dark: '#5c6470', light: '#525a66' },
   };
 
   function notifyHeight() {
@@ -38,16 +39,10 @@
     });
   }
 
-  /** Writes the tinted accent for the current theme. Gray has no tint. */
+  /** Writes the tinted accent for the current theme (including Gray and Silver). */
   function applyPinTint() {
     var root = document.documentElement;
-    var tint = pinTints[currentState.tint] || pinTints.teal;
-    if (currentState.theme === 'gray') {
-      // Hand the two values back to the stylesheet, which ships its own grey.
-      root.style.removeProperty('--pin-accent');
-      root.style.removeProperty('--pin-accent-rgb');
-      return;
-    }
+    var tint = pinTints[currentState.tint] || pinTints.cyan;
     var value = currentState.theme === 'light' ? tint.light : tint.dark;
     root.style.setProperty('--pin-accent', value);
     var rgb = [1, 3, 5].map(function (offset) {
