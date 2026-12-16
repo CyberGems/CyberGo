@@ -10,6 +10,12 @@
   "settingsGeneralHelp": "Sprache, Design und Verhalten beim Start.",
   "settingsNotificationsHelp": "Steuere Töne, Erinnerungen und den Bildschirm, auf dem sie erscheinen.",
   "settingsSecurityHelp": "Schütze den Zugriff und prüfe die Anmeldeversuche.",
+  "settingsSearchPlaceholder": "Einstellungen durchsuchen...",
+  "settingsSearchNoResults": "Keine Einstellung passt zu deiner Suche.",
+  "settingsSearchResults": {
+    "one": "1 Einstellung gefunden",
+    "other": "{count} Einstellungen gefunden"
+  },
   "lock": "Sperren",
   "lockUnavailable": "Sperren (kein Passwort gesetzt)",
   "moreOptions": "Weitere Optionen",

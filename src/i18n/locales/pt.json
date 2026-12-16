@@ -10,6 +10,13 @@
   "settingsGeneralHelp": "Idioma, tema e comportamento na inicialização.",
   "settingsNotificationsHelp": "Controle sons, lembretes e a tela em que aparecem.",
   "settingsSecurityHelp": "Proteja o acesso e revise as tentativas de autenticação.",
+  "settingsSearchPlaceholder": "Pesquisar configurações...",
+  "settingsSearchNoResults": "Nenhuma configuração corresponde à sua pesquisa.",
+  "settingsSearchResults": {
+    "one": "1 configuração encontrada",
+    "other": "{count} configurações encontradas",
+    "many": "{count} configurações encontradas"
+  },
   "lock": "Bloquear",
   "lockUnavailable": "Bloquear (sem senha definida)",
   "moreOptions": "Mais opções",

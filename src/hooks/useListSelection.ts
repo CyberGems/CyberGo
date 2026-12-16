@@ -193,8 +193,18 @@ export function useListSelection<T extends { id: string }>({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (disabled) return;
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      // A focused control outside the list owns Enter, Space and the editing
+      // keys: a button keeps its native activation and a menu item its click.
+      // Rows declare role="button" themselves, so the row keeps the shortcuts
+      // while a nested control inside it still handles them natively.
+      const target = event.target instanceof Element ? event.target : null;
+      const row = target?.closest('[data-id]');
+      const control = target?.closest(
+        'input, textarea, select, [contenteditable="true"], button, a[href], summary, '
+        + '[role="button"], [role="link"], [role="menuitem"], [role="option"], '
+        + '[role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="combobox"]',
+      );
+      if (control && control !== row) return;
       const ids = rows.map((row) => row.id);
       if (!ids.length) return;
       const current = selected;

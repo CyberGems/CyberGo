@@ -432,3 +432,147 @@ test('every toolbar button keeps an accessible name without its visible label', 
   assert.ok(buttons.length >= 5, `the toolbar should render its buttons, found ${buttons.length}`);
   assert.deepEqual(unnamed, [], `toolbar buttons without a name: ${unnamed.join(', ')}`);
 });
+
+async function openSettings() {
+  await click(document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.settings}"]`)!);
+  await flushFrames();
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  assert.notEqual(dialog, null);
+  return dialog;
+}
+
+function settingsSearch(dialog: HTMLElement) {
+  return dialog.querySelector<HTMLInputElement>('.settings-search-wrap input')!;
+}
+
+function visibleUnits() {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-settings-search-unit]'))
+    .map((node) => node.getAttribute('data-settings-search-unit'));
+}
+
+test('settings search filters real controls across tabs and reports the count', async () => {
+  const { view } = await render();
+  const dialog = await openSettings();
+  const search = settingsSearch(dialog);
+  assert.notEqual(search, null);
+  assert.equal(dialog.querySelector('.settings-nav')?.contains(search), true);
+  assert.equal(document.activeElement, search);
+  assert.equal(search.getAttribute('placeholder'), copy.settingsSearchPlaceholder);
+
+  await typeInto(search, 'file');
+  assert.deepEqual(visibleUnits().sort(), ['data.actions', 'data.transfer', 'notifications.sound']);
+  assert.equal(document.querySelector('.settings-search-status')?.textContent, '3 settings found');
+  assert.deepEqual(
+    Array.from(document.querySelectorAll<HTMLElement>('[data-settings-search-tab]'))
+      .map((node) => node.getAttribute('data-settings-search-tab')),
+    ['notifications', 'data'],
+  );
+  assert.equal(document.querySelector('[data-settings-search-unit="general.language"]'), null);
+  const soundToggle = dialog.querySelector<HTMLInputElement>('[data-settings-search-unit="notifications.sound"] input')!;
+  assert.equal(soundToggle.disabled, false);
+  await view.unmount();
+});
+
+test('settings search shows no results and the clear button restores the tab', async () => {
+  const { view } = await render();
+  const dialog = await openSettings();
+  const search = settingsSearch(dialog);
+
+  await typeInto(search, 'zzzz');
+  assert.equal(visibleUnits().length, 0);
+  assert.equal(document.querySelector('.settings-search-status')?.textContent, copy.settingsSearchNoResults);
+
+  await click(dialog.querySelector<HTMLButtonElement>('.settings-search-wrap .search-clear')!);
+  assert.equal(search.value, '');
+  assert.equal(document.querySelector('.settings-search-status'), null);
+  assert.notEqual(document.querySelector('[data-settings-search-unit="general.language"]'), null);
+  assert.notEqual(document.querySelector('[data-settings-search-unit="general.theme"]'), null);
+  assert.equal(document.activeElement, search);
+  await view.unmount();
+});
+
+test('Ctrl+F focuses the settings search and Escape clears before closing', async () => {
+  const { view } = await render();
+  const dialog = await openSettings();
+  const search = settingsSearch(dialog);
+  const close = dialog.querySelector<HTMLButtonElement>('.settings-header-close')!;
+  await act(async () => close.focus());
+  assert.equal(document.activeElement, close);
+
+  await act(async () => {
+    document.body.dispatchEvent(new dom.window.KeyboardEvent('keydown', {
+      key: 'f',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    }));
+  });
+  assert.equal(document.activeElement, search);
+
+  await typeInto(search, 'language');
+  assert.equal(document.querySelector('.settings-search-status')?.textContent, '1 setting found');
+  assert.notEqual(document.querySelector('[data-settings-search-unit="general.language"]'), null);
+
+  await press('Escape');
+  assert.notEqual(document.querySelector('[role="dialog"]'), null);
+  assert.equal(search.value, '');
+  assert.equal(document.activeElement, search);
+
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+  await view.unmount();
+});
+
+test('choosing a tab clears the settings search', async () => {
+  const { view } = await render();
+  const dialog = await openSettings();
+  const search = settingsSearch(dialog);
+  await typeInto(search, 'file');
+  const dataTab = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.settings-nav-btn'))
+    .find((button) => button.textContent?.includes(copy.data))!;
+  await click(dataTab);
+  assert.equal(search.value, '');
+  assert.equal(document.querySelector('.settings-search-status'), null);
+  assert.notEqual(document.querySelector('.data-intro'), null);
+  assert.notEqual(document.querySelector('[data-settings-search-unit="data.backupList"]'), null);
+  await view.unmount();
+});
+
+test('the settings search field opens the app text context menu', async () => {
+  const { view } = await render();
+  const dialog = await openSettings();
+  const search = settingsSearch(dialog);
+  await act(async () => {
+    search.dispatchEvent(new dom.window.MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 20,
+      clientY: 20,
+    }));
+  });
+  const menu = document.querySelector<HTMLElement>('.text-context-menu');
+  assert.notEqual(menu, null);
+  assert.deepEqual(
+    Array.from(menu!.querySelectorAll('.text-context-menu-item')).map((node) => node.textContent),
+    [
+      copy.contextUndo,
+      copy.contextRedo,
+      copy.contextCut,
+      copy.contextCopy,
+      copy.contextPaste,
+      copy.contextSelectAll,
+      copy.contextDelete,
+    ],
+  );
+  await act(async () => {
+    menu!.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  assert.equal(document.querySelector('.text-context-menu'), null);
+  assert.notEqual(document.querySelector('[role="dialog"]'), null);
+
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+  await view.unmount();
+});

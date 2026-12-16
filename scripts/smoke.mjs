@@ -209,6 +209,25 @@ if (!mainTs.includes('isOnboardingDone') || !dbTs.includes('onboarding_done') ||
   process.exit(1);
 }
 
+// Settings search: the registry, sidebar field and in-place markers are wired.
+if (!fs.existsSync(path.resolve('src/lib/settingsSearch.ts'))) {
+  console.error('SMOKE FAIL CyberGo settings search registry missing');
+  process.exit(1);
+}
+const settingsModalSource = fs.readFileSync(path.resolve('src/components/SettingsModal.tsx'), 'utf8');
+const settingsSearchSource = fs.readFileSync(path.resolve('src/lib/settingsSearch.ts'), 'utf8');
+if (
+  !settingsSearchSource.includes('SETTINGS_SEARCH_ENTRIES')
+  || !settingsModalSource.includes('settingsSearchPlaceholder')
+  || !settingsModalSource.includes('aria-keyshortcuts="Control+F"')
+  || !settingsModalSource.includes('data-settings-search-unit')
+  || !settingsModalSource.includes('data-settings-search-tab')
+) {
+  console.error('SMOKE FAIL CyberGo settings search wiring missing');
+  process.exit(1);
+}
+console.log('SMOKE PASS CyberGo settings search wiring');
+
 // The login item starts the app in the tray. If the flag or its wiring is
 // lost, the window pops open at every login without anything failing.
 if (!mainTs.includes('startsHidden(process.argv)') || !mainTs.includes('loginItemArgs(')) {

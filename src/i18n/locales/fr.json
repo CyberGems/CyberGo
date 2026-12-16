@@ -10,6 +10,13 @@
   "settingsGeneralHelp": "Langue, thème et comportement au démarrage.",
   "settingsNotificationsHelp": "Contrôlez les sons, les rappels et l’écran où ils apparaissent.",
   "settingsSecurityHelp": "Protégez l’accès et consultez les tentatives d’authentification.",
+  "settingsSearchPlaceholder": "Rechercher dans les paramètres...",
+  "settingsSearchNoResults": "Aucun paramètre ne correspond à votre recherche.",
+  "settingsSearchResults": {
+    "one": "1 paramètre trouvé",
+    "other": "{count} paramètres trouvés",
+    "many": "{count} paramètres trouvés"
+  },
   "lock": "Verrouiller",
   "lockUnavailable": "Verrouiller (aucun mot de passe défini)",
   "moreOptions": "Plus d’options",

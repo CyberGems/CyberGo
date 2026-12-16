@@ -19,6 +19,7 @@ const modalKeys = read("src/components/ModalKeys.tsx");
 const dialog = read("src/components/Dialog.tsx");
 const palette = read("src/components/CommandPalette.tsx");
 const itemModal = read("src/components/ItemModal.tsx");
+const settingsModal = read("src/components/SettingsModal.tsx");
 const titleBar = read("src/components/TitleBar.tsx");
 const main = read("electron/main.ts");
 
@@ -33,6 +34,8 @@ const INVENTORY = [
   { chord: "Tab trap", scope: "dialog focus trap and opener restore", source: dialog, anchors: ["focusSafely(opener)", "active === last"] },
   { chord: "Arrows/Escape", scope: "command palette highlight and close", source: palette, anchors: ["moveActive(active + 1, onRow)", "esc: onClose"] },
   { chord: "Enter", scope: "item form save", source: itemModal, anchors: ["enter: canSave ? () => void save() : undefined"] },
+  { chord: "Ctrl+F (settings search)", scope: "focus the settings search field", source: settingsModal, anchors: ["event.key.toLowerCase() === 'f'", "searchInputRef.current?.select()"] },
+  { chord: "Escape (settings search)", scope: "clear the query before closing", source: settingsModal, anchors: ["if (searchActive)", "setQuery('');"] },
   { chord: "Alt+M", scope: "titlebar menu toggle", source: titleBar, anchors: ["event.key.toLowerCase() !== 'm'", "setMenuOpen((prev) => {"] },
 ];
 
