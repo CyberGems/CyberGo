@@ -1892,6 +1892,11 @@ function registerIpc() {
     ) {
       positionReminderWindow(reminderWindow, db.readSettings(locale()));
     }
+    if (clean.language != null && reminderWindow && !reminderWindow.isDestroyed()) {
+      // The renderer replaces the window title after navigation, so the
+      // localized title has to be re-applied when the language changes.
+      reminderWindow.setTitle(mainCopy().reminderWindowTitle);
+    }
     if (clean.lockLevel === 'hard' && sessionLocked) hideReminders();
     if (clean.lockLevel === 'soft' && sessionLocked) void evaluateReminders('tick');
     changed();
