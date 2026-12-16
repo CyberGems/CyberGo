@@ -266,3 +266,4 @@ if (iconProblems.length) {
 console.log('SMOKE PASS CyberGo icon set (tray derived, ico at six sizes)');
 
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['--test', 'tests/keyboard-inventory.checks.mjs'], { stdio: 'inherit' });
