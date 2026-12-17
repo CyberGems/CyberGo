@@ -141,9 +141,10 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 - **Automatic daily backup:** CyberGo copies the local database once a day, keeps the last 7 copies by default (adjustable), and lets you restore any of them from Backup and data settings.
 - A damaged local database no longer stops the app from starting: the newest usable copy is restored, the damaged file is kept aside, and a notice tells you what had to be done.
 - The local database records its own version, so a future update can add fields without breaking an existing installation.
-- Dark, gray, and light themes, with a lower-contrast dark theme.
+- Dark, gray, and light themes, with a lower-contrast dark theme, and accent tints (Cyan, Coral, Blue, Violet, Green, Amber, Rose and Silver) that also color the Gray theme.
 - Interface in English, Spanish, German, French, Italian and Portuguese (Brazil), including the settings panel, the reminder window and the tray menu. Quick Add reads natural-language phrases in all six languages.
-- Settings panel organized as a drawer with icon navigation and section headings.
+- Settings panel organized as a drawer with icon navigation, section headings and a search field that filters every tab (Ctrl+F).
+- Start with Windows can open the app minimized in the tray, while a manual launch shows the window.
 - About dialog with the version, system information, and a one-click diagnostics copy.
 - Styled tooltips for explanatory and truncated content.
 - Context menus for editable fields in all six UI languages, usable with the keyboard.
@@ -277,6 +278,7 @@ Found a wording issue or a better translation? Open a pull request against one l
 | Shortcut | Action |
 |---|---|
 | `Ctrl+K` | Open the command palette |
+| `Ctrl+F` | Focus the search field while the Settings panel is open |
 | `Alt+G` | Quick capture from anywhere in Windows |
 | `Enter` | Open or confirm the focused action |
 | `Escape` | Close the current modal or cancel the current action |

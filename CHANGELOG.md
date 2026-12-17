@@ -1,3 +1,27 @@
+## 0.1.0-alpha.11 - 2026-12-17
+
+Eleventh public pre-release of CyberGo. Settings gain a search field, the app can start minimized in the tray when Windows opens it, and the accent tints reach the Gray theme with a new Silver option and Coral in place of teal. The tray pin tip follows the chosen tint, and the update notice lists every highlight.
+
+### Added
+
+- Settings has a search field at the top of its sidebar. It filters the four tabs in place as the user types, focuses with `Ctrl+F`, and shows a localized result count. Entries respect availability, so a hidden setting (for example Start minimized while Start with Windows is off) does not appear in the results. The first `Escape` clears the query and the second closes Settings.
+- A Start minimized setting decides whether Windows logins open the app in the tray or show the window. It sits under Start with Windows in Settings, is offered in the first-run wizard, and manual launches still show the window.
+- The Gray theme gains the accent tints. Silver is a new tint that keeps the gray theme monochrome, Cyan comes first in the list, and the About dialog keeps its brand color. The tint hint names the three themes.
+- The tray pin tip mirrors the tint family and theme rules: it uses Cyan by default, supports Coral and Silver, and paints the chosen tint in Gray as well.
+
+### Improved
+
+- The update notice lists every highlight in the release notes instead of stopping after the first four.
+- The title-bar update button has its own tooltip with the version and zooms on hover unless the system asks for reduced motion.
+- The reminder window title updates as soon as the language changes.
+- The lock screen greeting wraps the date onto its own row, so long Spanish and German text is not cut off.
+- Teal is replaced by Coral, measured for contrast on both theme faces. Profiles that stored teal fall back to the default Cyan.
+- The release notes carry a donation link in their footer, and the suite documentation uses the SPDX license name, updated privacy wording and links.
+
+### Fixed
+
+- The list selection shortcuts no longer intercept Enter, Space, Delete or Ctrl+A when a button or other control outside the rows has the focus.
+
 ## 0.1.0-alpha.10 - 2026-12-06
 
 Tenth public pre-release of CyberGo. The whole interface now ships in six languages, a first-run wizard and a tray tip teach the basics, and the themes gain accent tints and a rebuilt light palette. The release also adds a portable edition, a floating update notice and a GitHub star action.
