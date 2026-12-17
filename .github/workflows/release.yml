@@ -162,45 +162,7 @@ jobs:
         shell: pwsh
         env:
           VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
-        run: |
-          $files = @(
-            (Get-ChildItem -Path "./staging" -Filter "CyberGo.Setup.*.exe" | Select-Object -First 1)
-            (Get-ChildItem -Path "./staging" -Filter "CyberGo-Portable-*.exe" | Select-Object -First 1)
-          ) | Where-Object { $_ }
-          if ($files.Count -lt 2) {
-            throw "Installer and portable executables are required in ./staging"
-          }
-          foreach ($file in $files) { Write-Host "Build: $($file.Name)" }
-
-          if ($env:VIRUSTOTAL_API_KEY) {
-            function Upload-VirusTotal($filePath, $apiKey) {
-              $item = Get-Item $filePath
-              $sizeMb = [Math]::Round($item.Length / 1MB, 2)
-              Write-Host "Uploading $filePath ($sizeMb MB) to VirusTotal..."
-              $headers = @{ "x-apikey" = $apiKey }
-              $url = "https://www.virustotal.com/api/v3/files"
-
-              if ($item.Length -gt 30MB) {
-                Write-Host "File exceeds 30MB ($sizeMb MB), requesting dedicated large-file upload endpoint from VirusTotal..."
-                $urlResp = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/upload_url" -Method Get -Headers $headers -TimeoutSec 60
-                $url = $urlResp.data
-                Write-Host "Using dedicated endpoint: $url"
-              }
-
-              & curl.exe -s -S --fail -X POST -H "x-apikey: $apiKey" -F "file=@$filePath" "$url" | Out-Null
-              Write-Host "Upload successful."
-            }
-
-            foreach ($file in $files) {
-              try {
-                Upload-VirusTotal $file.FullName $env:VIRUSTOTAL_API_KEY
-              } catch {
-                Write-Warning "VirusTotal upload warning for $($file.Name): $_"
-              }
-            }
-          } else {
-            Write-Host "VIRUSTOTAL_API_KEY secret not found; skipping the upload. The SHA256 checksums still ship in SHA256SUMS.txt."
-          }
+        run: ./scripts/scan-virustotal.ps1
 
       # Render .github/release-template.md with the real version and SHA256
       # hash so the release body matches the rest of the suite (direct
