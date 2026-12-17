@@ -1,0 +1,94 @@
+name: VirusTotal scan
+
+# Manual companion to the release workflow. It submits the installer and the
+# portable executable of an already published release to VirusTotal using the
+# same repository secret, for when the scan step did not run during the tag
+# build (an earlier failure stops the job before it).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to scan, for example v0.1.0-alpha.11'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Upload release assets to VirusTotal
+    runs-on: windows-latest
+
+    steps:
+      - name: Validate tag
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid release tag: $($env:TAG)"
+          }
+
+      - name: Download the release executables
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          New-Item -ItemType Directory -Force -Path ./staging | Out-Null
+          gh release download "$env:TAG" --repo "${{ github.repository }}" --pattern "CyberGo.Setup.*.exe" --dir ./staging
+          if ($LASTEXITCODE -ne 0) { throw "Could not download the installer for $env:TAG" }
+          gh release download "$env:TAG" --repo "${{ github.repository }}" --pattern "CyberGo-Portable-*.exe" --dir ./staging
+          if ($LASTEXITCODE -ne 0) { throw "Could not download the portable build for $env:TAG" }
+
+      - name: Scan builds with VirusTotal
+        shell: pwsh
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          $files = @(
+            (Get-ChildItem -Path "./staging" -Filter "CyberGo.Setup.*.exe" | Select-Object -First 1)
+            (Get-ChildItem -Path "./staging" -Filter "CyberGo-Portable-*.exe" | Select-Object -First 1)
+          ) | Where-Object { $_ }
+          if ($files.Count -lt 2) {
+            throw "Installer and portable executables are required in ./staging"
+          }
+          foreach ($file in $files) { Write-Host "Build: $($file.Name)" }
+
+          if (-not $env:VIRUSTOTAL_API_KEY) {
+            throw "VIRUSTOTAL_API_KEY secret not found"
+          }
+
+          function Upload-VirusTotal($filePath, $apiKey) {
+            $item = Get-Item $filePath
+            $sizeMb = [Math]::Round($item.Length / 1MB, 2)
+            Write-Host "Uploading $filePath ($sizeMb MB) to VirusTotal..."
+            $headers = @{ "x-apikey" = $apiKey }
+            $url = "https://www.virustotal.com/api/v3/files"
+
+            if ($item.Length -gt 30MB) {
+              Write-Host "File exceeds 30MB ($sizeMb MB), requesting dedicated large-file upload endpoint from VirusTotal..."
+              $urlResp = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/upload_url" -Method Get -Headers $headers -TimeoutSec 60
+              $url = $urlResp.data
+              Write-Host "Using dedicated endpoint: $url"
+            }
+
+            & curl.exe -s -S --fail -X POST -H "x-apikey: $apiKey" -F "file=@$filePath" "$url" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed for $filePath" }
+            Write-Host "Upload successful."
+          }
+
+          $failed = @()
+          foreach ($file in $files) {
+            try {
+              Upload-VirusTotal $file.FullName $env:VIRUSTOTAL_API_KEY
+            } catch {
+              $failed += $file.Name
+              Write-Warning "VirusTotal upload warning for $($file.Name): $_"
+            }
+          }
+          if ($failed.Count -gt 0) {
+            throw "VirusTotal upload failed for: $($failed -join ', ')"
+          }
