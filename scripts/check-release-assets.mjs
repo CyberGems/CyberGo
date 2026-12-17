@@ -130,18 +130,34 @@ function downloadChecksums(assetId) {
   );
 }
 
-function newestReleaseTag() {
-  const raw = gh(['api', `repos/${REPO}/releases`, '--method', 'GET', '-f', 'per_page=20']);
+/**
+ * Find a release by tag inside the release list. The list includes draft
+ * releases for an authenticated maintainer, while the by-tag endpoint answers
+ * 404 for a draft; the release workflow verifies its own draft before it is
+ * published.
+ */
+export function findReleaseForTag(releases, tag) {
+  return (releases ?? []).find((row) => row && row.tag_name === tag) ?? null;
+}
+
+/** Pick the newest published release from the release list. */
+export function newestPublishedRelease(releases) {
+  return (releases ?? []).find((row) => row && row.draft !== true && typeof row.tag_name === 'string') ?? null;
+}
+
+function fetchRelease(tag) {
+  const raw = gh(['api', `repos/${REPO}/releases?per_page=100`, '--method', 'GET']);
   const releases = JSON.parse(raw);
-  const release = releases.find((row) => row && row.draft !== true && typeof row.tag_name === 'string');
-  if (!release) throw new Error('no published release found');
-  return release.tag_name;
+  const release = tag ? findReleaseForTag(releases, tag) : newestPublishedRelease(releases);
+  if (!release) {
+    throw new Error(tag ? `no release found for tag ${tag}` : 'no published release found');
+  }
+  return release;
 }
 
 function main() {
-  const tag = process.argv[2] || newestReleaseTag();
-  const raw = gh(['api', `repos/${REPO}/releases/tags/${tag}`]);
-  const release = JSON.parse(raw);
+  const release = fetchRelease(process.argv[2]);
+  const tag = release.tag_name;
   const { problems: assetProblems, ...assets } = inspectAssets(release.assets);
 
   const checksumAsset = assets.byName.get('SHA256SUMS.txt');

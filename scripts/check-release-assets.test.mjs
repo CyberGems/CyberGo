@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { compareChecksums, inspectAssets, parseChecksums } from './check-release-assets.mjs';
+import { compareChecksums, findReleaseForTag, inspectAssets, newestPublishedRelease, parseChecksums } from './check-release-assets.mjs';
 
 const INSTALLER = 'CyberGo.Setup.0.1.0-alpha.10.exe';
 const PORTABLE = 'CyberGo-Portable-0.1.0-alpha.10.exe';
@@ -84,5 +84,24 @@ describe('release asset guard', () => {
     const problems = compareChecksums(parsed, assets);
     assert.equal(problems.length, 1);
     assert.match(problems[0], /does not list/);
+  });
+
+  it('finds a draft release by tag in the release list', () => {
+    const releases = [
+      { tag_name: 'v0.1.0-alpha.11', draft: true },
+      { tag_name: 'v0.1.0-alpha.10', draft: false },
+    ];
+    assert.equal(findReleaseForTag(releases, 'v0.1.0-alpha.11')?.draft, true);
+    assert.equal(findReleaseForTag(releases, 'v0.1.0-alpha.99'), null);
+  });
+
+  it('picks the newest published release and skips drafts', () => {
+    const releases = [
+      { tag_name: 'v0.1.0-alpha.11', draft: true },
+      { tag_name: 'v0.1.0-alpha.10', draft: false },
+      { tag_name: 'v0.1.0-alpha.9', draft: false },
+    ];
+    assert.equal(newestPublishedRelease(releases)?.tag_name, 'v0.1.0-alpha.10');
+    assert.equal(newestPublishedRelease([releases[0]]), null);
   });
 });
