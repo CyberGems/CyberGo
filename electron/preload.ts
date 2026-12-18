@@ -66,6 +66,7 @@ export interface CyberGoAPI {
   onWindowVisibility: (cb: (visible: boolean) => void) => () => void;
   onConfirmFirstClose: (cb: () => void) => () => void;
   onOpenAbout: (cb: () => void) => () => void;
+  onOpenShortcuts: (cb: () => void) => () => void;
   respondFirstClose: (action: 'tray' | 'quit', remember: boolean) => Promise<boolean>;
 }
 
@@ -181,6 +182,11 @@ const api: CyberGoAPI = {
     const listener = () => cb();
     ipcRenderer.on('open-about', listener);
     return () => ipcRenderer.removeListener('open-about', listener);
+  },
+  onOpenShortcuts: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on('open-shortcuts', listener);
+    return () => ipcRenderer.removeListener('open-shortcuts', listener);
   },
   respondFirstClose: (action, remember) => ipcRenderer.invoke('first-close-choice', action, remember),
 };

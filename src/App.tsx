@@ -16,6 +16,7 @@ import CommandPalette from './components/CommandPalette';
 import QuickAdd from './components/QuickAdd';
 import SettingsModal from './components/SettingsModal';
 import AboutModal from './components/AboutModal';
+import ShortcutsModal from './components/ShortcutsModal';
 import OnboardingModal from './components/OnboardingModal';
 import UpdateNotice from './components/UpdateNotice';
 import { useUpdateNotice } from './lib/useUpdateNotice';
@@ -61,6 +62,7 @@ function MainApp() {
   const [seed, setSeed] = useState<ItemDraft | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [onboardingReplayOpen, setOnboardingReplayOpen] = useState(false);
   const [updateNotifications, setUpdateNotifications] = useState(() => localStorage.getItem(UPDATE_NOTIFICATIONS_KEY) !== 'false');
 
@@ -71,6 +73,13 @@ function MainApp() {
     setAboutCheck(0);
     setSettingsOpen(false);
     setAboutOpen(true);
+  }
+
+  function openShortcuts() {
+    setSettingsOpen(false);
+    setAboutOpen(false);
+    setPaletteOpen(false);
+    setShortcutsOpen(true);
   }
 
   function checkFromMenu() {
@@ -110,12 +119,12 @@ function MainApp() {
    */
   const dialogOpen = useRef(false);
   const showOnboarding = Boolean(boot && !boot.locked && (!boot.settings.onboardingDone || onboardingReplayOpen));
-  dialogOpen.current = Boolean(editing) || settingsOpen || aboutOpen || Boolean(confirm) || showOnboarding;
+  dialogOpen.current = Boolean(editing) || settingsOpen || aboutOpen || shortcutsOpen || Boolean(confirm) || showOnboarding;
   /**
    * Whether a dialog or a menu owns the keyboard. The list must not act on
    * the same key while one is open.
    */
-  const listShortcutsOff = Boolean(editing) || settingsOpen || aboutOpen || Boolean(confirm)
+  const listShortcutsOff = Boolean(editing) || settingsOpen || aboutOpen || shortcutsOpen || Boolean(confirm)
     || Boolean(closeDialog) || Boolean(contextMenu) || paletteOpen || showOnboarding || fieldMenuOpen;
 
   /** Runs a promise that nobody waits for, so a failure never becomes an unhandled rejection. */
@@ -167,6 +176,8 @@ function MainApp() {
       setCloseDialog(true);
     });
     const stopAbout = api.onOpenAbout(openAbout);
+    // The tray Help menu asks for the shortcuts sheet after showing the window.
+    const stopShortcuts = api.onOpenShortcuts(openShortcuts);
     // The toggle of the toolbar mirrors the floating window: every show and
     // every hide, from any entry point, lands here.
     const reminderVisibility = api.onReminderVisibility(setRemindersVisible);
@@ -174,7 +185,7 @@ function MainApp() {
     const visibility = api.onWindowVisibility(() => {
       window.dispatchEvent(new Event('cybergo:window-visibility'));
     });
-    return () => { off(); open(); focusQuick(); confirmClose(); stopAbout(); reminderVisibility(); visibility(); };
+    return () => { off(); open(); focusQuick(); confirmClose(); stopAbout(); stopShortcuts(); reminderVisibility(); visibility(); };
   }, [api, reload]);
 
   /** The answer to the question of what to do when the window is closed. */
@@ -189,6 +200,15 @@ function MainApp() {
         if (dialogOpen.current) return;
         event.preventDefault();
         setPaletteOpen(true);
+      }
+      // Ctrl+/ opens the shortcuts sheet. It never fires while typing in a
+      // field or from a menu, where the key belongs to the control.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === '/') {
+        if (dialogOpen.current) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest('input, textarea, select, [contenteditable="true"], [role="menu"]')) return;
+        event.preventDefault();
+        setShortcutsOpen(true);
       }
       // The suite convention: F1 opens the About dialog of the app.
       if (event.key === 'F1') {
@@ -491,6 +511,7 @@ function MainApp() {
           menuLabels={copy}
           lockAvailable={boot.hasPassword}
           onOpenAbout={openAbout}
+          onOpenShortcuts={openShortcuts}
           onCheckUpdates={checkFromMenu}
           updateVersion={update.offer?.release.latest}
           onOpenUpdate={update.show}
@@ -806,6 +827,9 @@ function MainApp() {
             <button className={`btn ${confirm.danger ? 'btn-danger' : 'btn-primary'}`} onClick={() => { confirm.run(); setConfirm(null); }}>{confirm.action}<EnterGlyph /></button>
           </div>
         </DialogPanel>
+      )}
+      {shortcutsOpen && (
+        <ShortcutsModal copy={copy} onClose={() => setShortcutsOpen(false)} />
       )}
       </div>
       <TextContextMenu copy={copy} onOpenChange={setFieldMenuOpen} />

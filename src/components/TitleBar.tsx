@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Bell, BookOpen, ChevronDown, ClipboardCopy, Download, Globe, Heart, HelpCircle, Info, Lock, Minus, MoreHorizontal, Power, Star, Tag, X, Zap } from 'lucide-react';
+import { ArrowDown, Bell, BookOpen, ChevronDown, ClipboardCopy, Download, Globe, Heart, HelpCircle, Info, Keyboard, Lock, Minus, MoreHorizontal, Power, Star, Tag, X, Zap } from 'lucide-react';
 import type { Copy } from '../i18n';
 import { platformLabel } from '../lib/format';
 import Tooltip from './Tooltip';
@@ -35,7 +35,7 @@ const DONATE_URL = 'https://github.com/CyberGems/CyberGo#%EF%B8%8F-donate';
 type MoreSectionId = 'actions' | 'help';
 
 type MoreRow =
-  | { id: string; icon: ReactNode; label: string; shortcut?: string; run: () => void }
+  | { id: string; icon: ReactNode; label: string; shortcut?: string; keyShortcuts?: string; run: () => void }
   | { id: string; divider: true };
 
 export default function TitleBar({
@@ -49,6 +49,7 @@ export default function TitleBar({
   menuLabels,
   lockAvailable = false,
   onOpenAbout,
+  onOpenShortcuts,
   onCheckUpdates,
   updateVersion,
   onOpenUpdate,
@@ -73,6 +74,7 @@ export default function TitleBar({
   /** The lock action needs a password to exist. */
   lockAvailable?: boolean;
   onOpenAbout?: () => void;
+  onOpenShortcuts?: () => void;
   onCheckUpdates?: () => void;
   updateVersion?: string;
   onOpenUpdate?: () => void;
@@ -312,6 +314,16 @@ export default function TitleBar({
         { id: 'faq', icon: <HelpCircle size={14} />, label: labels.helpFaq, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/wiki/FAQ'); } },
         { id: 'changelog', icon: <Tag size={14} />, label: labels.helpChangelog, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/releases'); } },
         { id: 'website', icon: <Globe size={14} />, label: labels.helpWebsite, run: () => { setMenuOpen(false); void api.openExternal('https://cybergems.org/'); } },
+        {
+          id: 'shortcuts',
+          icon: <Keyboard size={14} />,
+          label: labels.keyboardShortcuts,
+          shortcut: 'Ctrl+/',
+          keyShortcuts: 'Control+/',
+          // The menu item unmounts with the menu, so the focus goes back to
+          // the button that stays on screen before the sheet takes over.
+          run: () => { document.getElementById('more-menu-button')?.focus(); setMenuOpen(false); onOpenShortcuts?.(); },
+        },
         { id: 'diagnostics', icon: <ClipboardCopy size={14} />, label: labels.about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnostics(); } },
         { id: 'help-divider', divider: true },
         { id: 'about', icon: <Info size={14} />, label: labels.aboutEntry, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
@@ -323,7 +335,7 @@ export default function TitleBar({
   function renderRow(row: MoreRow) {
     if ('divider' in row) return <div key={row.id} className="more-menu-divider" />;
     return (
-      <button key={row.id} type="button" className="menu-item" onClick={row.run}>
+      <button key={row.id} type="button" className="menu-item" onClick={row.run} aria-keyshortcuts={row.keyShortcuts}>
         {row.icon}
         <span style={{ flex: 1 }}>{row.label}</span>
         {row.shortcut && <span className="more-menu-shortcut">{row.shortcut}</span>}
@@ -366,6 +378,7 @@ export default function TitleBar({
         <Tooltip label={labels.moreOptions} shortcut="Alt+M" placement="bottom">
           <button
             type="button"
+            id="more-menu-button"
             ref={burgerRef}
             className={`btn-icon${menuOpen ? ' is-open' : ''}`}
             aria-haspopup="menu"

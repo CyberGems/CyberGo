@@ -1497,6 +1497,11 @@ ipcMain.on('tray-menu-action', (_event, action: string, payload?: { site?: strin
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-about');
     return;
   }
+  if (action === 'shortcuts') {
+    showMain();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-shortcuts');
+    return;
+  }
   if (action === 'reminders') {
     void evaluateReminders('show');
     return;
