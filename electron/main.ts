@@ -17,7 +17,7 @@ import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, 
 import { TINT_IDS, tintVars } from '../src/lib/tints';
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
-import { loginItemArgs, startsHidden } from './startup';
+import { LOGIN_ITEM_NAME, loginItemArgs, reconcileOpenAtLogin, startsHidden } from './startup';
 import { findReleaseInstaller, UpdateInstaller, type ReleaseInstaller } from './updater';
 import { copyOf } from '../src/i18n';
 import { intlLocale, resolveLanguage } from '../shared/languages';
@@ -57,6 +57,9 @@ if (verify) {
   }
 }
 const isPortable = isPortableBuild();
+// Test and verification profiles must never read or write the machine's real
+// login registration; they are isolated throwaway databases.
+const skipLoginItemSync = verify || userDataOverride() !== null;
 
 let mainWindow: BrowserWindow | null = null;
 let reminderWindow: BrowserWindow | null = null;
@@ -208,6 +211,10 @@ function flushNavigate() {
   mainWindow.webContents.send('open-item', id);
 }
 
+function loginItemPath(): string {
+  return portableExecutableFile() || process.execPath;
+}
+
 /**
  * Registers or removes the login item.
  *
@@ -215,12 +222,29 @@ function flushNavigate() {
  * tray, so a launch at login never pops the window open.
  */
 function applyLogin() {
+  if (skipLoginItemSync) return;
   const settings = db.readSettings(locale());
   app.setLoginItemSettings({
     openAtLogin: settings.openAtLogin,
-    path: portableExecutableFile() || process.execPath,
+    path: loginItemPath(),
     args: loginItemArgs(path.resolve(app.getAppPath()), app.isPackaged, settings.startMinimized),
+    name: LOGIN_ITEM_NAME,
   });
+}
+
+/**
+ * The OS registration is the source of truth: the installer can create it
+ * before the database exists, and Task Manager or Windows Settings can disable
+ * it later. Reconcile the stored setting before applyLogin writes it back.
+ */
+function reconcileLoginFromOs() {
+  if (skipLoginItemSync || process.platform !== 'win32') return;
+  const osState = app.getLoginItemSettings({ path: loginItemPath() });
+  const settings = db.readSettings(locale());
+  const reconciled = reconcileOpenAtLogin(settings.openAtLogin, osState.launchItems);
+  if (!reconciled.changed) return;
+  db.applySettingsPatch({ openAtLogin: reconciled.openAtLogin });
+  db.flush();
 }
 
 function backupsDir() {
@@ -1708,7 +1732,12 @@ ipcMain.on('tray-pin-tip-open-settings', (event, dontShow: boolean) => {
 });
 
 function registerIpc() {
-  ipcMain.handle('bootstrap:get', () => snapshot());
+  ipcMain.handle('bootstrap:get', () => {
+    // Settings reads its snapshot from here, so mirror changes made in Task
+    // Manager or Windows Settings before handing the state to the renderer.
+    reconcileLoginFromOs();
+    return snapshot();
+  });
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     electron: process.versions.electron || '',
@@ -2390,8 +2419,9 @@ if (!gotLock) {
         remindMinutes: 0,
       });
     }
-    const settings = db.readSettings(locale());
+    reconcileLoginFromOs();
     applyLogin();
+    const settings = db.readSettings(locale());
     sessionLocked = db.hasPassword() && settings.lockOnLaunch;
     maybeAutoBackup();
     registerIpc();

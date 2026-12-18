@@ -563,7 +563,7 @@ function MainApp() {
               <button className="icon-btn" aria-label={copy.lock} onClick={() => detach(api.lock(), 'lock the app')}><Lock size={15} /></button>
             </Tooltip>
             <Tooltip label={copy.settings} placement="bottom">
-              <button className="icon-btn" aria-label={copy.settings} onClick={() => setSettingsOpen(true)}><Settings size={15} /></button>
+              <button className="icon-btn" aria-label={copy.settings} onClick={() => { setSettingsOpen(true); reload(); }}><Settings size={15} /></button>
             </Tooltip>
           </div>
         </div>
