@@ -24,7 +24,8 @@
     "typecheck": "tsc --noEmit",
     "lint:hooks": "eslint . --max-warnings 0",
     "test:e2e:desktop": "node scripts/e2e-desktop.mjs",
-    "test:keyboard": "node scripts/e2e-keyboard.mjs"
+    "test:keyboard": "node scripts/e2e-keyboard.mjs",
+    "test:installer": "node scripts/test-installer-startup.mjs"
   },
   "build": {
     "appId": "com.cybergo.app",

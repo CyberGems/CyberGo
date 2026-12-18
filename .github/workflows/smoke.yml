@@ -39,3 +39,7 @@ jobs:
       # binary, so Playwright's bundled Chromium is not used.
       - name: Run the desktop end-to-end test
         run: npm run test:e2e:desktop
+      # Compiles the real NSIS hook around isolated registry keys and drives
+      # its checkbox page; the cache may download the NSIS toolchain first.
+      - name: Test the NSIS startup hook in isolation
+        run: npm run test:installer

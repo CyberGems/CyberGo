@@ -55,9 +55,16 @@ LangString instStartWithWindowsDesc 1046 "Inicia o CyberGo na bandeja do sistema
 ; The login item must match Electron's registration exactly: the Run value is
 ; named after the AppUserModelId, and StartupApproved controls whether Windows
 ; launches it. Keep these in sync with LOGIN_ITEM_NAME in electron/startup.ts.
+; Test harnesses may predefine these keys to keep their registry writes isolated.
+!ifndef CG_RUN_KEY
 !define CG_RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!endif
+!ifndef CG_STARTUP_APPROVED_KEY
 !define CG_STARTUP_APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+!endif
+!ifndef CG_RUN_VALUE
 !define CG_RUN_VALUE "com.cybergo.app"
+!endif
 
 ; Initial Start with Windows opt-in. Fresh installs default to unchecked; an
 ; in-place upgrade mirrors an existing Run entry. Updates and silent installs
@@ -77,10 +84,12 @@ LangString instStartWithWindowsDesc 1046 "Inicia o CyberGo na bandeja do sistema
       Abort
     ${EndIf}
     StrCpy $CyberGoStartupPageShown 1
-    StrCpy $CyberGoStartupExistingHidden 0
+    ; A fresh profile defaults to Start minimized, so a checked box writes
+    ; --hidden. An existing Run entry keeps whatever shape it already had.
+    StrCpy $CyberGoStartupExistingHidden 1
     ReadRegStr $CyberGoStartupExisting HKCU "${CG_RUN_KEY}" "${CG_RUN_VALUE}"
     ${If} $CyberGoStartupExisting != ""
-      StrLen $0 $CyberGoStartupExisting
+      StrCpy $CyberGoStartupExistingHidden 0
       StrCpy $1 $CyberGoStartupExisting 9 -9
       ${If} $1 == " --hidden"
         StrCpy $CyberGoStartupExistingHidden 1
