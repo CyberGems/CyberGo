@@ -210,11 +210,19 @@ See [How Do You Use CyberGo?](https://github.com/CyberGems/CyberGo/wiki/How-Do-Y
 
 ## 🛠️ Tech Stack & Architecture
 
-### Requirements
+### System Requirements
 
-- Windows 10 or Windows 11, 64-bit
-- [Node.js](https://nodejs.org/) 20 LTS or newer
-- npm
+| Requirement | Minimum |
+|---|---|
+| **Operating system** | Windows 10 or Windows 11, 64-bit |
+| **Architecture** | x64 |
+| **Processor** | Dual-core 2 GHz or equivalent |
+| **Memory** | 4 GB |
+| **Disk space** | ~150 MB |
+| **Runtime** | None (Electron bundles all dependencies) |
+| **Privileges** | Standard user |
+
+For building from source: Node.js 20 LTS or newer with npm.
 
 ### Install and run
 
