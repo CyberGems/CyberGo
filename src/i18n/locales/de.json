@@ -519,6 +519,8 @@
     }
   },
   "showWelcomeGuide": "Willkommenshilfe anzeigen",
+  "welcomeGuideTitle": "Willkommenshilfe",
+  "welcomeGuideDesc": "Die Ersteinrichtung jederzeit erneut öffnen.",
   "onboarding": {
     "steps": {
       "welcome": "Willkommen",
@@ -530,10 +532,9 @@
     "step1Language": "Sprache der Oberfläche",
     "step1Theme": "Visuelles Design",
     "step2Title": "Erinnerungen und schnelle Erfassung",
-    "step2Sub": "Wähle, wo Erinnerungen erscheinen und wie CyberGo mit Windows startet.",
+    "step2Sub": "Wähle, wo Erinnerungen erscheinen und ob dabei ein Ton abgespielt wird.",
     "step2Position": "Position der Erinnerungen",
     "step2Sound": "Ton bei Erinnerungen abspielen",
-    "step2Startup": "CyberGo beim Start von Windows öffnen",
     "step2HotkeyHint": "Globale schnelle Erfassung: Drücke Alt+G in einer beliebigen App, um sofort eine Aufgabe oder einen Termin anzulegen.",
     "step3Title": "Deine Agenda ist bereit",
     "step3Sub": "Alles bleibt lokal auf deinem Computer gespeichert, ohne Konten oder Cloud.",
@@ -544,7 +545,8 @@
     "skip": "Überspringen",
     "back": "Zurück",
     "next": "Weiter",
-    "finish": "Loslegen"
+    "finish": "Loslegen",
+    "saveError": "CyberGo konnte das Setup nicht speichern. Bitte versuche es erneut."
   },
   "tray": {
     "show": "CyberGo anzeigen",

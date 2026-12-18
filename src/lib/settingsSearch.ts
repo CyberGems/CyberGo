@@ -75,7 +75,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: 'general.welcomeGuide',
     tab: 'general',
-    texts: (copy) => [copy.showWelcomeGuide],
+    texts: (copy) => [copy.welcomeGuideTitle, copy.welcomeGuideDesc, copy.showWelcomeGuide],
   },
   {
     id: 'notifications.sound',

@@ -648,7 +648,11 @@ export default function SettingsModal({
               </button>
             )}
             {visible('general.welcomeGuide') && (
-              <div className="row-actions" style={{ justifyContent: 'flex-start' }} data-settings-search-unit="general.welcomeGuide">
+              <div className="settings-welcome-guide" data-settings-search-unit="general.welcomeGuide">
+                <div className="settings-welcome-guide-copy">
+                  <strong>{copy.welcomeGuideTitle}</strong>
+                  <small>{copy.welcomeGuideDesc}</small>
+                </div>
                 <button type="button" className="btn" onClick={() => { onClose(); onOpenOnboarding(); }}>
                   {copy.showWelcomeGuide}
                 </button>

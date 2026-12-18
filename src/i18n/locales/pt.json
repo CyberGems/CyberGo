@@ -520,6 +520,8 @@
     }
   },
   "showWelcomeGuide": "Mostrar guia de boas-vindas",
+  "welcomeGuideTitle": "Guia de boas-vindas",
+  "welcomeGuideDesc": "Reabra a configuração inicial quando quiser.",
   "onboarding": {
     "steps": {
       "welcome": "Boas-vindas",
@@ -531,10 +533,9 @@
     "step1Language": "Idioma da interface",
     "step1Theme": "Tema visual",
     "step2Title": "Lembretes e captura rápida",
-    "step2Sub": "Escolha onde os lembretes aparecem e como o CyberGo inicia com o Windows.",
+    "step2Sub": "Escolha onde os lembretes aparecem e se tocam um som.",
     "step2Position": "Posição dos lembretes",
     "step2Sound": "Tocar som nos lembretes",
-    "step2Startup": "Abrir o CyberGo ao iniciar o Windows",
     "step2HotkeyHint": "Captura rápida global: pressione Alt+G em qualquer app para adicionar uma tarefa ou evento na hora.",
     "step3Title": "Sua agenda está pronta",
     "step3Sub": "Tudo fica salvo localmente no seu computador, sem contas nem nuvem.",
@@ -545,7 +546,8 @@
     "skip": "Pular",
     "back": "Voltar",
     "next": "Avançar",
-    "finish": "Começar"
+    "finish": "Começar",
+    "saveError": "O CyberGo não conseguiu salvar a configuração inicial. Tente novamente."
   },
   "tray": {
     "show": "Mostrar o CyberGo",

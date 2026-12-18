@@ -520,6 +520,8 @@
     }
   },
   "showWelcomeGuide": "Afficher le guide de bienvenue",
+  "welcomeGuideTitle": "Guide de bienvenue",
+  "welcomeGuideDesc": "Rouvrez la configuration initiale quand vous le souhaitez.",
   "onboarding": {
     "steps": {
       "welcome": "Bienvenue",
@@ -531,10 +533,9 @@
     "step1Language": "Langue de l’interface",
     "step1Theme": "Thème visuel",
     "step2Title": "Rappels et saisie rapide",
-    "step2Sub": "Choisissez où apparaissent les rappels et comment CyberGo démarre avec Windows.",
+    "step2Sub": "Choisissez où apparaissent les rappels et s’ils jouent un son.",
     "step2Position": "Position des rappels",
     "step2Sound": "Jouer un son avec les rappels",
-    "step2Startup": "Lancer CyberGo au démarrage de Windows",
     "step2HotkeyHint": "Saisie rapide globale : appuyez sur Alt+G depuis n’importe quelle app pour ajouter une tâche ou un événement immédiatement.",
     "step3Title": "Votre agenda est prêt",
     "step3Sub": "Tout reste stocké localement sur votre ordinateur, sans compte ni cloud.",
@@ -545,7 +546,8 @@
     "skip": "Passer",
     "back": "Retour",
     "next": "Suivant",
-    "finish": "Commencer"
+    "finish": "Commencer",
+    "saveError": "CyberGo n’a pas pu enregistrer la configuration initiale. Veuillez réessayer."
   },
   "tray": {
     "show": "Afficher CyberGo",

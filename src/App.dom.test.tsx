@@ -576,3 +576,28 @@ test('the settings search field opens the app text context menu', async () => {
   assert.equal(document.querySelector('[role="dialog"]'), null);
   await view.unmount();
 });
+
+test('the welcome guide reopens from Settings without marking onboarding again', async () => {
+  const { view, patches } = await render({ settings: { onboardingDone: true } });
+  const settingsDialog = await openSettings();
+  const row = settingsDialog.querySelector<HTMLElement>('.settings-welcome-guide');
+  assert.notEqual(row, null);
+  assert.equal(row!.textContent?.includes(copy.welcomeGuideTitle), true);
+  assert.equal(row!.textContent?.includes(copy.welcomeGuideDesc), true);
+
+  const show = Array.from(row!.querySelectorAll<HTMLButtonElement>('button'))
+    .find((button) => button.textContent === copy.showWelcomeGuide)!;
+  await click(show);
+  await flushFrames();
+
+  const onboarding = document.querySelector<HTMLElement>('[role="dialog"]');
+  assert.notEqual(onboarding, null);
+  assert.equal(onboarding!.querySelector('.onboarding-title')?.textContent, copy.onboarding.step1Title);
+  assert.equal(onboarding!.querySelector('.onboarding-steps li[aria-current="step"]')?.textContent, copy.onboarding.steps.welcome);
+
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+  assert.deepEqual(patches, []);
+  await view.unmount();
+});
