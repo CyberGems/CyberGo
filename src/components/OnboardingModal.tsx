@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Bell, Check, CheckCircle2, Keyboard, Lock, X } from 'lucide-react';
 import type { Copy } from '../i18n';
 import type { PublicSettings, ReminderPosition, ThemeId } from '@shared/types';
@@ -33,6 +33,8 @@ export default function OnboardingModal({
   const api = window.cyberGoAPI;
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   const steps = [
     copy.onboarding.steps.welcome,
@@ -40,31 +42,43 @@ export default function OnboardingModal({
     copy.onboarding.steps.ready,
   ];
 
-  async function patch(partial: Partial<PublicSettings>) {
-    try {
-      const saved = await api.patchSettings(partial);
-      // The wizard renders before the app's own reload runs, so the click has
-      // to repaint here: waiting for the broadcast leaves the old palette on
-      // screen while the choice is already saved.
-      if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint);
-    } catch (error) {
-      console.error('CyberGo could not save onboarding setting', error);
-    }
+  function patch(partial: Partial<PublicSettings>): Promise<void> {
+    // Settings saves are serialized so rapid clicks cannot land out of order.
+    const next = saveQueue.current.then(async () => {
+      try {
+        const saved = await api.patchSettings(partial);
+        // The wizard renders before the app's own reload runs, so the click has
+        // to repaint here: waiting for the broadcast leaves the old palette on
+        // screen while the choice is already saved.
+        if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint);
+        setSaveError(false);
+      } catch (error) {
+        console.error('CyberGo could not save onboarding setting', error);
+        setSaveError(true);
+      }
+    });
+    saveQueue.current = next;
+    return next;
   }
 
   async function finish() {
     if (busy) return;
     setBusy(true);
+    setSaveError(false);
     try {
       if (!settings.onboardingDone) {
         await api.patchSettings({ onboardingDone: true });
       }
     } catch (error) {
+      // Keep the wizard open so the user can retry instead of being left
+      // stuck behind a pending flag that the app would show again.
       console.error('CyberGo could not mark onboarding done', error);
-    } finally {
       setBusy(false);
-      onClose();
+      setSaveError(true);
+      return;
     }
+    setBusy(false);
+    onClose();
   }
 
   useModalKeys(true, {
@@ -94,20 +108,21 @@ export default function OnboardingModal({
           <span>CyberGo</span>
         </div>
 
-        <div className="onboarding-steps" aria-hidden="true">
+        <ol className="onboarding-steps">
           {steps.map((label, index) => (
-            <div
+            <li
               key={label}
               className={`onboarding-step-pill ${index === step ? 'is-active' : index < step ? 'is-done' : ''}`}
+              aria-current={index === step ? 'step' : undefined}
             >
               <span className="onboarding-step-dot" />
               <span>{label}</span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
 
         <Tooltip label={copy.close} placement="left">
-          <button type="button" className="modal-close" onClick={() => void finish()} aria-label={copy.close}>
+          <button type="button" className="modal-close" onClick={() => void finish()} aria-label={copy.close} disabled={busy}>
             <X size={16} />
           </button>
         </Tooltip>
@@ -124,12 +139,13 @@ export default function OnboardingModal({
 
             <div className="onboarding-group">
               <span className="onboarding-label">{copy.onboarding.step1Language}</span>
-              <div className="onboarding-lang-grid">
+              <div className="onboarding-lang-grid" role="group" aria-label={copy.onboarding.step1Language}>
                 {LANGUAGE_OPTIONS.map((option) => (
                   <button
                     key={option.value}
                     type="button"
                     lang={option.value}
+                    aria-pressed={settings.language === option.value}
                     className={`onboarding-choice ${settings.language === option.value ? 'is-active' : ''}`}
                     onClick={() => void patch({ language: option.value })}
                   >
@@ -173,11 +189,12 @@ export default function OnboardingModal({
 
             <div className="onboarding-group">
               <span className="onboarding-label">{copy.onboarding.step1Theme}</span>
-              <div className="themes">
+              <div className="themes" role="group" aria-label={copy.onboarding.step1Theme}>
                 {themes.map((theme) => (
                   <button
                     key={theme.id}
                     type="button"
+                    aria-pressed={settings.theme === theme.id}
                     className={`theme-card onboarding-theme-card ${settings.theme === theme.id ? 'on' : ''}`}
                     onClick={() => void patch({ theme: theme.id })}
                   >
@@ -237,22 +254,6 @@ export default function OnboardingModal({
                   />
                   <span>{copy.onboarding.step2Sound}</span>
                 </label>
-                <label className="onboarding-check-card">
-                  <input
-                    type="checkbox"
-                    checked={settings.openAtLogin}
-                    onChange={(event) => void patch({ openAtLogin: event.target.checked })}
-                  />
-                  <span>{copy.onboarding.step2Startup}</span>
-                </label>
-                <label className="onboarding-check-card">
-                  <input
-                    type="checkbox"
-                    checked={settings.startMinimized}
-                    onChange={(event) => void patch({ startMinimized: event.target.checked })}
-                  />
-                  <span>{copy.startMinimized}</span>
-                </label>
                 <div className="onboarding-hotkey-note">
                   <Keyboard size={15} />
                   <span>{copy.onboarding.step2HotkeyHint}</span>
@@ -290,8 +291,14 @@ export default function OnboardingModal({
         )}
       </div>
 
+      {saveError && (
+        <p className="onboarding-error" role="alert">
+          {copy.onboarding.saveError}
+        </p>
+      )}
+
       <div className="onboarding-footer">
-        <button type="button" className="btn onboarding-skip" onClick={() => void finish()}>
+        <button type="button" className="btn onboarding-skip" onClick={() => void finish()} disabled={busy}>
           {copy.onboarding.skip}
           <EscHint />
         </button>
@@ -302,6 +309,7 @@ export default function OnboardingModal({
               type="button"
               className="btn"
               onClick={() => setStep((current) => (current > 0 ? ((current - 1) as 0 | 1 | 2) : current))}
+              disabled={busy}
             >
               {copy.onboarding.back}
             </button>
@@ -311,6 +319,7 @@ export default function OnboardingModal({
               type="button"
               className="btn btn-primary"
               onClick={() => setStep((current) => (current < 2 ? ((current + 1) as 0 | 1 | 2) : current))}
+              disabled={busy}
             >
               <span>{copy.onboarding.next}</span>
               <EnterGlyph />

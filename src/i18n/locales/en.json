@@ -519,6 +519,8 @@
     }
   },
   "showWelcomeGuide": "Show welcome guide",
+  "welcomeGuideTitle": "Welcome guide",
+  "welcomeGuideDesc": "Reopen the first-run setup whenever you want.",
   "onboarding": {
     "steps": {
       "welcome": "Welcome",
@@ -530,10 +532,9 @@
     "step1Language": "Interface language",
     "step1Theme": "Visual theme",
     "step2Title": "Reminders & quick capture",
-    "step2Sub": "Pick where reminder popups appear and how CyberGo starts with Windows.",
+    "step2Sub": "Pick where reminder popups appear and whether they play a sound.",
     "step2Position": "Reminder position",
     "step2Sound": "Play sound with reminders",
-    "step2Startup": "Launch CyberGo when Windows starts",
     "step2HotkeyHint": "Global quick capture: press Alt+G from any app to add a task or event right away.",
     "step3Title": "Your agenda is ready",
     "step3Sub": "Everything stays stored locally on your computer with no accounts or cloud.",
@@ -544,7 +545,8 @@
     "skip": "Skip",
     "back": "Back",
     "next": "Next",
-    "finish": "Get started"
+    "finish": "Get started",
+    "saveError": "CyberGo could not save your setup. Please try again."
   },
   "tray": {
     "show": "Show CyberGo",

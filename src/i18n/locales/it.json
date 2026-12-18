@@ -520,6 +520,8 @@
     }
   },
   "showWelcomeGuide": "Mostra guida di benvenuto",
+  "welcomeGuideTitle": "Guida di benvenuto",
+  "welcomeGuideDesc": "Riapri la configurazione iniziale quando vuoi.",
   "onboarding": {
     "steps": {
       "welcome": "Benvenuto",
@@ -531,10 +533,9 @@
     "step1Language": "Lingua dell’interfaccia",
     "step1Theme": "Tema visivo",
     "step2Title": "Promemoria e cattura rapida",
-    "step2Sub": "Scegli dove compaiono i promemoria e come CyberGo si avvia con Windows.",
+    "step2Sub": "Scegli dove compaiono i promemoria e se riproducono un suono.",
     "step2Position": "Posizione dei promemoria",
     "step2Sound": "Riproduci suono con i promemoria",
-    "step2Startup": "Avvia CyberGo all’avvio di Windows",
     "step2HotkeyHint": "Cattura rapida globale: premi Alt+G da qualsiasi app per aggiungere subito un’attività o un evento.",
     "step3Title": "La tua agenda è pronta",
     "step3Sub": "Tutto resta salvato localmente sul tuo computer, senza account né cloud.",
@@ -545,7 +546,8 @@
     "skip": "Salta",
     "back": "Indietro",
     "next": "Avanti",
-    "finish": "Inizia"
+    "finish": "Inizia",
+    "saveError": "CyberGo non è riuscito a salvare la configurazione iniziale. Riprova."
   },
   "tray": {
     "show": "Mostra CyberGo",

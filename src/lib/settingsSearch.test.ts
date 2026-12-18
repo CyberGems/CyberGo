@@ -66,6 +66,7 @@ test('indexes labels, help text, option labels, buttons and tab names', () => {
   assert.equal(ids('restore').includes('data.backupList'), true);
   assert.equal(ids('position').includes('notifications.display'), true);
   assert.equal(ids('history').includes('security.accessLog'), true);
+  assert.equal(ids('welcome').includes('general.welcomeGuide'), true);
   const byTab = matchSettingsSearch('backup', en, context);
   assert.equal(byTab.matchedTabs.has('data'), true);
   assert.equal(byTab.matchedTabs.has('notifications'), false);
