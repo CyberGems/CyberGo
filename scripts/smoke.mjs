@@ -228,6 +228,48 @@ if (
 }
 console.log('SMOKE PASS CyberGo settings search wiring');
 
+// Keyboard shortcuts sheet: the sheet, Help menu entry and tray action are
+// wired to the same modal, and the renderer receives the tray request.
+const shortcutsModalPath = path.resolve('src/components/ShortcutsModal.tsx');
+const shortcutsSheetPath = path.resolve('src/lib/shortcutsSheet.ts');
+const titleBarSource = fs.readFileSync(path.resolve('src/components/TitleBar.tsx'), 'utf8');
+const preloadSource = fs.readFileSync(path.resolve('electron/preload.ts'), 'utf8');
+const trayMenuSource = fs.readFileSync(path.resolve('public/tray/tray-menu.js'), 'utf8');
+if (!fs.existsSync(shortcutsModalPath) || !fs.existsSync(shortcutsSheetPath)) {
+  console.error('SMOKE FAIL CyberGo keyboard shortcuts sheet files missing');
+  process.exit(1);
+}
+const shortcutsModalSource = fs.readFileSync(shortcutsModalPath, 'utf8');
+const shortcutsSheetSource = fs.readFileSync(shortcutsSheetPath, 'utf8');
+if (
+  !shortcutsModalSource.includes('DialogPanel')
+  || !shortcutsModalSource.includes('useModalKeys(true')
+  || !shortcutsModalSource.includes('onBackdropMouseDown={onClose}')
+  || ![
+    "id: 'openSheet'",
+    "id: 'commandPalette'",
+    "id: 'listMove'",
+    "id: 'settingsSearch'",
+    "id: 'dialogConfirm'",
+  ].every((anchor) => shortcutsSheetSource.includes(anchor))
+) {
+  console.error('SMOKE FAIL CyberGo keyboard shortcuts sheet wiring missing');
+  process.exit(1);
+}
+if (
+  !titleBarSource.includes('onOpenShortcuts')
+  || !titleBarSource.includes('labels.keyboardShortcuts')
+  || !mainTs.includes("action === 'shortcuts'")
+  || !mainTs.includes("webContents.send('open-shortcuts')")
+  || !preloadSource.includes("ipcRenderer.on('open-shortcuts'")
+  || !trayMenuSource.includes("action: 'shortcuts'")
+  || !trayMenuSource.includes("label: t('keyboardShortcuts')")
+) {
+  console.error('SMOKE FAIL CyberGo keyboard shortcuts Help and tray wiring missing');
+  process.exit(1);
+}
+console.log('SMOKE PASS CyberGo keyboard shortcuts sheet wiring');
+
 // The login item starts the app in the tray. If the flag or its wiring is
 // lost, the window pops open at every login without anything failing.
 if (

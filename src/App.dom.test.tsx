@@ -85,6 +85,7 @@ interface RenderOptions {
 function createApi(options: RenderOptions = {}) {
   const calls: string[] = [];
   let confirmFirstClose: (() => void) | null = null;
+  let openShortcutsListener: (() => void) | null = null;
   const saved: ItemDraft[] = [];
   const patches: Record<string, unknown>[] = [];
   const base: Record<string, unknown> = {
@@ -101,6 +102,10 @@ function createApi(options: RenderOptions = {}) {
     onConfirmFirstClose: (callback: () => void) => {
       confirmFirstClose = callback;
       return () => {};
+    },
+    onOpenShortcuts: (callback: () => void) => {
+      openShortcutsListener = callback;
+      return () => { openShortcutsListener = null; };
     },
     respondFirstClose: async (action: string, remember: boolean) => {
       calls.push(`close:${action}:${remember}`);
@@ -137,7 +142,13 @@ function createApi(options: RenderOptions = {}) {
     },
   });
   (dom.window as unknown as { cyberGoAPI: unknown }).cyberGoAPI = api;
-  return { calls, saved, patches, confirmFirstClose: () => confirmFirstClose!() };
+  return {
+    calls,
+    saved,
+    patches,
+    confirmFirstClose: () => confirmFirstClose!(),
+    openShortcutsRequest: () => openShortcutsListener?.(),
+  };
 }
 
 async function render(options: RenderOptions = {}) {
@@ -157,9 +168,9 @@ function selectedRows() {
   return rows().filter((row) => row.classList.contains('selected')).map((row) => row.getAttribute('data-id'));
 }
 
-function press(key: string) {
+function press(key: string, init: KeyboardEventInit = {}, target: HTMLElement = document.body) {
   return act(async () => {
-    document.body.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
   });
 }
 
@@ -599,5 +610,172 @@ test('the welcome guide reopens from Settings without marking onboarding again',
   await flushFrames();
   assert.equal(document.querySelector('[role="dialog"]'), null);
   assert.deepEqual(patches, []);
+  await view.unmount();
+});
+
+async function openShortcutsWithKeyboard() {
+  await press('/', { ctrlKey: true });
+  await flushFrames();
+  const dialog = document.querySelector<HTMLElement>('.shortcuts-sheet');
+  assert.notEqual(dialog, null);
+  return dialog!;
+}
+
+test('Ctrl+/ opens the shortcuts sheet, filters it and restores focus on close', async () => {
+  const { view } = await render();
+  const toolbarSearch = document.querySelector<HTMLInputElement>('input.search')!;
+  await act(async () => toolbarSearch.focus());
+  await press('/', { ctrlKey: true }, toolbarSearch);
+  assert.equal(document.querySelector('.shortcuts-sheet'), null, 'Ctrl+/ must not fire while typing in a field');
+
+  const row = rows()[0];
+  await act(async () => row.focus());
+  const dialog = await openShortcutsWithKeyboard();
+
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  const titleId = dialog.getAttribute('aria-labelledby');
+  assert.ok(titleId, 'the dialog needs a labelled title');
+  assert.equal(document.getElementById(titleId!)?.textContent, copy.shortcutsSheet.title);
+  assert.equal(dialog.querySelector('.shortcuts-sheet-heading p')?.textContent, copy.shortcutsSheet.subtitle);
+  assert.equal(dialog.querySelector('.shortcuts-sheet-group h3')?.textContent, copy.shortcutsSheet.groups.general);
+  assert.ok(dialog.textContent?.includes(copy.shortcutsSheet.items.openSheet));
+
+  const search = dialog.querySelector<HTMLInputElement>('input[type="search"]')!;
+  assert.equal(document.activeElement, search);
+  assert.equal(search.getAttribute('placeholder'), copy.shortcutsSheet.searchPlaceholder);
+  assert.equal(search.getAttribute('aria-label'), copy.shortcutsSheet.searchLabel);
+
+  await typeInto(search, 'palette');
+  const paletteGroups = [...dialog.querySelectorAll('.shortcuts-sheet-group')];
+  assert.equal(paletteGroups.length, 2, 'General and Command palette both mention palette');
+  assert.ok(paletteGroups.some((group) => group.querySelector('h3')?.textContent === copy.shortcutsSheet.groups.palette));
+  assert.ok(dialog.textContent?.includes(copy.shortcutsSheet.items.commandPalette));
+
+  await typeInto(search, 'zzzz-not-a-shortcut');
+  assert.equal(dialog.querySelector('.shortcuts-sheet-empty')?.textContent?.trim(), copy.shortcutsSheet.noResults);
+
+  await press('Escape');
+  await flushFrames();
+  assert.notEqual(document.querySelector('.shortcuts-sheet'), null, 'Escape clears the search first');
+  assert.equal(search.value, '');
+  assert.equal(document.activeElement, search);
+
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('.shortcuts-sheet'), null);
+  assert.equal(document.activeElement, row);
+  await view.unmount();
+});
+
+test('the Help menu opens the shortcuts sheet and restores focus to the menu button', async () => {
+  const { view } = await render();
+  const menuButton = document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.moreMenuLabel}"]`)!;
+  assert.notEqual(menuButton, null);
+  await click(menuButton);
+  await flushFrames();
+  const helpToggle = Array.from(document.querySelectorAll<HTMLButtonElement>('.more-menu-section-toggle'))
+    .find((button) => button.textContent?.includes(copy.sectionHelp))!;
+  assert.notEqual(helpToggle, null);
+  await click(helpToggle);
+  await flushFrames();
+  const entry = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menu"] .menu-item'))
+    .find((button) => button.textContent?.includes(copy.keyboardShortcuts))!;
+  assert.notEqual(entry, null);
+  assert.equal(entry.querySelector('.more-menu-shortcut')?.textContent, 'Ctrl+/');
+  assert.equal(entry.getAttribute('aria-keyshortcuts'), 'Control+/');
+
+  await act(async () => entry.focus());
+  await click(entry);
+  await flushFrames();
+  assert.notEqual(document.querySelector('.shortcuts-sheet'), null);
+  assert.equal(document.querySelector('.more-menu'), null);
+
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('.shortcuts-sheet'), null);
+  assert.equal(document.activeElement, menuButton);
+  await view.unmount();
+});
+
+test('the shortcuts sheet closes from the X button and the backdrop and traps Tab', async () => {
+  const { view } = await render();
+  const opener = document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.commandShortcut}"]`)!;
+  await act(async () => opener.focus());
+  const dialog = await openShortcutsWithKeyboard();
+
+  const close = dialog.querySelector<HTMLButtonElement>('.shortcuts-sheet-close')!;
+  const footerClose = dialog.querySelector<HTMLButtonElement>('.shortcuts-sheet-footer .btn')!;
+  assert.equal(close.getAttribute('aria-label'), copy.close);
+  assert.ok(footerClose.textContent?.includes(copy.close));
+
+  await act(async () => footerClose.focus());
+  await press('Tab', {}, footerClose);
+  assert.equal(document.activeElement, close);
+
+  await click(close);
+  await flushFrames();
+  assert.equal(document.querySelector('.shortcuts-sheet'), null);
+  assert.equal(document.activeElement, opener);
+
+  const reopened = await openShortcutsWithKeyboard();
+  const backdrop = reopened.parentElement!;
+  await act(async () => {
+    backdrop.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  });
+  await flushFrames();
+  assert.equal(document.querySelector('.shortcuts-sheet'), null);
+  assert.equal(document.activeElement, opener);
+  await view.unmount();
+});
+
+test('the shortcuts search field uses the shared text context menu', async () => {
+  const { view } = await render();
+  const dialog = await openShortcutsWithKeyboard();
+  const search = dialog.querySelector<HTMLInputElement>('input[type="search"]')!;
+  await act(async () => {
+    search.dispatchEvent(new dom.window.MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 20,
+      clientY: 20,
+    }));
+  });
+  const menu = document.querySelector<HTMLElement>('.text-context-menu');
+  assert.notEqual(menu, null);
+  assert.deepEqual(
+    Array.from(menu!.querySelectorAll('.text-context-menu-item')).map((node) => node.textContent),
+    [
+      copy.contextUndo,
+      copy.contextRedo,
+      copy.contextCut,
+      copy.contextCopy,
+      copy.contextPaste,
+      copy.contextSelectAll,
+      copy.contextDelete,
+    ],
+  );
+  await act(async () => {
+    menu!.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  assert.equal(document.querySelector('.text-context-menu'), null);
+  assert.notEqual(document.querySelector('.shortcuts-sheet'), null);
+
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('.shortcuts-sheet'), null);
+  await view.unmount();
+});
+
+test('the tray request opens the shortcuts sheet', async () => {
+  const { view, openShortcutsRequest } = await render();
+  await act(async () => {
+    openShortcutsRequest();
+  });
+  await flushFrames();
+  assert.notEqual(document.querySelector('.shortcuts-sheet'), null);
+  await press('Escape');
+  await flushFrames();
+  assert.equal(document.querySelector('.shortcuts-sheet'), null);
   await view.unmount();
 });
