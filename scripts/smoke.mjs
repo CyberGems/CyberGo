@@ -230,10 +230,30 @@ console.log('SMOKE PASS CyberGo settings search wiring');
 
 // The login item starts the app in the tray. If the flag or its wiring is
 // lost, the window pops open at every login without anything failing.
-if (!mainTs.includes('startsHidden(process.argv)') || !mainTs.includes('loginItemArgs(')) {
+if (
+  !mainTs.includes('startsHidden(process.argv)')
+  || !mainTs.includes('loginItemArgs(')
+  || mainTs.split('reconcileLoginFromOs();').length < 3
+  || !mainTs.includes('LOGIN_ITEM_NAME')
+) {
   console.error('SMOKE FAIL CyberGo hidden login startup wiring missing');
   process.exit(1);
 }
+
+// The installer owns the initial Start with Windows opt-in, using the same
+// Run value and hidden flag Electron writes, and removes it on uninstall.
+const installerNsh = fs.readFileSync(path.resolve('build/installer.nsh'), 'utf8');
+if (
+  !installerNsh.includes('!macro customPageAfterChangeDir')
+  || !installerNsh.includes('!macro customInstall')
+  || !installerNsh.includes('!macro customUnInstall')
+  || !installerNsh.includes('"com.cybergo.app"')
+  || !installerNsh.includes('--hidden')
+) {
+  console.error('SMOKE FAIL CyberGo installer Start with Windows wiring missing');
+  process.exit(1);
+}
+console.log('SMOKE PASS CyberGo installer and login startup wiring');
 
 // The tray icon is derived from the application icon, and the installer icon
 // is a separate file that has to carry the same drawing. Replacing one and
