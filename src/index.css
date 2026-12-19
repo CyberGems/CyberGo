@@ -3158,7 +3158,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   color: var(--text-primary);
   font-size: 13px;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .settings-header-title > div > span {
   overflow: hidden;
@@ -3235,7 +3234,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
   transition: color var(--transition), background var(--transition), border-color var(--transition);
 }
 .settings-nav-btn:hover {
@@ -3271,7 +3269,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
-  text-transform: uppercase;
   animation: settingsSavedIn 0.2s ease-out;
 }
 .settings-saved-dot {
@@ -3324,7 +3321,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   transition: color var(--transition), background var(--transition), border-color var(--transition);
 }
 .settings-nav-close:hover,
@@ -3422,7 +3418,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .settings-search-tab-heading::after {
   content: '';
