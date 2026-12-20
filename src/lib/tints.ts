@@ -109,16 +109,16 @@ export const TINTS: readonly Tint[] = [
   {
     id: 'pink',
     cybergo: {
-      base: '#c23a7d',
-      light: '#f5b8d6',
-      glow: 'rgba(194,58,125,0.22)',
-      dim: 'rgba(194,58,125,0.16)',
+      base: '#c723ac',
+      light: '#f1b1e7',
+      glow: 'rgba(199,35,172,0.22)',
+      dim: 'rgba(199,35,172,0.16)',
     },
     light: {
-      base: '#bd3577',
-      light: '#b32a68',
-      glow: 'rgba(189,53,119,0.18)',
-      dim: 'rgba(189,53,119,0.10)',
+      base: '#bf22a5',
+      light: '#a01c8a',
+      glow: 'rgba(191,34,165,0.18)',
+      dim: 'rgba(191,34,165,0.10)',
     },
   },
   {
@@ -139,16 +139,16 @@ export const TINTS: readonly Tint[] = [
   {
     id: 'red',
     cybergo: {
-      base: '#c0312b',
-      light: '#f5b3ae',
-      glow: 'rgba(192,49,43,0.22)',
-      dim: 'rgba(192,49,43,0.16)',
+      base: '#ad1f2f',
+      light: '#f1b1b8',
+      glow: 'rgba(173,31,47,0.22)',
+      dim: 'rgba(173,31,47,0.16)',
     },
     light: {
-      base: '#b52c26',
-      light: '#ad2620',
-      glow: 'rgba(181,44,38,0.18)',
-      dim: 'rgba(181,44,38,0.10)',
+      base: '#a51d2d',
+      light: '#8b1826',
+      glow: 'rgba(165,29,45,0.18)',
+      dim: 'rgba(165,29,45,0.10)',
     },
   },
   {
