@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
+import { openContextMenuFromKey } from '../lib/contextMenu';
 
 /**
  * The rectangle of a drag that selects the rows it touches.
@@ -81,6 +82,7 @@ export function useListSelection<T extends { id: string }>({
   onChange,
   onActivate,
   onDelete,
+  contextMenu = false,
   disabled = false,
 }: {
   listRef: RefObject<HTMLElement | null>;
@@ -89,6 +91,8 @@ export function useListSelection<T extends { id: string }>({
   onChange: (ids: string[]) => void;
   onActivate?: (item: T) => void;
   onDelete?: () => void;
+  /** The rows own a context menu, opened by Shift+F10 or the Menu key. */
+  contextMenu?: boolean;
   disabled?: boolean;
 }): ListSelection {
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
@@ -198,7 +202,8 @@ export function useListSelection<T extends { id: string }>({
       // Rows declare role="button" themselves, so the row keeps the shortcuts
       // while a nested control inside it still handles them natively.
       const target = event.target instanceof Element ? event.target : null;
-      const row = target?.closest('[data-id]');
+      const row = target?.closest<HTMLElement>('[data-id]');
+      if (contextMenu && row && listRef.current?.contains(row) && openContextMenuFromKey(event, row)) return;
       const control = target?.closest(
         'input, textarea, select, [contenteditable="true"], button, a[href], summary, '
         + '[role="button"], [role="link"], [role="menuitem"], [role="option"], '
@@ -248,7 +253,7 @@ export function useListSelection<T extends { id: string }>({
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [disabled, rows, selected, select, onChange, onActivate, onDelete, listRef]);
+  }, [contextMenu, disabled, rows, selected, select, onChange, onActivate, onDelete, listRef]);
 
   const onPointerDown = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     if (event.button !== 0) return;

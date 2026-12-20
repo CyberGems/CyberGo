@@ -109,6 +109,27 @@ test('Escape closes the menu and gives the focus back to the field', async () =>
   input.remove();
 });
 
+test('Shift+F10 and the ContextMenu key open the menu on the focused field', async () => {
+  for (const [key, init] of [
+    ['F10', { shiftKey: true }],
+    ['ContextMenu', {}],
+  ] as const) {
+    const input = textInput('hello');
+    document.body.appendChild(input);
+    input.focus();
+    const view = await mount(<TextContextMenu copy={copy} />);
+    const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    await act(async () => {
+      input.dispatchEvent(event);
+    });
+    assert.equal(event.defaultPrevented, true, `${key} should open the field menu`);
+    assert.notEqual(menu(), null, `${key} should render the menu`);
+    assert.equal(document.activeElement, item(copy.contextPaste), `${key} should focus the first enabled command`);
+    await view.unmount();
+    input.remove();
+  }
+});
+
 test('a press outside closes the menu', async () => {
   const input = textInput('hello');
   const view = await render(input);

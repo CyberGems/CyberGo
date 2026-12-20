@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import type { Group, Item, Lang } from '@shared/types';
 import { intlLocale, weekStartIndex } from '@shared/languages';
 import type { Copy } from '../i18n';
+import { openContextMenuFromKey } from '../lib/contextMenu';
 import { formatClock } from '../lib/format';
 import Tooltip from './Tooltip';
 
@@ -104,6 +105,10 @@ export default function CalendarView({
    * in it. The rest are counted in the day, which opens them one by one.
    */
   const [rowHeight, setRowHeight] = useState(0);
+
+  const handleContextMenuKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    openContextMenuFromKey(event, event.currentTarget);
+  };
 
   const byDay = useMemo(() => {
     const map = new Map<string, Item[]>();
@@ -280,6 +285,7 @@ export default function CalendarView({
                       onClick={() => onSelect([item.id])}
                       onDoubleClick={() => onOpen(item)}
                       onContextMenu={(event) => onContextMenu?.(event, item.id)}
+                      onKeyDown={handleContextMenuKey}
                       aria-label={chipLabel(item)}
                     >
                       <span className="cal-day-time">
@@ -393,6 +399,7 @@ export default function CalendarView({
                         onClick={(e) => { e.stopPropagation(); onSelect([item.id]); }}
                         onDoubleClick={(e) => { e.stopPropagation(); onOpen(item); }}
                         onContextMenu={(e) => { e.stopPropagation(); onContextMenu?.(e, item.id); }}
+                        onKeyDown={handleContextMenuKey}
                         aria-label={chipLabel(item)}
                       >
                         <span className="cal-chip-kind" aria-hidden="true">
@@ -422,6 +429,7 @@ export default function CalendarView({
                     onClick={() => onSelect([item.id])}
                     onDoubleClick={() => onOpen(item)}
                     onContextMenu={(event) => onContextMenu?.(event, item.id)}
+                    onKeyDown={handleContextMenuKey}
                   >
                     {item.title}
                   </button>

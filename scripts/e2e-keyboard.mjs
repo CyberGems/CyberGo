@@ -3,8 +3,9 @@
 // Drives the real built app over a throwaway profile with Playwright real key
 // events and asserts final state: the welcome wizard walked by keyboard,
 // three items created through the item form by keyboard and proven in
-// cybergo.db, list arrow/Space/Ctrl+A selection, Delete confirm cancelled
-// with Escape, Ctrl+K palette filtering with arrow highlight movement and
+// cybergo.db, list arrow/Space/Ctrl+A selection, the Shift+F10 item and
+// field context menus with arrow navigation and focus return, Delete confirm
+// cancelled with Escape, Ctrl+K palette filtering with arrow highlight movement and
 // Enter-to-open, Ctrl+F-free search filter/clear, the item modal cancelled
 // with Escape without persisting, Settings Tab trap with Escape opener
 // restore, and F1 About open/close. Mouse is used only to position focus
@@ -235,6 +236,30 @@ async function main() {
       );
       console.log("[keyboard-e2e] list arrows and Ctrl+A selection verified");
 
+      // Context menu by keyboard: Shift+F10 opens it on the focused row,
+      // ArrowDown moves inside it, Escape closes and returns focus to the row.
+      await focusElement(page, rowFor(TITLES[1]), "second row before context menu");
+      await page.keyboard.press("Shift+F10");
+      const itemMenu = page.locator(".item-context-menu");
+      await itemMenu.waitFor({ state: "visible", timeout: 10000 });
+      const focusedMenuText = () =>
+        page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
+      const firstMenuText = await focusedMenuText();
+      assert(firstMenuText.length > 0, "the item context menu should focus its first command");
+      await page.keyboard.press("ArrowDown");
+      await waitFor(
+        async () => (await focusedMenuText()) !== firstMenuText,
+        "ArrowDown to move focus in the item context menu",
+      );
+      await page.keyboard.press("Escape");
+      await itemMenu.waitFor({ state: "hidden", timeout: 10000 });
+      const menuRowHandle = await rowFor(TITLES[1]).elementHandle();
+      await waitFor(
+        () => page.evaluate((el) => document.activeElement === el, menuRowHandle),
+        "focus to return to the row after closing the context menu",
+      );
+      console.log("[keyboard-e2e] Shift+F10 item context menu, arrow navigation and focus return verified");
+
       // Delete asks first: Delete opens the confirm, Escape cancels it.
       // Delete acts on the selection, so mark the focused row with Space.
       await focusElement(page, rowFor(TITLES[2]), "third row");
@@ -269,6 +294,25 @@ async function main() {
         "clearing the search to restore all rows",
       );
       console.log("[keyboard-e2e] search filtered and cleared back to all rows");
+
+      // Editable field menu by keyboard: Shift+F10 opens it on the focused
+      // search field, Escape closes it and returns focus to the field.
+      await focusElement(page, search, "search field before context menu");
+      await page.keyboard.press("Shift+F10");
+      const fieldMenu = page.locator('.text-context-menu[aria-label="Context menu"]');
+      await fieldMenu.waitFor({ state: "visible", timeout: 10000 });
+      assert(
+        (await page.evaluate(() => document.activeElement?.getAttribute("role") ?? null)) === "menuitem",
+        "the field context menu should focus its first enabled command",
+      );
+      await page.keyboard.press("Escape");
+      await fieldMenu.waitFor({ state: "hidden", timeout: 10000 });
+      const searchHandle = await search.elementHandle();
+      await waitFor(
+        () => page.evaluate((el) => document.activeElement === el, searchHandle),
+        "focus to return to the search field after closing its context menu",
+      );
+      console.log("[keyboard-e2e] Shift+F10 field context menu and focus return verified");
 
       // Command palette: Ctrl+K, filter by the common tag, arrows move the
       // highlight, Escape closes; then reopen and Enter opens an item.
@@ -395,7 +439,7 @@ async function main() {
       console.log("[keyboard-e2e] F1 About opened and closed with Escape");
 
       console.log(
-        "KEYBOARD PASS: wizard, keyboard item creation persisted, list selection, Delete cancel, search filter, palette, item cancel, Settings trap/search/restore, F1 About",
+        "KEYBOARD PASS: wizard, keyboard item creation persisted, list selection, item and field context menus, Delete cancel, search filter, palette, item cancel, Settings trap/search/restore, F1 About",
       );
     } catch (error) {
       await screenshotOnFailure(page);

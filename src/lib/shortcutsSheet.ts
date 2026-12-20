@@ -53,6 +53,7 @@ export const SHORTCUTS_SHEET: ShortcutSheetGroup[] = [
       { id: 'listSelectAll', chords: ['Ctrl+A'] },
       { id: 'listDelete', chords: ['Delete', 'Backspace'] },
       { id: 'listResizeColumn', chords: ['←', '→'] },
+      { id: 'listContextMenu', chords: ['Shift+F10', 'Menu'] },
     ],
   },
   {
@@ -87,6 +88,7 @@ export const SHORTCUTS_SHEET: ShortcutSheetGroup[] = [
       { id: 'remindersDismiss', chords: ['Delete', 'Backspace'] },
       { id: 'remindersSelectAll', chords: ['Ctrl+A'] },
       { id: 'remindersCloseMenu', chords: ['Esc'] },
+      { id: 'remindersContextMenu', chords: ['Shift+F10', 'Menu'] },
     ],
   },
   {

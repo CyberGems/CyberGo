@@ -15,6 +15,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
 const app = read("src/App.tsx");
 const listSelection = read("src/hooks/useListSelection.ts");
+const contextMenu = read("src/lib/contextMenu.ts");
+const textContextMenu = read("src/components/TextContextMenu.tsx");
 const modalKeys = read("src/components/ModalKeys.tsx");
 const dialog = read("src/components/Dialog.tsx");
 const palette = read("src/components/CommandPalette.tsx");
@@ -38,6 +40,10 @@ const INVENTORY = [
   { chord: "Space", scope: "toggle focused row in selection", source: listSelection, anchors: ["event.key === ' '", "select(focused, true, false)"] },
   { chord: "Ctrl+A", scope: "select all / clear selection", source: listSelection, anchors: ["event.key.toLowerCase() === 'a'", "current.length === ids.length ? [] : ids"] },
   { chord: "Delete", scope: "delete selection (confirm owned by App)", source: listSelection, anchors: ["event.key === 'Delete' || event.key === 'Backspace'", "onDelete()"] },
+  { chord: "Shift+F10 / Menu", scope: "open the item or reminder context menu on the focused row", source: listSelection, anchors: ["contextMenu && row", "openContextMenuFromKey(event, row)"] },
+  { chord: "Shift+F10 / Menu", scope: "open the calendar item context menu", source: calendarView, anchors: ["onKeyDown={handleContextMenuKey}", "openContextMenuFromKey(event, event.currentTarget)"] },
+  { chord: "Shift+F10 / Menu", scope: "open the editable field context menu", source: textContextMenu, anchors: ["isContextMenuKey(event)", "openAt(target, rect.left"] },
+  { chord: "Shift+F10 / Menu", scope: "context menu key recognition", source: contextMenu, anchors: ["event.key === 'ContextMenu'", "event.shiftKey && event.key === 'F10'"] },
   { chord: "←/→", scope: "resize the focused table column", source: itemTable, anchors: ["event.key !== 'ArrowLeft' && event.key !== 'ArrowRight'", "setColumnWidth(index, widthsRef.current[index] + delta)"] },
   { chord: "Escape/Enter", scope: "modal stack resolves topmost handler", source: modalKeys, anchors: ["resolveModalHandler(entries, 'esc')", "enterTargetHandlesItself"] },
   { chord: "Tab trap", scope: "dialog focus trap and opener restore", source: dialog, anchors: ["focusSafely(opener)", "active === last"] },

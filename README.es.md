@@ -291,6 +291,7 @@ CyberGo usa **Electron**, **React**, **TypeScript**, **Vite**, **SQL.js** y **el
 | `Enter` | Abre o confirma la acción enfocada |
 | `Escape` | Cierra el modal actual o cancela la acción actual |
 | `Space` | Selecciona la fila enfocada en la tabla de elementos |
+| `Shift+F10` / `Menú` | Abre el menú contextual del elemento, elemento del calendario o campo enfocado |
 | `←` / `→` en el asa de una columna | Redimensiona la columna de tabla enfocada |
 | Doble clic en el asa de una columna | Restaura el ancho predeterminado de esa columna |
 
@@ -302,6 +303,7 @@ Dentro de la ventana de avisos:
 | `Enter` | Abre el aviso seleccionado |
 | `Delete` / `Backspace` | Descarta el aviso seleccionado |
 | `Ctrl+A` | Selecciona todos los avisos |
+| `Shift+F10` / `Menú` | Abre el menú contextual del aviso enfocado |
 | `Ctrl+clic` | Añade o quita un elemento de la selección |
 
 ---
