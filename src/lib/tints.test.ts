@@ -73,6 +73,41 @@ describe('accent tints', () => {
     }
   });
 
+  it('keeps every pair of tints visibly apart', () => {
+    // Two swatches that differ only in name are a trap: the colour is the
+    // whole control now, so every pair is measured in CIE Lab and has to
+    // clear the floor the suite standard sets (SUITE-TINTS.md).
+    const lab = (hex: string) => {
+      const [r, g, b] = parseHex(hex)!.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+      const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+    };
+    const deltaE = (a: string, b: string) => {
+      const [a1, a2, a3] = lab(a);
+      const [b1, b2, b3] = lab(b);
+      return Math.hypot(a1 - b1, a2 - b2, a3 - b3);
+    };
+    const MIN_DELTA_E = 20;
+    for (const tint of TINTS) {
+      for (const other of TINTS) {
+        if (tint.id >= other.id) continue;
+        for (const face of ['cybergo', 'light'] as const) {
+          const distance = deltaE(tint[face].base, other[face].base);
+          assert.ok(
+            distance >= MIN_DELTA_E,
+            `${tint.id}/${other.id} on ${face} are only ${distance.toFixed(1)} apart`,
+          );
+        }
+      }
+    }
+  });
+
   for (const tint of TINTS) {
     describe(tint.id, () => {
       // Only `light` is used as ink. `base` fills buttons behind a white label
