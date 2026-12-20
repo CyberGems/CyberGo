@@ -183,12 +183,14 @@
   "tint": "Tom de destaque",
   "tints": {
     "cyan": "Ciano",
-    "coral": "Coral",
     "blue": "Azul",
     "violet": "Violeta",
-    "green": "Verde",
-    "amber": "Âmbar",
+    "pink": "Rosa-claro",
     "rose": "Rosa",
+    "red": "Vermelho",
+    "coral": "Coral",
+    "amber": "Âmbar",
+    "green": "Verde",
     "silver": "Prata"
   },
   "tintHint": "Muda a cor de destaque no CyberGo, Cinza e Claro. Escolha Prata para um cinza puro.",

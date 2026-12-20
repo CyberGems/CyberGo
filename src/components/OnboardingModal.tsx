@@ -164,25 +164,24 @@ export default function OnboardingModal({
                 onKeyDown={tintRadioKeys}
               >
                 {TINTS.map((tint) => (
-                  <button
-                    key={tint.id}
-                    type="button"
-                    role="radio"
-                    data-tint={tint.id}
-                    aria-checked={settings.tint === tint.id}
-                    aria-label={copy.tints[tint.id]}
-                    title={copy.tints[tint.id]}
-                    className={`onboarding-tint ${settings.tint === tint.id ? 'on' : ''}`}
-                    onClick={() => void patch({ tint: tint.id })}
-                  >
-                    <i
-                      style={{
-                        background: settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
-                      }}
-                      aria-hidden="true"
-                    />
-                    <span>{copy.tints[tint.id]}</span>
-                  </button>
+                  <Tooltip key={tint.id} label={copy.tints[tint.id]}>
+                    <button
+                      type="button"
+                      role="radio"
+                      data-tint={tint.id}
+                      aria-checked={settings.tint === tint.id}
+                      aria-label={copy.tints[tint.id]}
+                      className={`onboarding-tint ${settings.tint === tint.id ? 'on' : ''}`}
+                      onClick={() => void patch({ tint: tint.id })}
+                    >
+                      <i
+                        style={{
+                          background: settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                        }}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </Tooltip>
                 ))}
               </div>
             </div>

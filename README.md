@@ -141,7 +141,7 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 - **Automatic daily backup:** CyberGo copies the local database once a day, keeps the last 7 copies by default (adjustable), and lets you restore any of them from Backup and data settings.
 - A damaged local database no longer stops the app from starting: the newest usable copy is restored, the damaged file is kept aside, and a notice tells you what had to be done.
 - The local database records its own version, so a future update can add fields without breaking an existing installation.
-- Dark, gray, and light themes, with a lower-contrast dark theme, and accent tints (Cyan, Coral, Blue, Violet, Green, Amber, Rose and Silver) that also color the Gray theme.
+- Dark, gray, and light themes, with a lower-contrast dark theme, and accent tints (Cyan, Blue, Violet, Pink, Rose, Red, Coral, Amber, Green and Silver) that also color the Gray theme.
 - Interface in English, Spanish, German, French, Italian and Portuguese (Brazil), including the settings panel, the reminder window and the tray menu. Quick Add reads natural-language phrases in all six languages.
 - Settings panel organized as a drawer with icon navigation, section headings and a search field that filters every tab (Ctrl+F).
 - Start with Windows can open the app minimized in the tray, while a manual launch shows the window.

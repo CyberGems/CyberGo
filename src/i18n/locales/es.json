@@ -183,12 +183,14 @@
   "tint": "Tinte de acento",
   "tints": {
     "cyan": "Cian",
-    "coral": "Coral",
     "blue": "Azul",
     "violet": "Violeta",
-    "green": "Verde",
-    "amber": "Ámbar",
+    "pink": "Rosado",
     "rose": "Rosa",
+    "red": "Rojo",
+    "coral": "Coral",
+    "amber": "Ámbar",
+    "green": "Verde",
     "silver": "Plata"
   },
   "tintHint": "Cambia el color de acento en CyberGo, Gris y Claro. Elige Plata para gris puro.",
