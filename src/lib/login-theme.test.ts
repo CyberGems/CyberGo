@@ -101,15 +101,16 @@ test('the light theme is built on cyan and keeps its contrast', () => {
   assert.ok(muted, 'the light theme has no muted text colour');
   assert.ok(ratio(muted[1], '#f4f5f9') >= AA_NORMAL, `muted text is ${ratio(muted[1], '#f4f5f9').toFixed(2)}:1 on the app background`);
 
-  // The onboarding shows a thumbnail of each theme, painted with literal
-  // colours because no theme is applied yet. It is a copy of the palette, so
-  // it drifts the moment the accent changes, which is exactly what happened
-  // when the light face moved to cyan.
-  const swatch = /\.onboarding-swatch\.is-light i:last-child\s*\{\s*background:\s*(#[0-9a-fA-F]{6})/.exec(css);
-  assert.ok(swatch, 'the onboarding has no light-theme swatch');
-  assert.equal(
-    swatch[1].toLowerCase(),
-    accent[1].toLowerCase(),
-    'the onboarding swatch paints the old light accent',
+  // The onboarding used to paint each theme thumbnail with literal colours,
+  // a copy of the palette that drifted the moment the accent changed (it did
+  // when the light face moved to cyan). It now renders the shared
+  // ThemePreview, which reads THEMES and the live tint, so the guard is that
+  // the hand-copied swatch cannot come back.
+  const onboarding = fs.readFileSync(path.join(root, 'src', 'components', 'OnboardingModal.tsx'), 'utf8');
+  assert.match(
+    onboarding,
+    /<ThemePreview theme=\{theme\.id\} tint=\{settings\.tint\} \/>/,
+    'the onboarding previews must come from ThemePreview',
   );
+  assert.doesNotMatch(css, /\.onboarding-swatch/, 'the onboarding still paints a hand-copied theme swatch');
 });
