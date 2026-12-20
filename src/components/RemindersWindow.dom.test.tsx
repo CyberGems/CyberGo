@@ -126,6 +126,31 @@ test('the reminders are listed and the first one starts selected', async () => {
   await view.unmount();
 });
 
+test('Shift+F10 opens the focused reminder menu and Escape restores focus', async () => {
+  const { view } = await render();
+  const target = row('event-1');
+  target.focus();
+  const openEvent = new dom.window.KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true });
+  await act(async () => {
+    target.dispatchEvent(openEvent);
+  });
+  assert.equal(openEvent.defaultPrevented, true);
+  const menu = document.querySelector('.reminder-context-menu');
+  assert.ok(menu);
+  const first = document.activeElement;
+  assert.equal(first?.getAttribute('role'), 'menuitem');
+  await act(async () => {
+    first!.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  });
+  assert.notEqual(document.activeElement, first);
+  await act(async () => {
+    document.activeElement!.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  assert.equal(document.querySelector('.reminder-context-menu'), null);
+  assert.equal(document.activeElement, target);
+  await view.unmount();
+});
+
 test('the arrows move the selection', async () => {
   const { view } = await render();
   await press('ArrowDown');

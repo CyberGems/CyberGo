@@ -291,6 +291,7 @@ Found a wording issue or a better translation? Open a pull request against one l
 | `Enter` | Open or confirm the focused action |
 | `Escape` | Close the current modal or cancel the current action |
 | `Space` | Select the focused row in the item table |
+| `Shift+F10` / `Menu` | Open the context menu for the focused item, calendar item, or field |
 | `←` / `→` on a column handle | Resize the focused table column |
 | Double-click on a column handle | Restore that column's default width |
 
@@ -302,6 +303,7 @@ Inside the reminder window:
 | `Enter` | Open the selected reminder |
 | `Delete` / `Backspace` | Dismiss the selected reminder |
 | `Ctrl+A` | Select every reminder |
+| `Shift+F10` / `Menu` | Open the context menu for the focused reminder |
 | `Ctrl+click` | Add or remove an item from the selection |
 
 ---

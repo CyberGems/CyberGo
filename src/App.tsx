@@ -20,6 +20,7 @@ import ShortcutsModal from './components/ShortcutsModal';
 import OnboardingModal from './components/OnboardingModal';
 import UpdateNotice from './components/UpdateNotice';
 import { useUpdateNotice } from './lib/useUpdateNotice';
+import { useContextMenuKeyboard } from './hooks/useContextMenuKeyboard';
 import LockScreen from './components/LockScreen';
 import RemindersWindow from './components/RemindersWindow';
 import TextContextMenu from './components/TextContextMenu';
@@ -106,6 +107,12 @@ function MainApp() {
   const [confirm, setConfirm] = useState<null | { title: string; body: string; action: string; danger?: boolean; run: () => void }>(null);
   /** The menu of the right button, with the items it acts on. */
   const [contextMenu, setContextMenu] = useState<null | { ids: string[]; x: number; y: number }>(null);
+  const itemMenuRef = useRef<HTMLDivElement>(null);
+  useContextMenuKeyboard({
+    isOpen: Boolean(contextMenu),
+    menuRef: itemMenuRef,
+    onClose: () => setContextMenu(null),
+  });
   const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
   /** The dialog that asks what to do when the window is closed. */
   const [closeDialog, setCloseDialog] = useState(false);
@@ -835,6 +842,7 @@ function MainApp() {
       <TextContextMenu copy={copy} onOpenChange={setFieldMenuOpen} />
       {contextMenu && (
         <div
+          ref={itemMenuRef}
           className="text-context-menu item-context-menu"
           role="menu"
           aria-label={copy.itemContextMenu}

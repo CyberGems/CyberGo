@@ -13,6 +13,7 @@ import DialogPanel from './Dialog';
 import LockScreen from './LockScreen';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import { useListSelection } from '../hooks/useListSelection';
+import { useContextMenuKeyboard } from '../hooks/useContextMenuKeyboard';
 import {
   BellRing, CalendarDays, Check, CheckCircle2, CheckCheck, ChevronDown, Clock3, ExternalLink,
   Info, ListChecks, ListTodo, ListX, MoreHorizontal, Pin, SlidersHorizontal, Timer,
@@ -76,6 +77,12 @@ export default function RemindersWindow() {
   const [previewMode, setPreviewMode] = useState(false);
   const previewModeRef = useRef(false);
   const [contextMenu, setContextMenu] = useState<{ ids: string[]; x: number; y: number } | null>(null);
+  const reminderMenuRef = useRef<HTMLDivElement>(null);
+  useContextMenuKeyboard({
+    isOpen: Boolean(contextMenu),
+    menuRef: reminderMenuRef,
+    onClose: () => setContextMenu(null),
+  });
   const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number } | null>(null);
   const [confirm, setConfirm] = useState<null | 'dismiss-all' | 'snooze-all'>(null);
@@ -286,6 +293,7 @@ export default function RemindersWindow() {
     onDelete: () => {
       for (const item of selectedItems) detach(api.dismiss(item.id), 'dismiss the reminder');
     },
+    contextMenu: true,
   });
 
   /**
@@ -785,6 +793,7 @@ export default function RemindersWindow() {
       <TextContextMenu copy={copy} onOpenChange={setFieldMenuOpen} />
       {contextMenu && (
         <div
+          ref={reminderMenuRef}
           className="text-context-menu reminder-context-menu"
           role="menu"
           aria-label={copy.reminderContextMenu}

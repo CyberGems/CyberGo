@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ClipboardPaste, Copy as CopyIcon, ListChecks, Redo2, Scissors, Trash2, Undo2 } from 'lucide-react';
 import type { Copy } from '../i18n';
+import { isContextMenuKey } from '../lib/contextMenu';
 
 type EditableTarget = HTMLInputElement | HTMLTextAreaElement;
 type ActionId = 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'select-all' | 'delete';
@@ -141,13 +142,7 @@ export default function TextContextMenu({ copy, onOpenChange }: { copy: Copy; on
   }, [notice]);
 
   useEffect(() => {
-    function onContextMenu(event: MouseEvent) {
-      const target = editableTarget(event.target);
-      if (!target) {
-        setMenu(null);
-        return;
-      }
-      event.preventDefault();
+    function openAt(target: EditableTarget, clientX: number, clientY: number) {
       target.focus();
       const { start, end } = selectionOf(target);
       const width = 220;
@@ -155,8 +150,8 @@ export default function TextContextMenu({ copy, onOpenChange }: { copy: Copy; on
       const height = 282;
       itemRefs.current = [];
       setMenu({
-        x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
-        y: Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)),
+        x: Math.max(8, Math.min(clientX, window.innerWidth - width - 8)),
+        y: Math.max(8, Math.min(clientY, window.innerHeight - height - 8)),
         target,
         start,
         end,
@@ -165,15 +160,37 @@ export default function TextContextMenu({ copy, onOpenChange }: { copy: Copy; on
       });
     }
 
+    function onContextMenu(event: MouseEvent) {
+      const target = editableTarget(event.target);
+      if (!target) {
+        setMenu(null);
+        return;
+      }
+      event.preventDefault();
+      openAt(target, event.clientX, event.clientY);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isContextMenuKey(event)) return;
+      const target = editableTarget(event.target);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = target.getBoundingClientRect();
+      openAt(target, rect.left + Math.min(rect.width / 2, 16), rect.bottom - 1);
+    }
+
     function close() {
       setMenu(null);
     }
 
     document.addEventListener('contextmenu', onContextMenu);
+    document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('mousedown', close);
     window.addEventListener('blur', close);
     return () => {
       document.removeEventListener('contextmenu', onContextMenu);
+      document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('mousedown', close);
       window.removeEventListener('blur', close);
     };

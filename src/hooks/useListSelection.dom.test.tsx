@@ -117,3 +117,83 @@ test('a focused button keeps Enter and Space instead of activating the selected 
   assert.equal(selectedText(), 'a');
   await view.unmount();
 });
+
+test('Shift+F10 and the ContextMenu key open the focused row menu', async () => {
+  const opened: string[] = [];
+  function ListWithMenu() {
+    const [selected, setSelected] = useState<string[]>([]);
+    const listRef = useRef<HTMLDivElement>(null);
+    useListSelection({ listRef, rows, selected, onChange: setSelected, contextMenu: true });
+    return (
+      <div ref={listRef}>
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            data-id={row.id}
+            tabIndex={0}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              opened.push(row.id);
+            }}
+          >
+            {row.id}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const view = await mount(<ListWithMenu />);
+  const row = document.querySelector<HTMLElement>('[data-id="b"]');
+  assert.ok(row);
+  row.focus();
+  for (const [key, init] of [
+    ['F10', { shiftKey: true }],
+    ['ContextMenu', {}],
+  ] as const) {
+    const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    await act(async () => {
+      row.dispatchEvent(event);
+    });
+    assert.equal(event.defaultPrevented, true, `${key} should be handled by the list`);
+  }
+  assert.deepEqual(opened, ['b', 'b']);
+  await view.unmount();
+});
+
+test('Shift+F10 on a nested button opens the row menu instead of a native menu', async () => {
+  const opened: string[] = [];
+  function ListWithRowButton() {
+    const [selected, setSelected] = useState<string[]>([]);
+    const listRef = useRef<HTMLDivElement>(null);
+    useListSelection({ listRef, rows, selected, onChange: setSelected, contextMenu: true });
+    return (
+      <div ref={listRef}>
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            data-id={row.id}
+            tabIndex={0}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              opened.push(row.id);
+            }}
+          >
+            {row.id}
+            <button type="button">Nested</button>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const view = await mount(<ListWithRowButton />);
+  const button = document.querySelector<HTMLButtonElement>('[data-id="c"] button');
+  assert.ok(button);
+  button.focus();
+  const event = new dom.window.KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true });
+  await act(async () => {
+    button.dispatchEvent(event);
+  });
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(opened, ['c']);
+  await view.unmount();
+});

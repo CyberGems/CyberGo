@@ -93,6 +93,7 @@ export default function ItemTable({
     onChange: onSelect,
     onActivate: onOpen,
     onDelete,
+    contextMenu: true,
   });
 
   const applyWidths = useCallback((next: number[]) => {
