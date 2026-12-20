@@ -40,6 +40,7 @@ import type {
 import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
 import { TINTS, tintRadioKeys } from '../lib/tints';
+import ThemePreview from './ThemePreview';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
 import { matchSettingsSearch, settingsSearchResultsText } from '../lib/settingsSearch';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
@@ -566,50 +567,61 @@ export default function SettingsModal({
                 </select>
               </label>
             )}
-            {visible('general.theme') && (
-              <div className="field" data-settings-search-unit="general.theme">
-                <span>{copy.theme}</span>
-                <div className="themes">
-                  {([['cybergo', copy.themeCyber], ['gray', copy.themeGray], ['light', copy.themeLight]] as const).map(([id, label]) => (
-                    <button key={id} className={`theme-card ${settings.theme === id ? 'on' : ''}`} onClick={() => void patch({ theme: id })}>
-                      <strong>{label}</strong>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {visible('general.tint') && (
-              <div className="field" data-settings-search-unit="general.tint">
-                <span>{copy.tint}</span>
-                <div
-                  className="tints"
-                  role="radiogroup"
-                  aria-label={copy.tint}
-                  onKeyDown={tintRadioKeys}
-                >
-                  {TINTS.map((tint) => (
-                    <Tooltip key={tint.id} label={copy.tints[tint.id]}>
-                      <button
-                        type="button"
-                        role="radio"
-                        data-tint={tint.id}
-                        aria-checked={settings.tint === tint.id}
-                        aria-label={copy.tints[tint.id]}
-                        className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
-                        onClick={() => void patch({ tint: tint.id })}
-                      >
-                        <i
-                          style={{
-                            background:
-                              settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
-                          }}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </Tooltip>
-                  ))}
-                </div>
-                <p className="hint">{copy.tintHint}</p>
+            {(visible('general.theme') || visible('general.tint')) && (
+              <div className="appearance-card">
+                {visible('general.theme') && (
+                  <div className="field" data-settings-search-unit="general.theme">
+                    <span>{copy.theme}</span>
+                    <div className="themes" role="group" aria-label={copy.theme}>
+                      {([['cybergo', copy.themeCyber], ['gray', copy.themeGray], ['light', copy.themeLight]] as const).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={settings.theme === id}
+                          className={`theme-card ${settings.theme === id ? 'on' : ''}`}
+                          onClick={() => void patch({ theme: id })}
+                        >
+                          <ThemePreview theme={id} tint={settings.tint} />
+                          <strong>{label}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {visible('general.tint') && (
+                  <div className="field" data-settings-search-unit="general.tint">
+                    <span>{copy.tint}</span>
+                    <div
+                      className="tints"
+                      role="radiogroup"
+                      aria-label={copy.tint}
+                      onKeyDown={tintRadioKeys}
+                    >
+                      {TINTS.map((tint) => (
+                        <Tooltip key={tint.id} label={copy.tints[tint.id]}>
+                          <button
+                            type="button"
+                            role="radio"
+                            data-tint={tint.id}
+                            aria-checked={settings.tint === tint.id}
+                            aria-label={copy.tints[tint.id]}
+                            className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
+                            onClick={() => void patch({ tint: tint.id })}
+                          >
+                            <i
+                              style={{
+                                background:
+                                  settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                              }}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </Tooltip>
+                      ))}
+                    </div>
+                    <p className="hint">{copy.tintHint}</p>
+                  </div>
+                )}
               </div>
             )}
             {visible('general.startWithWindows') && (

@@ -1136,11 +1136,11 @@ body.pointer-reset .settings-header-close:hover {
 .seg { display: flex; gap: 6px; }
 /* One line under the kind selector that says what each kind is for. */
 .kind-hint { margin: 6px 0 0; color: var(--text-muted); font-size: 11.5px; line-height: 1.45; }
-.seg button, .swatch, .theme-card {
+.seg button, .swatch {
   border: 1px solid var(--border); background: var(--bg-input); border-radius: var(--radius-sm); color: var(--text-secondary);
 }
 .seg button { padding: 6px 10px; }
-.seg button.on, .theme-card.on { border-color: var(--accent); color: var(--accent-light); background: var(--accent-dim); }
+.seg button.on { border-color: var(--accent); color: var(--accent-light); background: var(--accent-dim); }
 /* The button of the toolbar that shows that everything is picked. */
 .icon-btn.on { background: var(--accent-dim); color: var(--accent-light); }
 .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1163,7 +1163,45 @@ body.pointer-reset .settings-header-close:hover {
 .error { color: var(--danger); font-size: 12px; min-height: 16px; }
 .hint { color: var(--text-muted); font-size: 12px; }
 
-.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* Theme cards: a miniature of the theme with the live accent tint painted
+   in, the name under it, and an accent ring on the chosen one. */
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.theme-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 6px;
+  border: 1px solid transparent; background: transparent; border-radius: var(--radius-md);
+  color: var(--text-secondary); font-family: inherit; font-size: 12px; cursor: pointer;
+}
+.theme-card strong { text-align: center; font-weight: 500; }
+.theme-card:hover:not(:disabled) .theme-preview { border-color: var(--border-strong); }
+.theme-card.on strong { color: var(--text-primary); font-weight: 700; }
+.theme-card.on .theme-preview {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--accent-glow);
+}
+.theme-card:disabled { cursor: not-allowed; opacity: 0.45; }
+
+.theme-preview {
+  display: flex; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+  border: 1px solid var(--preview-border); border-radius: 8px;
+  background: var(--preview-bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.theme-preview-rail {
+  display: flex; flex-direction: column; gap: 4px; width: 26%;
+  padding: 7px 5px; background: var(--preview-sidebar);
+  border-right: 1px solid var(--preview-border);
+}
+.theme-preview-pip { height: 4px; border-radius: 2px; background: var(--preview-subtext); opacity: 0.65; }
+.theme-preview-pip.is-accent { background: var(--preview-accent); opacity: 1; }
+.theme-preview-pip.is-short { width: 60%; }
+.theme-preview-body {
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  flex: 1; padding: 8px;
+}
+.theme-preview-line { height: 5px; border-radius: 3px; background: var(--preview-text); opacity: 0.85; }
+.theme-preview-line.is-dim { background: var(--preview-subtext); opacity: 0.6; }
+.theme-preview-line.is-short { width: 55%; }
+.theme-preview-chip { width: 34%; height: 8px; margin-top: 2px; border-radius: 4px; background: var(--preview-accent); }
 /* The tint row sits under the themes: one round swatch per accent. The name
    lives in the tooltip, so the colour is the whole control. */
 .tints { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -1177,8 +1215,6 @@ body.pointer-reset .settings-header-close:hover {
 .tint-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .tint-card:disabled { cursor: not-allowed; opacity: 0.45; }
 .tint-card:disabled i { background: var(--text-muted); }
-.theme-card { padding: 10px; text-align: left; }
-.theme-card strong { display: block; color: var(--text-primary); }
 .backup-row {
   display: flex; justify-content: space-between; gap: 8px; align-items: center;
   padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
@@ -3461,7 +3497,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 .settings-tab-content > .field,
 .settings-tab-content > .check,
-.settings-tab-content > .themes,
+.settings-tab-content > .appearance-card,
 .settings-tab-content > .settings-welcome-guide {
   margin: 0;
   padding: 14px;
@@ -3471,9 +3507,13 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 .settings-tab-content > .field:focus-within,
 .settings-tab-content > .check:focus-within,
-.settings-tab-content > .themes:focus-within {
+.settings-tab-content > .appearance-card:focus-within {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
 }
+/* Theme and tint share one card: the theme preview is painted with the tint,
+   so splitting them would hide half of what the choice means. */
+.settings-tab-content > .appearance-card { display: grid; gap: 18px; }
+.appearance-card .field { margin-bottom: 0; }
 .settings-welcome-guide {
   display: flex;
   align-items: center;
@@ -3494,12 +3534,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.4;
-}
-.settings-tab-content > .themes {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.settings-tab-content > .hint {
-  margin: -5px 2px 0;
 }
 .settings-tab-content > .settings-update-notifications {
   justify-content: space-between;
@@ -3783,23 +3817,17 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 .onboarding-choice:hover { border-color: var(--border-focus); background: var(--bg-hover); }
 .onboarding-choice.is-active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-light); }
-.onboarding-theme-card {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 9px;
-}
-.onboarding-swatch {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  height: 38px;
-  padding: 6px;
-  border-radius: 5px;
+/* Theme and tint share one card, as in Settings, so the preview is read
+   against the accent it will adopt. */
+.onboarding-appearance {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
   border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 45%, transparent);
 }
-.onboarding-swatch i { display: block; height: 4px; border-radius: 2px; }
+.onboarding-theme-card { padding: 4px; }
 /* The tint row: the same swatches as Settings, on the onboarding grid. */
 .onboarding-tints { display: flex; flex-wrap: wrap; gap: 10px; }
 .onboarding-tint {
@@ -3812,16 +3840,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .onboarding-tint.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .onboarding-tint:disabled { cursor: not-allowed; opacity: 0.45; }
 .onboarding-tint:disabled i { background: var(--text-muted); }
-.onboarding-swatch i:last-child { width: 55%; }
-.onboarding-swatch.is-cybergo { background: #0d0f17; border-color: #262d40; }
-.onboarding-swatch.is-cybergo i:first-child { background: #1b1f33; }
-.onboarding-swatch.is-cybergo i:last-child { background: #3a949e; }
-.onboarding-swatch.is-gray { background: #1a1a1a; border-color: #2d2d2d; }
-.onboarding-swatch.is-gray i:first-child { background: #2c2c2c; }
-.onboarding-swatch.is-gray i:last-child { background: #9ca3af; }
-.onboarding-swatch.is-light { background: #f4f5f9; border-color: #d0dfe4; }
-.onboarding-swatch.is-light i:first-child { background: #ffffff; }
-.onboarding-swatch.is-light i:last-child { background: #0e7490; }
 .onboarding-split {
   display: grid;
   grid-template-columns: auto 1fr;

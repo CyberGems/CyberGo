@@ -8,6 +8,7 @@ import { TINTS, tintRadioKeys } from '../lib/tints';
 import DialogPanel from './Dialog';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import Tooltip from './Tooltip';
+import ThemePreview from './ThemePreview';
 
 const POSITION_CELLS: Array<{ id: ReminderPosition | null; dot: 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br' | 'center' | null }> = [
   { id: 'top-left', dot: 'tl' },
@@ -155,55 +156,54 @@ export default function OnboardingModal({
               </div>
             </div>
 
-            <div className="onboarding-group">
-              <span className="onboarding-label">{copy.tint}</span>
-              <div
-                className="tints onboarding-tints"
-                role="radiogroup"
-                aria-label={copy.tint}
-                onKeyDown={tintRadioKeys}
-              >
-                {TINTS.map((tint) => (
-                  <Tooltip key={tint.id} label={copy.tints[tint.id]}>
+            <div className="onboarding-appearance">
+              <div className="onboarding-group">
+                <span className="onboarding-label">{copy.onboarding.step1Theme}</span>
+                <div className="themes" role="group" aria-label={copy.onboarding.step1Theme}>
+                  {themes.map((theme) => (
                     <button
+                      key={theme.id}
                       type="button"
-                      role="radio"
-                      data-tint={tint.id}
-                      aria-checked={settings.tint === tint.id}
-                      aria-label={copy.tints[tint.id]}
-                      className={`onboarding-tint ${settings.tint === tint.id ? 'on' : ''}`}
-                      onClick={() => void patch({ tint: tint.id })}
+                      aria-pressed={settings.theme === theme.id}
+                      className={`theme-card onboarding-theme-card ${settings.theme === theme.id ? 'on' : ''}`}
+                      onClick={() => void patch({ theme: theme.id })}
                     >
-                      <i
-                        style={{
-                          background: settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
-                        }}
-                        aria-hidden="true"
-                      />
+                      <ThemePreview theme={theme.id} tint={settings.tint} />
+                      <strong>{theme.label}</strong>
                     </button>
-                  </Tooltip>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="onboarding-group">
-              <span className="onboarding-label">{copy.onboarding.step1Theme}</span>
-              <div className="themes" role="group" aria-label={copy.onboarding.step1Theme}>
-                {themes.map((theme) => (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    aria-pressed={settings.theme === theme.id}
-                    className={`theme-card onboarding-theme-card ${settings.theme === theme.id ? 'on' : ''}`}
-                    onClick={() => void patch({ theme: theme.id })}
-                  >
-                    <span className={`onboarding-swatch is-${theme.id}`} aria-hidden="true">
-                      <i />
-                      <i />
-                    </span>
-                    <strong>{theme.label}</strong>
-                  </button>
-                ))}
+              <div className="onboarding-group">
+                <span className="onboarding-label">{copy.tint}</span>
+                <div
+                  className="tints onboarding-tints"
+                  role="radiogroup"
+                  aria-label={copy.tint}
+                  onKeyDown={tintRadioKeys}
+                >
+                  {TINTS.map((tint) => (
+                    <Tooltip key={tint.id} label={copy.tints[tint.id]}>
+                      <button
+                        type="button"
+                        role="radio"
+                        data-tint={tint.id}
+                        aria-checked={settings.tint === tint.id}
+                        aria-label={copy.tints[tint.id]}
+                        className={`onboarding-tint ${settings.tint === tint.id ? 'on' : ''}`}
+                        onClick={() => void patch({ tint: tint.id })}
+                      >
+                        <i
+                          style={{
+                            background: settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                          }}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </Tooltip>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
