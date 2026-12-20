@@ -182,12 +182,14 @@
   "tint": "Akzentfarbe",
   "tints": {
     "cyan": "Türkis",
-    "coral": "Koralle",
     "blue": "Blau",
     "violet": "Violett",
-    "green": "Grün",
-    "amber": "Bernstein",
+    "pink": "Pink",
     "rose": "Rosé",
+    "red": "Rot",
+    "coral": "Koralle",
+    "amber": "Bernstein",
+    "green": "Grün",
     "silver": "Silber"
   },
   "tintHint": "Ändert die Akzentfarbe in CyberGo, Grau und Hell. Wähle Silber für reines Grau.",

@@ -182,12 +182,14 @@
   "tint": "Accent tint",
   "tints": {
     "cyan": "Cyan",
-    "coral": "Coral",
     "blue": "Blue",
     "violet": "Violet",
-    "green": "Green",
-    "amber": "Amber",
+    "pink": "Pink",
     "rose": "Rose",
+    "red": "Red",
+    "coral": "Coral",
+    "amber": "Amber",
+    "green": "Green",
     "silver": "Silver"
   },
   "tintHint": "Changes the accent colour across CyberGo, Gray and Light. Pick Silver for monochrome gray.",

@@ -183,12 +183,14 @@
   "tint": "Tinta di accento",
   "tints": {
     "cyan": "Ciano",
-    "coral": "Corallo",
     "blue": "Blu",
     "violet": "Viola",
-    "green": "Verde",
-    "amber": "Ambra",
+    "pink": "Rosa chiaro",
     "rose": "Rosa",
+    "red": "Rosso",
+    "coral": "Corallo",
+    "amber": "Ambra",
+    "green": "Verde",
     "silver": "Argento"
   },
   "tintHint": "Cambia il colore di accento in CyberGo, Grigio e Chiaro. Scegli Argento per un grigio puro.",

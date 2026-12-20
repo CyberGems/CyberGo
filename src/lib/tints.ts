@@ -15,17 +15,22 @@
  * every value against the surfaces of its face, and `scripts/check-i18n` is
  * not involved: a new tint only has to pass that test and gain labels.
  *
+ * The ten ids are the suite standard (SUITE-TINTS.md): cyan first and silver
+ * last, the same list in every app. The hex values stay local to this app.
+ *
  * Kept free of DOM access: the app and the tests both import it.
  */
 
 export const TINT_IDS = [
   'cyan',
-  'coral',
   'blue',
   'violet',
-  'green',
-  'amber',
+  'pink',
   'rose',
+  'red',
+  'coral',
+  'amber',
+  'green',
   'silver',
 ] as const;
 
@@ -72,21 +77,6 @@ export const TINTS: readonly Tint[] = [
     },
   },
   {
-    id: 'coral',
-    cybergo: {
-      base: '#c64d28',
-      light: '#f6b39c',
-      glow: 'rgba(198,77,40,0.22)',
-      dim: 'rgba(198,77,40,0.16)',
-    },
-    light: {
-      base: '#c24924',
-      light: '#a93d1c',
-      glow: 'rgba(194,73,36,0.18)',
-      dim: 'rgba(194,73,36,0.10)',
-    },
-  },
-  {
     id: 'blue',
     cybergo: {
       base: '#2e74d2',
@@ -117,18 +107,63 @@ export const TINTS: readonly Tint[] = [
     },
   },
   {
-    id: 'green',
+    id: 'pink',
     cybergo: {
-      base: '#278450',
-      light: '#b3e5c9',
-      glow: 'rgba(39,132,80,0.22)',
-      dim: 'rgba(39,132,80,0.16)',
+      base: '#c23a7d',
+      light: '#f5b8d6',
+      glow: 'rgba(194,58,125,0.22)',
+      dim: 'rgba(194,58,125,0.16)',
     },
     light: {
-      base: '#27844f',
-      light: '#227446',
-      glow: 'rgba(39,132,79,0.18)',
-      dim: 'rgba(39,132,79,0.10)',
+      base: '#bd3577',
+      light: '#b32a68',
+      glow: 'rgba(189,53,119,0.18)',
+      dim: 'rgba(189,53,119,0.10)',
+    },
+  },
+  {
+    id: 'rose',
+    cybergo: {
+      base: '#c2456b',
+      light: '#e3b5c3',
+      glow: 'rgba(194,69,107,0.22)',
+      dim: 'rgba(194,69,107,0.16)',
+    },
+    light: {
+      base: '#c44a6f',
+      light: '#b33b5f',
+      glow: 'rgba(196,74,111,0.18)',
+      dim: 'rgba(196,74,111,0.10)',
+    },
+  },
+  {
+    id: 'red',
+    cybergo: {
+      base: '#c0312b',
+      light: '#f5b3ae',
+      glow: 'rgba(192,49,43,0.22)',
+      dim: 'rgba(192,49,43,0.16)',
+    },
+    light: {
+      base: '#b52c26',
+      light: '#ad2620',
+      glow: 'rgba(181,44,38,0.18)',
+      dim: 'rgba(181,44,38,0.10)',
+    },
+  },
+  {
+    id: 'coral',
+    cybergo: {
+      base: '#c64d28',
+      light: '#f6b39c',
+      glow: 'rgba(198,77,40,0.22)',
+      dim: 'rgba(198,77,40,0.16)',
+    },
+    light: {
+      base: '#c24924',
+      light: '#a93d1c',
+      glow: 'rgba(194,73,36,0.18)',
+      dim: 'rgba(194,73,36,0.10)',
     },
   },
   {
@@ -147,18 +182,18 @@ export const TINTS: readonly Tint[] = [
     },
   },
   {
-    id: 'rose',
+    id: 'green',
     cybergo: {
-      base: '#c2456b',
-      light: '#e3b5c3',
-      glow: 'rgba(194,69,107,0.22)',
-      dim: 'rgba(194,69,107,0.16)',
+      base: '#278450',
+      light: '#b3e5c9',
+      glow: 'rgba(39,132,80,0.22)',
+      dim: 'rgba(39,132,80,0.16)',
     },
     light: {
-      base: '#c44a6f',
-      light: '#b33b5f',
-      glow: 'rgba(196,74,111,0.18)',
-      dim: 'rgba(196,74,111,0.10)',
+      base: '#27844f',
+      light: '#227446',
+      glow: 'rgba(39,132,79,0.18)',
+      dim: 'rgba(39,132,79,0.10)',
     },
   },
   {

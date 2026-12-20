@@ -30,6 +30,10 @@ describe('accent tints', () => {
   it('ships cyan first, silver included, and every id maps to an entry', () => {
     assert.equal(TINT_IDS[0], 'cyan', 'Cyan must stay first in the tint list');
     assert.equal(DEFAULT_TINT, 'cyan');
+    assert.equal(TINT_IDS.length, 10, 'The suite standard is ten tints');
+    assert.deepEqual(TINTS.map((tint) => tint.id), [...TINT_IDS], 'The table follows the id order');
+    assert.ok(TINT_IDS.includes('pink'), 'Pink ships in every app');
+    assert.ok(TINT_IDS.includes('red'), 'Red ships in every app');
     assert.ok(TINT_IDS.includes('coral'), 'Coral must be shipped as a distinct warm tint');
     assert.ok(!TINT_IDS.includes('teal' as unknown as (typeof TINT_IDS)[number]), 'Near-duplicate teal must not be shipped');
     assert.equal(normalizeTintId('teal'), DEFAULT_TINT);
@@ -43,6 +47,29 @@ describe('accent tints', () => {
   it('falls back to the default for unknown and missing values', () => {
     for (const value of [undefined, null, '', 'magenta', 7, {}]) {
       assert.equal(normalizeTintId(value), DEFAULT_TINT);
+    }
+  });
+
+  it('keeps every chromatic tint saturated enough to be seen', () => {
+    // A tint that clears the ratio but turns grey is still a failure: the
+    // swatch has to look like its name on both faces. Silver is the one
+    // tint that is achromatic on purpose.
+    const saturation = (hex: string) => {
+      const [r, g, b] = parseHex(hex)!;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      if (max === min) return 0;
+      const lightness = (max + min) / 2 / 255;
+      return (max - min) / 255 / (1 - Math.abs(2 * lightness - 1));
+    };
+    for (const tint of TINTS) {
+      if (tint.id === 'silver') continue;
+      for (const [face, value] of [['cybergo', tint.cybergo.base], ['light', tint.light.base]] as const) {
+        assert.ok(
+          saturation(value) >= 0.35,
+          `${tint.id} ${face} ${value} is washed out (${saturation(value).toFixed(2)} saturation)`,
+        );
+      }
     }
   });
 
