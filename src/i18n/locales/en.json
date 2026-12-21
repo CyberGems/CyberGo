@@ -175,11 +175,12 @@
   "security": "Security",
   "data": "Backup & data",
   "language": "Language",
-  "theme": "Theme",
+  "theme": "Interface Theme",
+  "themeHint": "Toggle between CyberGo, Gray and Light Theme",
   "themeCyber": "CyberGo",
   "themeGray": "Gray",
   "themeLight": "Light",
-  "tint": "Accent tint",
+  "tint": "Theme accent color",
   "tints": {
     "cyan": "Cyan",
     "blue": "Blue",
@@ -192,7 +193,7 @@
     "green": "Green",
     "silver": "Silver"
   },
-  "tintHint": "Changes the accent colour across CyberGo, Gray and Light. Pick Silver for monochrome gray.",
+  "tintHint": "Choose the main color that defines the overall tone",
   "startWithWindows": "Start with Windows",
   "startMinimized": "Start minimized",
   "startMinimizedHint": "When Windows starts CyberGo, it opens in the tray.",

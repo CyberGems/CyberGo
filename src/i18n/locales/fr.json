@@ -176,11 +176,12 @@
   "security": "Sécurité",
   "data": "Sauvegarde et données",
   "language": "Langue",
-  "theme": "Thème",
+  "theme": "Thème de l'interface",
+  "themeHint": "Basculez entre CyberGo, Gris et Clair",
   "themeCyber": "CyberGo",
   "themeGray": "Gris",
   "themeLight": "Clair",
-  "tint": "Teinte d'accent",
+  "tint": "Couleur d'accent du thème",
   "tints": {
     "cyan": "Cyan",
     "blue": "Bleu",
@@ -193,7 +194,7 @@
     "green": "Vert",
     "silver": "Argent"
   },
-  "tintHint": "Change la couleur d'accent dans CyberGo, Gris et Clair. Choisissez Argent pour un gris pur.",
+  "tintHint": "Choisissez la couleur principale qui définit le ton général",
   "startWithWindows": "Démarrer avec Windows",
   "startMinimized": "Démarrer réduit",
   "startMinimizedHint": "Quand Windows démarre CyberGo, il s’ouvre dans la zone de notification.",

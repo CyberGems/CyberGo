@@ -1204,7 +1204,7 @@ body.pointer-reset .settings-header-close:hover {
 .theme-preview-chip { width: 34%; height: 8px; margin-top: 2px; border-radius: 4px; background: var(--preview-accent); }
 /* The tint row sits under the themes: one round swatch per accent. The name
    lives in the tooltip, so the colour is the whole control. */
-.tints { display: flex; flex-wrap: wrap; gap: 10px; }
+.tints { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .tint-card {
   display: grid; place-items: center; width: 34px; height: 34px; padding: 3px;
   border: 1px solid var(--border); background: var(--bg-input); border-radius: 50%;

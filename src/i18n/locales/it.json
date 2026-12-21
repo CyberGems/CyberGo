@@ -176,11 +176,12 @@
   "security": "Sicurezza",
   "data": "Backup e dati",
   "language": "Lingua",
-  "theme": "Tema",
+  "theme": "Tema dell'interfaccia",
+  "themeHint": "Passa tra CyberGo, Grigio e Chiaro",
   "themeCyber": "CyberGo",
   "themeGray": "Grigio",
   "themeLight": "Chiaro",
-  "tint": "Tinta di accento",
+  "tint": "Colore d'accento del tema",
   "tints": {
     "cyan": "Ciano",
     "blue": "Blu",
@@ -193,7 +194,7 @@
     "green": "Verde",
     "silver": "Argento"
   },
-  "tintHint": "Cambia il colore di accento in CyberGo, Grigio e Chiaro. Scegli Argento per un grigio puro.",
+  "tintHint": "Scegli il colore principale che definisce il tono generale",
   "startWithWindows": "Avvia con Windows",
   "startMinimized": "Avvia ridotto a icona",
   "startMinimizedHint": "Quando Windows avvia CyberGo, si apre nell’area di notifica.",

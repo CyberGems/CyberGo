@@ -176,11 +176,12 @@
   "security": "Segurança",
   "data": "Backup e dados",
   "language": "Idioma",
-  "theme": "Tema",
+  "theme": "Tema da interface",
+  "themeHint": "Alterne entre CyberGo, Cinza e Claro",
   "themeCyber": "CyberGo",
   "themeGray": "Cinza",
   "themeLight": "Claro",
-  "tint": "Tom de destaque",
+  "tint": "Cor de destaque do tema",
   "tints": {
     "cyan": "Ciano",
     "blue": "Azul",
@@ -193,7 +194,7 @@
     "green": "Verde",
     "silver": "Prata"
   },
-  "tintHint": "Muda a cor de destaque no CyberGo, Cinza e Claro. Escolha Prata para um cinza puro.",
+  "tintHint": "Escolha a cor principal que define o tom geral",
   "startWithWindows": "Iniciar com o Windows",
   "startMinimized": "Iniciar minimizado",
   "startMinimizedHint": "Quando o Windows inicia o CyberGo, ele abre na bandeja do sistema.",
