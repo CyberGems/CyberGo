@@ -586,6 +586,7 @@ export default function SettingsModal({
                         </button>
                       ))}
                     </div>
+                    <p className="hint">{copy.themeHint}</p>
                   </div>
                 )}
                 {visible('general.tint') && (

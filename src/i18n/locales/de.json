@@ -175,11 +175,12 @@
   "security": "Sicherheit",
   "data": "Sicherung und Daten",
   "language": "Sprache",
-  "theme": "Design",
+  "theme": "Oberflächenthema",
+  "themeHint": "Wechselt zwischen CyberGo, Grau und Hell",
   "themeCyber": "CyberGo",
   "themeGray": "Grau",
   "themeLight": "Hell",
-  "tint": "Akzentfarbe",
+  "tint": "Akzentfarbe des Themes",
   "tints": {
     "cyan": "Türkis",
     "blue": "Blau",
@@ -192,7 +193,7 @@
     "green": "Grün",
     "silver": "Silber"
   },
-  "tintHint": "Ändert die Akzentfarbe in CyberGo, Grau und Hell. Wähle Silber für reines Grau.",
+  "tintHint": "Wähle die Hauptfarbe, die den Gesamtton bestimmt",
   "startWithWindows": "Mit Windows starten",
   "startMinimized": "Minimiert starten",
   "startMinimizedHint": "Wenn Windows CyberGo startet, öffnet es sich im Infobereich.",

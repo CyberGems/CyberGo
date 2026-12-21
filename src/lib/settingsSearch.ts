@@ -49,7 +49,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: 'general.theme',
     tab: 'general',
-    texts: (copy) => [copy.theme, copy.themeCyber, copy.themeGray, copy.themeLight],
+    texts: (copy) => [copy.theme, copy.themeHint, copy.themeCyber, copy.themeGray, copy.themeLight],
   },
   {
     id: 'general.tint',
