@@ -1126,7 +1126,7 @@ body.pointer-reset .settings-header-close:hover {
 }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-.field span, .label { font-size: 12px; color: var(--text-muted); }
+.field span, .label { font-size: 13px; color: var(--text-muted); }
 .field input, .field select, .field textarea, .inline-input {
   border: 1px solid var(--border); background: var(--bg-input); border-radius: var(--radius-sm);
   padding: 7px 8px; outline: none;
@@ -1158,10 +1158,10 @@ body.pointer-reset .settings-header-close:hover {
 }
 .swatch-bar-preview.empty { border: 1px dashed var(--border-strong); background: transparent; }
 .row-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--text-secondary); }
+.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--text-secondary); font-size: 13px; }
 .check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .error { color: var(--danger); font-size: 12px; min-height: 16px; }
-.hint { color: var(--text-muted); font-size: 12px; }
+.hint { color: var(--text-muted); font-size: 11.5px; }
 
 /* Theme cards: a miniature of the theme with the live accent tint painted
    in, the name under it, and an accent ring on the chosen one. */
@@ -1229,7 +1229,7 @@ body.pointer-reset .settings-header-close:hover {
 .data-intro-icon {
   width: 40px; height: 40px; border-radius: 12px; background: var(--accent-dim);
 }
-.data-intro h3, .data-card h3 { margin: 0; color: var(--text-primary); font-size: 13px; }
+.data-intro h3, .data-card h3 { margin: 0; color: var(--text-primary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
 .data-intro p, .data-card-heading p { margin: 3px 0 0; color: var(--text-muted); font-size: 12px; }
 .data-card {
   padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md);
@@ -1312,7 +1312,9 @@ body.pointer-reset .settings-header-close:hover {
 .settings-section-heading h3 {
   margin: 0 0 3px;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 .settings-section-heading p { margin: 0; max-width: 520px; }
 .access-log-panel {
@@ -3266,7 +3268,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   color: var(--text-secondary);
   background: transparent;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-align: left;
@@ -3566,7 +3568,8 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 .settings-tab-content .settings-section-heading h3 {
   font-size: 12px;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .settings-tab-content .data-intro {
   padding: 2px 2px 4px;
