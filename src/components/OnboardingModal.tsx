@@ -159,6 +159,7 @@ export default function OnboardingModal({
             <div className="onboarding-appearance">
               <div className="onboarding-group">
                 <span className="onboarding-label">{copy.theme}</span>
+                <p className="hint">{copy.themeHint}</p>
                 <div className="themes" role="group" aria-label={copy.theme}>
                   {themes.map((theme) => (
                     <button
@@ -173,11 +174,11 @@ export default function OnboardingModal({
                     </button>
                   ))}
                 </div>
-                <p className="hint">{copy.themeHint}</p>
               </div>
 
               <div className="onboarding-group">
                 <span className="onboarding-label">{copy.tint}</span>
+                <p className="hint">{copy.tintHint}</p>
                 <div
                   className="tints onboarding-tints"
                   role="radiogroup"
@@ -205,7 +206,6 @@ export default function OnboardingModal({
                     </Tooltip>
                   ))}
                 </div>
-                <p className="hint">{copy.tintHint}</p>
               </div>
             </div>
           </div>

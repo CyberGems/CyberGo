@@ -572,6 +572,7 @@ export default function SettingsModal({
                 {visible('general.theme') && (
                   <div className="field" data-settings-search-unit="general.theme">
                     <span>{copy.theme}</span>
+                    <p className="hint">{copy.themeHint}</p>
                     <div className="themes" role="group" aria-label={copy.theme}>
                       {([['cybergo', copy.themeCyber], ['gray', copy.themeGray], ['light', copy.themeLight]] as const).map(([id, label]) => (
                         <button
@@ -586,12 +587,12 @@ export default function SettingsModal({
                         </button>
                       ))}
                     </div>
-                    <p className="hint">{copy.themeHint}</p>
                   </div>
                 )}
                 {visible('general.tint') && (
                   <div className="field" data-settings-search-unit="general.tint">
                     <span>{copy.tint}</span>
+                    <p className="hint">{copy.tintHint}</p>
                     <div
                       className="tints"
                       role="radiogroup"
@@ -620,7 +621,6 @@ export default function SettingsModal({
                         </Tooltip>
                       ))}
                     </div>
-                    <p className="hint">{copy.tintHint}</p>
                   </div>
                 )}
               </div>
