@@ -24,6 +24,7 @@ import { intlLocale, resolveLanguage } from '../shared/languages';
 import type { Lang } from '../shared/types';
 import { isPortableBuild, portableExecutableFile, portableUserDataPath } from './portable';
 import { userDataOverride } from './test-profile';
+import { openTaskbarIconSettings } from './taskbar-settings';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberGo'));
 ipcMain.handle('github:star', () => starRepository());
@@ -1753,7 +1754,13 @@ ipcMain.on('tray-pin-tip-dismiss', (event, dontShow: boolean) => {
 ipcMain.on('tray-pin-tip-open-settings', (event, dontShow: boolean) => {
   if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
   if (dontShow) markTrayPinTipSeen();
-  void shell.openExternal('ms-settings:taskbar');
+  void openTaskbarIconSettings({
+    packaged: app.isPackaged,
+    resourcesPath: process.resourcesPath || '',
+    appPath: app.getAppPath(),
+    mainDirectory: here,
+    openExternal: (uri) => shell.openExternal(uri),
+  });
   closeTrayPinTip();
 });
 

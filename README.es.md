@@ -255,7 +255,8 @@ CyberGo/
 │   ├── main.ts             Proceso principal de Electron, ventanas, IPC, avisos
 │   ├── preload.ts          Puente de contexto estrecho expuesto al renderer
 │   ├── db.ts               Base de datos SQL.js local y persistencia de ajustes
-│   └── window-bounds.ts    Restauración de ventanas en varios monitores
+│   ├── window-bounds.ts    Restauración de ventanas en varios monitores
+│   └── taskbar-settings.ts Lanza el ayudante de ajustes de la barra de tareas
 ├── shared/
 │   ├── quick.ts            Análisis natural de Quick Add
 │   ├── schedule.ts         Fechas, recurrencia y conversión de hora local
