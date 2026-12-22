@@ -255,7 +255,8 @@ CyberGo/
 │   ├── main.ts             Electron main process, windows, IPC, reminders
 │   ├── preload.ts          Narrow context bridge exposed to the renderer
 │   ├── db.ts               Local SQL.js database and settings persistence
-│   └── window-bounds.ts    Multi-monitor window restoration
+│   ├── window-bounds.ts    Multi-monitor window restoration
+│   └── taskbar-settings.ts Launches the Windows taskbar settings helper
 ├── shared/
 │   ├── quick.ts             Natural quick-add parsing
 │   ├── schedule.ts          Dates, recurrence, and local time conversion
