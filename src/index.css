@@ -95,9 +95,10 @@ button { cursor: pointer; }
 /*
  * The mark is a little larger than the text beside it, which is what makes it
  * read as the brand instead of a bullet. 20px still fits the 44px bar and
- * leaves the label at its own size.
+ * leaves the label at its own size. It is an inline SVG with its own rounded
+ * corners and full-bleed border, so no CSS border-radius may clip it.
  */
-.brand-icon { width: 20px; height: 20px; border-radius: 5px; display: block; }
+.brand-icon { width: 20px; height: 20px; display: block; flex-shrink: 0; }
 .brand-wordmark {
   display: inline-flex;
   align-items: baseline;
@@ -3395,20 +3396,26 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   text-transform: none;
   letter-spacing: normal;
 }
+/* Suite settings footer: a full-width bar anchored to the bottom of the panel,
+   below both the nav and the content, not tucked into the sidebar. */
 .config-brand-footer {
+  width: 100%;
+  flex: 0 0 58px;
+  min-height: 58px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 58px;
-  padding: 8px 6px;
+  padding: 7px 28px;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-app) 68%, var(--bg-modal));
   color: var(--text-muted);
-  font: inherit;
+  font-family: inherit;
   font-size: 10.5px;
+  line-height: 1.15;
   cursor: pointer;
   transition: background var(--transition), color var(--transition);
 }
@@ -3744,7 +3751,8 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .onboarding-brand-icon {
   width: 20px;
   height: 20px;
-  border-radius: 5px;
+  display: block;
+  flex-shrink: 0;
   object-fit: contain;
 }
 .onboarding-steps {

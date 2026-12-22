@@ -522,20 +522,6 @@ export default function SettingsModal({
                 <span>{copy.close}</span>
                 <EscHint />
               </button>
-              <Tooltip label={copy.about.title} placement="top">
-                <button
-                  type="button"
-                  className="config-brand-footer"
-                  onClick={() => { onClose(); onOpenAbout(); }}
-                  aria-label={copy.about.title}
-                >
-                  <span className="config-brand-line">
-                    <BrandIcon className="config-brand-icon" />
-                    <span className="config-brand-title"><BrandWordmark /> <span className="config-brand-version">v{appInfo?.version || '…'}</span></span>
-                  </span>
-                  <span className="config-brand-copyright">{copy.about.footer}</span>
-                </button>
-              </Tooltip>
             </div>
           </aside>
           <div ref={contentRef} className="settings-content">
@@ -1087,6 +1073,20 @@ export default function SettingsModal({
 
           </div>
         </div>
+        <Tooltip label={copy.about.title} placement="top">
+          <button
+            type="button"
+            className="config-brand-footer"
+            onClick={() => { onClose(); onOpenAbout(); }}
+            aria-label={copy.about.title}
+          >
+            <span className="config-brand-line">
+              <BrandIcon className="config-brand-icon" />
+              <span className="config-brand-title"><BrandWordmark /> <span className="config-brand-version">v{appInfo?.version || '…'}</span></span>
+            </span>
+            <span className="config-brand-copyright">{copy.about.footer}</span>
+          </button>
+        </Tooltip>
       </div>
     </div>
   );
