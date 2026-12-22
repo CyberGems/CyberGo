@@ -5,7 +5,7 @@ Eleventh public pre-release of CyberGo. Settings gain a search field, the app ca
 ### Added
 
 - Settings has a search field at the top of its sidebar. It filters the four tabs in place as the user types, focuses with `Ctrl+F`, and shows a localized result count. Entries respect availability, so a hidden setting (for example Start minimized while Start with Windows is off) does not appear in the results. The first `Escape` clears the query and the second closes Settings.
-- A Start minimized setting decides whether Windows logins open the app in the tray or show the window. It sits under Start with Windows in Settings, is offered in the first-run wizard, and manual launches still show the window.
+- A Start minimized setting decides whether Windows logins open the app in the tray or show the window. It sits under Start with Windows in Settings, and manual launches still show the window.
 - The Gray theme gains the accent tints. Silver is a new tint that keeps the gray theme monochrome, Cyan comes first in the list, and the About dialog keeps its brand color. The tint hint names the three themes.
 - The tray pin tip mirrors the tint family and theme rules: it uses Cyan by default, supports Coral and Silver, and paints the chosen tint in Gray as well.
 
