@@ -3314,15 +3314,15 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   height: 7px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--success) 70%, transparent);
+  background: var(--accent);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 @keyframes settingsSavedIn {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* Suite-standard save flash: the nav-footer hairline pulses green on each
-   completed settings write (replayed per save via remount in SettingsModal). */
+/* Suite-standard save flash: the nav-footer hairline pulses with the active tint
+   on each completed settings write (replayed per save via remount in SettingsModal). */
 .settings-save-separator-pulse {
   position: absolute;
   top: -1px;
@@ -3333,10 +3333,10 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--success) 85%, transparent),
+    color-mix(in srgb, var(--accent) 85%, transparent),
     transparent
   );
-  box-shadow: 0 0 8px color-mix(in srgb, var(--success) 45%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
   animation: settingsSeparatorPulse 1.4s ease-out forwards;
 }
 @keyframes settingsSeparatorPulse {
