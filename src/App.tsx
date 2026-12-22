@@ -7,6 +7,7 @@ import { htmlLang, resolveLanguage } from '@shared/languages';
 import { matchesFilter, readStoredSort, sortByColumn, sortItems, writeStoredSort, type FilterId, type SortColumn, type SortDirection } from './lib/view';
 import { computeStats } from './lib/stats';
 import { applyTheme } from './themes';
+import { BrandWordmark } from './components/BrandIcon';
 import TitleBar from './components/TitleBar';
 import Sidebar from './components/Sidebar';
 import ItemTable from './components/ItemTable';
@@ -511,7 +512,7 @@ function MainApp() {
     <>
       <div className="app">
         <TitleBar
-          title={<><span>Cyber</span>Go</>}
+          title={<BrandWordmark />}
           windowLabels={{ minimize: copy.minimize, maximize: copy.maximize, restore: copy.restore, close: copy.closeWindow }}
           onBrandClick={openAbout}
           brandLabel={copy.about.title}

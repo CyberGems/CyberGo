@@ -4,6 +4,7 @@ import { ArrowDown, Bell, BookOpen, ChevronDown, ClipboardCopy, Download, Globe,
 import type { Copy } from '../i18n';
 import { platformLabel } from '../lib/format';
 import Tooltip from './Tooltip';
+import { BrandIcon } from './BrandIcon';
 
 /** The icon of a window that fills the screen. */
 function MaximizeIcon() {
@@ -349,7 +350,7 @@ export default function TitleBar({
         <div className="drag">
           <Tooltip label={brandLabel ?? ''} shortcut="F1" placement="bottom">
             <button type="button" className="brand brand-btn" onClick={onBrandClick} aria-label={brandLabel ?? undefined}>
-              <img className="brand-icon" src="icon.png" alt="" draggable={false} />
+              <BrandIcon className="brand-icon" />
               <span className="brand-text">{title}</span>
             </button>
           </Tooltip>

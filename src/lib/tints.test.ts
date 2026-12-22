@@ -9,7 +9,15 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AA_NORMAL, contrast, parseHex } from '../../shared/palette';
 import fs from 'node:fs';
-import { DEFAULT_TINT, TINT_IDS, TINTS, normalizeTintId, tintVars } from './tints';
+import {
+  BRAND_ICON_PALETTES,
+  DEFAULT_TINT,
+  TINT_IDS,
+  TINTS,
+  brandPaletteForSurface,
+  normalizeTintId,
+  tintVars,
+} from './tints';
 
 const ratio = (a: string, b: string) => contrast(parseHex(a)!, parseHex(b)!);
 
@@ -164,14 +172,74 @@ describe('accent tints', () => {
     assert.ok(vars['--accent-glow'].startsWith('rgba('));
   });
 
-  it('keeps About wordmark cyan via --brand-accent and never disables tints on gray', () => {
-    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    assert.match(css, /\.about-title span\s*\{\s*color:\s*var\(--brand-accent\);/);
+  it('uses suite adaptive branding across in-app surfaces and never disables tints on gray', () => {
+    const hexColor = /^#[0-9a-f]{6}$/;
+    for (const [themeId, surface] of [['cybergo', 'default'], ['gray', 'gray'], ['light', 'light']] as const) {
+      for (const tintId of TINT_IDS) {
+        const palette = brandPaletteForSurface(tintId, themeId);
+        assert.deepEqual(palette, BRAND_ICON_PALETTES[surface][tintId]);
+        const vars = tintVars(tintId, themeId);
+        for (const key of ['--brand-base', '--brand-mid', '--brand-bright', '--brand-tab', '--brand-line']) {
+          assert.match(vars[key], hexColor, `${themeId}/${tintId} ${key}`);
+        }
+        assert.equal(
+          vars['--brand-wordmark-suffix'],
+          `color-mix(in srgb, ${palette.bright} 55%, var(--text-primary))`,
+        );
+      }
+    }
+    assert.deepEqual(brandPaletteForSurface('silver', 'gray'), {
+      base: '#1c1c1c',
+      mid: '#8e8e8e',
+      bright: '#c2c2c2',
+      tab: '#d6d6d6',
+      line: '#e2e2e2',
+    });
 
     const settingsModal = fs.readFileSync(new URL('../components/SettingsModal.tsx', import.meta.url), 'utf8');
     const onboardingModal = fs.readFileSync(new URL('../components/OnboardingModal.tsx', import.meta.url), 'utf8');
     assert.doesNotMatch(settingsModal, /disabled=\{settings\.theme\s*===\s*'gray'\}/);
     assert.doesNotMatch(onboardingModal, /disabled=\{settings\.theme\s*===\s*'gray'\}/);
+
+    const brandIcon = fs.readFileSync(new URL('../components/BrandIcon.tsx', import.meta.url), 'utf8');
+    for (const token of ['--brand-base', '--brand-tab', '--brand-mid', '--brand-bright']) {
+      assert.ok(brandIcon.includes(token), `BrandIcon.tsx missing ${token}`);
+    }
+
+    for (const rel of [
+      '../components/TitleBar.tsx',
+      '../components/AboutModal.tsx',
+      '../components/LockScreen.tsx',
+      '../components/OnboardingModal.tsx',
+      '../components/SettingsModal.tsx',
+      '../components/UpdateNotice.tsx',
+    ]) {
+      const source = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+      assert.ok(source.includes('<BrandIcon'), `${rel} must render <BrandIcon`);
+      assert.ok(!source.includes('src="icon.png"'), `${rel} must not use fixed src="icon.png"`);
+    }
+
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.ok(css.includes('.brand-wordmark'));
+    assert.ok(css.includes('.brand-wordmark__prefix'));
+    assert.ok(css.includes('.brand-wordmark__suffix'));
+    assert.ok(!css.includes('.about-title span { color: var(--brand-accent); }'));
+
+    const trayJs = fs.readFileSync(new URL('../../public/tray/tray-menu.js', import.meta.url), 'utf8');
+    const trayCss = fs.readFileSync(new URL('../../public/tray/tray-menu.css', import.meta.url), 'utf8');
+    assert.ok(trayJs.includes('applyBrandPalette'));
+    assert.ok(trayJs.includes('brand-wordmark__suffix'));
+    assert.ok(!trayJs.includes('../icon.png'));
+    assert.ok(!trayCss.includes('grayscale(0.5)'));
+
+    const pinHtml = fs.readFileSync(new URL('../../public/tray/tray-pin-tip.html', import.meta.url), 'utf8');
+    const pinJs = fs.readFileSync(new URL('../../public/tray/tray-pin-tip.js', import.meta.url), 'utf8');
+    assert.ok(pinHtml.includes('<svg class="pin-app-icon"'));
+    assert.ok(pinHtml.includes('tray-pin-anim-drag-icon'));
+    assert.ok(pinHtml.includes('<img src="../icon.png" alt="" draggable="false">'));
+    assert.ok(pinJs.includes('applyBrandPalette'));
+    assert.ok(pinJs.includes('pink:'));
+    assert.ok(pinJs.includes('red:'));
   });
 });
 

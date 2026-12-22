@@ -7,6 +7,7 @@ import { platformLabel } from '../lib/format';
 import { useFocusTrap } from './Dialog';
 import Tooltip from './Tooltip';
 import { pickSuiteApps } from '../lib/suiteApps';
+import { BrandIcon, BrandWordmark } from './BrandIcon';
 
 const REPO_URL = 'https://github.com/CyberGems/CyberGo';
 // The app page of the site is not published yet, so the link goes to the
@@ -143,8 +144,8 @@ export default function AboutModal({
         </header>
 
         <div className="about-body">
-          <img className="about-icon" src="icon.png" alt="" aria-hidden="true" draggable={false} />
-          <h2 className="about-title">Cyber<span>Go</span></h2>
+          <BrandIcon className="about-icon" />
+          <h2 className="about-title"><BrandWordmark /></h2>
           <div className="about-version">{about.version.replace('{version}', version)}</div>
           <p className="about-description">{about.description}</p>
 

@@ -1,5 +1,12 @@
 :root {
   color-scheme: dark;
+  --brand-base: #11161f;
+  --brand-mid: #249bb3;
+  --brand-bright: #5fd4e8;
+  --brand-tab: #7bc6d4;
+  --brand-line: #e6e8ec;
+  --brand-wordmark-base: #ffffff;
+  --brand-wordmark-suffix: color-mix(in srgb, var(--brand-bright) 55%, var(--brand-wordmark-base));
   --accent: #22d3ee;
   --accent-rgb: 34, 211, 238;
   --accent-glow: rgba(34, 211, 238, 0.2);
@@ -191,33 +198,43 @@ html, body {
 }
 
 .head-logo {
+  display: block;
   width: 16px;
   height: 16px;
-  object-fit: contain;
   flex-shrink: 0;
-  filter: grayscale(0.5) opacity(0.75);
-  transition: filter 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+  opacity: 0.92;
+  transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
 }
 
 .head:hover .head-logo {
-  filter: none;
   opacity: 1;
   transform: scale(1.08);
 }
 
 .head-title {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  color: #94a3b8;
-  transition: color 0.18s ease;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
   pointer-events: none;
 }
 
-.head-title-accent {
-  color: #38bdf8;
-  transition: color 0.18s ease;
+.brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  color: var(--brand-wordmark-base, #ffffff);
+}
+
+.brand-wordmark__prefix {
+  font-weight: 550;
+  opacity: 0.8;
+}
+
+.brand-wordmark__suffix {
+  font-weight: 600;
+  color: var(--brand-wordmark-suffix);
 }
 
 .head-ver {
@@ -227,15 +244,6 @@ html, body {
   margin-left: 2px;
   transition: color 0.18s ease;
   pointer-events: none;
-}
-
-.head:hover .head-title {
-  color: #ffffff;
-}
-
-.head:hover .head-title-accent {
-  color: #a5f3fc;
-  text-shadow: none;
 }
 
 .head:hover .head-ver {

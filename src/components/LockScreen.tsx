@@ -8,6 +8,7 @@ import Tooltip from './Tooltip';
 import { useFocusTrap } from './Dialog';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import WelcomeGreeting from './WelcomeGreeting';
+import { BrandIcon, BrandWordmark } from './BrandIcon';
 
 function digits(value: string) {
   return value.replace(/\D/g, '').slice(0, 8);
@@ -130,10 +131,10 @@ export default function LockScreen({
       <div className="login-logo">
         <span className="login-logo-halo" aria-hidden="true" />
         <span className="login-logo-orbit" aria-hidden="true" />
-        <img className="login-logo-image" src="icon.png" alt="" />
+        <BrandIcon className="login-logo-image" />
       </div>
 
-      <h1 className="login-title">Cyber<span>Go</span></h1>
+      <h1 className="login-title"><BrandWordmark /></h1>
 
       {!compact && <WelcomeGreeting copy={copy} lang={lang} />}
 
@@ -265,7 +266,7 @@ export default function LockScreen({
   return (
     <div className="app login-app">
       <TitleBar
-        title={<><span>Cyber</span>Go</>}
+        title={<BrandWordmark />}
         hideBrand
         windowLabels={{ minimize: copy.minimize, maximize: copy.maximize, restore: copy.restore, close: copy.closeWindow }}
       />

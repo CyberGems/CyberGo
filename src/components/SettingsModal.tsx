@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BrandIcon, BrandWordmark } from './BrandIcon';
 import {
   AlertTriangle,
   Archive,
@@ -529,8 +530,8 @@ export default function SettingsModal({
                   aria-label={copy.about.title}
                 >
                   <span className="config-brand-line">
-                    <img className="config-brand-icon" src="icon.png" alt="" aria-hidden="true" draggable={false} />
-                    <span>CyberGo <span className="config-brand-version">v{appInfo?.version || '…'}</span></span>
+                    <BrandIcon className="config-brand-icon" />
+                    <span className="config-brand-title"><BrandWordmark /> <span className="config-brand-version">v{appInfo?.version || '…'}</span></span>
                   </span>
                   <span className="config-brand-copyright">{copy.about.footer}</span>
                 </button>
