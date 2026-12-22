@@ -14,6 +14,7 @@ function releaseNotesLanguage(language: Lang): 'en' | 'es' {
   return language === 'es' ? 'es' : 'en';
 }
 import { useFocusTrap } from './Dialog';
+import { BrandIcon } from './BrandIcon';
 
 export default function UpdateNotice({
   offer, copy, language, installed, aboveAbout, focusOnOpen, onClose, onGitHub, onSkip, onDownload, onCancel, onInstall,
@@ -61,7 +62,7 @@ export default function UpdateNotice({
   return (
     <section className="update-notice" ref={panel} tabIndex={-1} role="dialog" aria-modal={aboveAbout || undefined} aria-labelledby="update-title">
       <header className="update-notice-header">
-        <img src="icon.png" alt="" width="36" height="36" />
+        <BrandIcon className="update-notice-icon" width={36} height={36} />
         <div>
           <h2 id="update-title" aria-live="polite">{title}</h2>
           <div className="update-notice-version">

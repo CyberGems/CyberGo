@@ -261,6 +261,68 @@ function makeItem(def) {
   return btn;
 }
 
+function applyBrandPalette(palette) {
+  if (!palette || typeof palette !== 'object') return;
+  const rootStyle = document.documentElement.style;
+  for (const key of ['base', 'mid', 'bright', 'tab', 'line']) {
+    const value = palette[key];
+    if (typeof value === 'string' && value.trim()) {
+      rootStyle.setProperty(`--brand-${key}`, value);
+    }
+  }
+}
+
+function createBrandLogoSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v);
+    }
+    return el;
+  };
+  const svg = make('svg', {
+    viewBox: '0 0 535 535',
+    'fill-rule': 'evenodd',
+    'clip-rule': 'evenodd',
+    class: 'head-logo',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+  for (const cy of ['257', '370', '143']) {
+    svg.appendChild(make('circle', {
+      fill: 'var(--brand-mid, #249bb3)',
+      cx: '486',
+      cy,
+      r: '44',
+    }));
+  }
+  svg.appendChild(make('path', {
+    fill: 'var(--brand-base, #11161f)',
+    stroke: 'var(--brand-tab, #7bc6d4)',
+    'stroke-width': '17',
+    'stroke-miterlimit': '22.9256',
+    d: 'M12 62l0 410c0,12 8,27 16,34 9,8 21,14 34,14l373 0c26,0 50,-23 50,-50l0 -406c0,-10 -4,-20 -9,-27 -1,-2 -2,-2 -3,-4 -8,-10 -22,-19 -36,-19l-377 0c-23,0 -48,24 -48,48z',
+  }));
+  svg.appendChild(make('path', {
+    fill: 'var(--brand-bright, #5fd4e8)',
+    d: 'M231 130c-42,3 -77,42 -83,89 -5,37 10,74 -23,107 -5,5 -19,19 -19,26 0,15 11,28 26,28l229 0c14,0 25,-10 25,-24 1,-17 -11,-22 -18,-29 -8,-9 -14,-19 -18,-32 -12,-33 8,-86 -25,-127 -13,-16 -36,-36 -63,-38 -1,-18 -2,-29 -16,-29 -13,0 -15,16 -15,29z',
+  }));
+  svg.appendChild(make('path', {
+    fill: 'var(--brand-mid, #249bb3)',
+    d: 'M334 122c0,24 37,34 44,97 3,25 0,33 19,33 37,0 -13,-140 -53,-140 -6,0 -10,4 -10,10z',
+  }));
+  svg.appendChild(make('path', {
+    fill: 'var(--brand-mid, #249bb3)',
+    d: 'M243 433c36,0 45,-18 56,-41l-105 0c6,22 25,42 49,41z',
+  }));
+  svg.appendChild(make('path', {
+    fill: 'var(--brand-mid, #249bb3)',
+    d: 'M158 122c0,24 -38,34 -44,97 -3,25 0,33 -19,33 -38,0 12,-140 52,-140 7,0 11,4 11,10z',
+  }));
+  return svg;
+}
+
 function renderHead() {
   headEl.replaceChildren();
   headDividerEl.style.display = 'block';
@@ -269,15 +331,28 @@ function renderHead() {
   headEl.setAttribute('role', 'button');
   headEl.setAttribute('tabindex', '0');
 
-  const logo = document.createElement('img');
-  logo.className = 'head-logo';
-  logo.src = '../icon.png';
-  logo.alt = '';
-  logo.draggable = false;
+  const logo = createBrandLogoSvg();
 
   const titleWrap = document.createElement('span');
   titleWrap.className = 'head-title';
-  titleWrap.innerHTML = `Cyber<span class="head-title-accent">Go</span> <span class="head-ver">v${version}</span>`;
+
+  const wordmark = document.createElement('span');
+  wordmark.className = 'brand-wordmark';
+  const prefix = document.createElement('span');
+  prefix.className = 'brand-wordmark__prefix';
+  prefix.textContent = 'Cyber';
+  const suffix = document.createElement('span');
+  suffix.className = 'brand-wordmark__suffix';
+  suffix.textContent = 'Go';
+  wordmark.appendChild(prefix);
+  wordmark.appendChild(suffix);
+
+  const ver = document.createElement('span');
+  ver.className = 'head-ver';
+  ver.textContent = `v${version}`;
+
+  titleWrap.appendChild(wordmark);
+  titleWrap.appendChild(ver);
 
   headEl.appendChild(logo);
   headEl.appendChild(titleWrap);
@@ -483,6 +558,7 @@ function renderView(prepared = false) {
   if (currentState && typeof currentState.lang === 'string') {
     document.documentElement.lang = currentState.lang;
   }
+  applyBrandPalette(currentState && currentState.brandPalette);
   if (stageEl) {
     stageEl.dataset.flyoutSide = currentState?.flyoutSide === 'right' ? 'right' : 'left';
     stageEl.dataset.verticalAlign = currentState?.verticalAlign === 'top' ? 'top' : 'bottom';

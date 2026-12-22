@@ -24,11 +24,24 @@
     coral: { dark: '#c64d28', light: '#c24924' },
     blue: { dark: '#2e74d2', light: '#2f74d3' },
     violet: { dark: '#705eef', light: '#5a46ec' },
+    pink: { dark: '#c723ac', light: '#bf22a5' },
+    red: { dark: '#ad1f2f', light: '#a51d2d' },
     green: { dark: '#278450', light: '#27844f' },
     amber: { dark: '#9b6a0d', light: '#9b6b0d' },
     rose: { dark: '#c2456b', light: '#c44a6f' },
     silver: { dark: '#5c6470', light: '#525a66' },
   };
+
+  function applyBrandPalette(palette) {
+    if (!palette || typeof palette !== 'object') return;
+    var rootStyle = document.documentElement.style;
+    ['base', 'mid', 'bright', 'tab', 'line'].forEach(function (key) {
+      var value = palette[key];
+      if (typeof value === 'string' && value.trim()) {
+        rootStyle.setProperty('--brand-' + key, value);
+      }
+    });
+  }
 
   function notifyHeight() {
     if (!window.trayPinTip || !cardEl) return;
@@ -89,6 +102,7 @@
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-theme', currentState.theme);
     applyPinTint();
+    applyBrandPalette(state && state.brandPalette);
 
     if (titleEl) titleEl.textContent = c.title;
     if (bodyEl) {

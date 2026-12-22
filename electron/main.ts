@@ -14,7 +14,7 @@ import { hashSecret, normalizeAuthSecret, verifySecret as verifyStoredSecret } f
 import type { AuthMethod, DisplayBounds, DisplayInfo, Item, ItemDraft, PublicSettings, ReminderPosition, UpdateCheck, UpdateDownloadResult } from '../shared/types';
 import * as db from './db';
 import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, presented } from './validate';
-import { TINT_IDS, tintVars } from '../src/lib/tints';
+import { brandPaletteForSurface, TINT_IDS, tintVars } from '../src/lib/tints';
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
 import { LOGIN_ITEM_NAME, loginItemArgs, reconcileOpenAtLogin, startsHidden } from './startup';
@@ -1129,9 +1129,13 @@ let trayMenuVerticalAlign: 'bottom' | 'top' = 'bottom';
 
 function buildTrayMenuState(resetView: boolean) {
   const lang = locale();
+  const settings = db.readSettings(lang);
   return {
     version: app.getVersion(),
     lang,
+    theme: settings.theme,
+    tint: settings.tint,
+    brandPalette: brandPaletteForSurface(settings.tint, settings.theme),
     isVisible: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()),
     shortcut: 'Alt+G',
     hasPassword: db.hasPassword(),
@@ -1626,6 +1630,7 @@ function buildTrayPinTipState(automatic: boolean) {
     lang: settings.language,
     theme: settings.theme,
     tint: settings.tint,
+    brandPalette: brandPaletteForSurface(settings.tint, settings.theme),
     automatic,
     text: copyOf(settings.language).pinTip,
   };

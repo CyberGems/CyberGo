@@ -9,6 +9,7 @@ import DialogPanel from './Dialog';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import Tooltip from './Tooltip';
 import ThemePreview from './ThemePreview';
+import { BrandIcon, BrandWordmark } from './BrandIcon';
 
 const POSITION_CELLS: Array<{ id: ReminderPosition | null; dot: 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br' | 'center' | null }> = [
   { id: 'top-left', dot: 'tl' },
@@ -105,8 +106,8 @@ export default function OnboardingModal({
     >
       <div className="onboarding-head">
         <div className="onboarding-brand">
-          <img src="icon.png" alt="" className="onboarding-brand-icon" draggable={false} />
-          <span>CyberGo</span>
+          <BrandIcon className="onboarding-brand-icon" />
+          <BrandWordmark />
         </div>
 
         <ol className="onboarding-steps">
@@ -133,7 +134,7 @@ export default function OnboardingModal({
         {step === 0 && (
           <div className="onboarding-pane">
             <div className="onboarding-hero">
-              <img src="icon.png" alt="" draggable={false} />
+              <BrandIcon className="onboarding-hero-icon" />
             </div>
             <h2 id="onboarding-title" className="onboarding-title">{copy.onboarding.step1Title}</h2>
             <p className="onboarding-sub">{copy.onboarding.step1Sub}</p>
