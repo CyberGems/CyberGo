@@ -1630,8 +1630,29 @@ function buildTrayPinTipState(automatic: boolean) {
   };
 }
 
+// The display that owns the tray icon, falling back to the cursor and then to
+// the primary display.
+function trayAnchorDisplay(): Electron.Display {
+  let anchor: { x: number; y: number } | null = null;
+  try {
+    const b = tray && !tray.isDestroyed() ? tray.getBounds() : null;
+    if (b && (b.width > 0 || b.height > 0)) anchor = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  } catch { anchor = null; }
+  if (!anchor) {
+    try {
+      const p = screen.getCursorScreenPoint();
+      anchor = { x: p.x, y: p.y };
+    } catch { anchor = null; }
+  }
+  try {
+    return anchor ? screen.getDisplayNearestPoint(anchor) : screen.getPrimaryDisplay();
+  } catch {
+    return screen.getPrimaryDisplay();
+  }
+}
+
 function positionTrayPinTip(win: BrowserWindow, height: number): void {
-  const area = screen.getPrimaryDisplay().workArea;
+  const area = trayAnchorDisplay().workArea;
   const width = 380;
   const clampedH = Math.max(240, Math.min(440, Math.round(height)));
   const x = area.x + area.width - width - 12;
