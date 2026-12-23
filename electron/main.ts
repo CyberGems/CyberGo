@@ -14,7 +14,7 @@ import { hashSecret, normalizeAuthSecret, verifySecret as verifyStoredSecret } f
 import type { AuthMethod, DisplayBounds, DisplayInfo, Item, ItemDraft, PublicSettings, ReminderPosition, UpdateCheck, UpdateDownloadResult } from '../shared/types';
 import * as db from './db';
 import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, presented } from './validate';
-import { brandPaletteForSurface, TINT_IDS, tintVars } from '../src/lib/tints';
+import { brandPaletteForSurface, TINT_IDS, tintVars, trayAccentForSurface } from '../src/lib/tints';
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
 import { LOGIN_ITEM_NAME, loginItemArgs, reconcileOpenAtLogin, startsHidden } from './startup';
@@ -1139,6 +1139,7 @@ function buildTrayMenuState(resetView: boolean) {
     lang,
     theme: settings.theme,
     tint: settings.tint,
+    accentPalette: trayAccentForSurface(settings.tint, settings.theme),
     brandPalette: brandPaletteForSurface(settings.tint, settings.theme),
     isVisible: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()),
     shortcut: 'Alt+G',
