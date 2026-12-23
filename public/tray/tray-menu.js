@@ -272,6 +272,26 @@ function applyBrandPalette(palette) {
   }
 }
 
+function applyAccentPalette(palette, theme) {
+  if (!palette || typeof palette !== 'object') return;
+  const rootStyle = document.documentElement.style;
+  if (typeof palette.accent === 'string' && palette.accent.trim()) {
+    rootStyle.setProperty('--accent', palette.accent);
+  }
+  if (typeof palette.accentLight === 'string' && palette.accentLight.trim()) {
+    rootStyle.setProperty('--accent-light', palette.accentLight);
+  }
+  if (typeof palette.rgbComma === 'string' && palette.rgbComma.trim()) {
+    rootStyle.setProperty('--accent-rgb', palette.rgbComma);
+  }
+  if (typeof palette.onAccent === 'string' && palette.onAccent.trim()) {
+    rootStyle.setProperty('--accent-on', palette.onAccent);
+  }
+  if (typeof palette.rgbComma === 'string' && palette.rgbComma.trim()) {
+    rootStyle.setProperty('--accent-glow', `rgba(${palette.rgbComma}, ${theme === 'light' ? '0.18' : '0.2'})`);
+  }
+}
+
 function createBrandLogoSvg() {
   const ns = 'http://www.w3.org/2000/svg';
   const make = (tag, attrs) => {
@@ -559,6 +579,10 @@ function renderView(prepared = false) {
     document.documentElement.lang = currentState.lang;
   }
   applyBrandPalette(currentState && currentState.brandPalette);
+  applyAccentPalette(currentState && currentState.accentPalette, currentState && currentState.theme);
+  if (currentState && typeof currentState.theme === 'string') {
+    document.documentElement.dataset.theme = ['cybergo', 'gray', 'light'].includes(currentState.theme) ? currentState.theme : 'cybergo';
+  }
   if (stageEl) {
     stageEl.dataset.flyoutSide = currentState?.flyoutSide === 'right' ? 'right' : 'left';
     stageEl.dataset.verticalAlign = currentState?.verticalAlign === 'top' ? 'top' : 'bottom';

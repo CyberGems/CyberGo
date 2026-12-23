@@ -290,6 +290,26 @@ export function brandPaletteForSurface(id: unknown, themeId: string): BrandIconP
 }
 
 /**
+ * The accent a tray popup needs, derived from the same certified faces as
+ * `tintVars`. `accent` is the fill value (text-facing on dark faces, darkened
+ * on light), `accentLight` is the pale text value used on dark faces, and
+ * `rgbComma` lets the tray stylesheet keep alpha hovers and borders in step
+ * with the tint. `onAccent` is the ink that stays readable on a solid fill.
+ */
+export function trayAccentForSurface(id: unknown, themeId: string): { accent: string; accentLight: string; rgbComma: string; onAccent: string } {
+  const tint = getTint(id);
+  const face = themeId === 'light' ? tint.light : tint.cybergo;
+  const clean = face.base.replace('#', '');
+  const n = Number.parseInt(clean, 16);
+  return {
+    accent: face.base,
+    accentLight: face.light,
+    rgbComma: `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`,
+    onAccent: '#ffffff',
+  };
+}
+
+/**
  * The accent variables a face needs across CyberGo, Gray, and Light.
  *
  * Gray keeps the selected tint (or Silver when monochrome gray is wanted),
