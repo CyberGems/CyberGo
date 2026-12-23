@@ -346,5 +346,31 @@ if (iconProblems.length) {
 }
 console.log('SMOKE PASS CyberGo icon set (tray derived, ico at six sizes)');
 
+// Renderer isolation: every BrowserWindow must set sandbox: true and
+// webSecurity: true explicitly. Relying on Electron's default is not
+// compliance, and a `sandbox: false` here would let a compromised renderer
+// read Node from the preload. The check reads electron/main.ts, the only
+// file that creates windows, so a new window without the flags fails
+// instead of shipping.
+const mainSource = fs.readFileSync(path.join(process.cwd(), 'electron/main.ts'), 'utf8');
+const windowBodies = [...mainSource.matchAll(/new BrowserWindow\(\{([\s\S]*?)\}\)/g)].map((m) => m[1]);
+if (windowBodies.length === 0) {
+  console.error('SMOKE FAIL renderer isolation: no BrowserWindow factories found in electron/main.ts');
+  process.exit(1);
+}
+const isolationProblems = [];
+for (const [index, body] of windowBodies.entries()) {
+  if (!/sandbox:\s*true/.test(body)) isolationProblems.push(`window #${index + 1} does not set sandbox: true`);
+  if (!/webSecurity:\s*true/.test(body)) isolationProblems.push(`window #${index + 1} does not set webSecurity: true`);
+  if (!/contextIsolation:\s*true/.test(body)) isolationProblems.push(`window #${index + 1} does not set contextIsolation: true`);
+  if (!/nodeIntegration:\s*false/.test(body)) isolationProblems.push(`window #${index + 1} does not set nodeIntegration: false`);
+}
+if (isolationProblems.length) {
+  console.error('SMOKE FAIL renderer isolation (sandbox / webSecurity):');
+  for (const problem of isolationProblems) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log(`SMOKE PASS every BrowserWindow sets sandbox: true (${windowBodies.length} windows scanned)`);
+
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['--test', 'tests/keyboard-inventory.checks.mjs'], { stdio: 'inherit' });

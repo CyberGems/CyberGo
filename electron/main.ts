@@ -487,6 +487,8 @@ async function createReminderWindow(alwaysOnTop: boolean) {
       preload: path.join(here, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
   reminderWindow = win;
@@ -808,6 +810,8 @@ function createMain() {
       preload: path.join(here, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
   lockNavigation(mainWindow);
@@ -1250,6 +1254,8 @@ function ensureTrayMenuWin(): BrowserWindow {
       preload: fromPublic('tray/tray-preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
       backgroundThrottling: false,
     },
   });
@@ -1705,6 +1711,8 @@ function showTrayPinTip(automatic: boolean): void {
       preload: fromPublic('tray/tray-preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
   trayPinTipWin = win;
