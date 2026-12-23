@@ -163,7 +163,7 @@ function makeItem(def) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.setAttribute('role', 'menuitem');
-  btn.className = 'item' + (def.danger ? ' item-danger' : '') + (def.stacked ? ' item-stacked' : '') + (def.disabled ? ' item-empty' : '');
+  btn.className = 'item' + (def.danger ? ' item-danger' : '') + (def.donate ? ' item-donate' : '') + (def.stacked ? ' item-stacked' : '') + (def.disabled ? ' item-empty' : '');
   // App-style bubble via [data-tooltip]; a native title would use the OS style.
   if (def.title) btn.dataset.tooltip = def.title;
 
