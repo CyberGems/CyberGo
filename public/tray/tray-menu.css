@@ -51,11 +51,11 @@
 }
 
 :root[data-theme="light"] .head-ver {
-  color: #7d97a3;
+  color: var(--text-dim);
 }
 
 :root[data-theme="light"] .head:hover .head-ver {
-  color: #54707c;
+  color: var(--text-muted);
 }
 
 :root[data-theme="light"] .item:hover,
@@ -274,7 +274,7 @@ html, body {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  opacity: 0.92;
+  opacity: 0.85;
   transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
 }
@@ -287,14 +287,14 @@ html, body {
 .head-title {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 5px;
   pointer-events: none;
 }
 
 .brand-wordmark {
   display: inline-flex;
   align-items: baseline;
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 0.2px;
   color: var(--brand-wordmark-base, #ffffff);
 }
@@ -312,14 +312,13 @@ html, body {
 .head-ver {
   font-size: 11px;
   font-weight: 500;
-  color: #475569;
-  margin-left: 2px;
+  color: var(--text-dim);
   transition: color 0.18s ease;
   pointer-events: none;
 }
 
 .head:hover .head-ver {
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 /* Sub-view header (Back button + title) */
