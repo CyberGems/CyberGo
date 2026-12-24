@@ -13,6 +13,7 @@
   --pin-border-strong: #313a56;
   --pin-accent: #3a949e;
   --pin-accent-rgb: 58, 148, 158;
+  --pin-primary-fill: #328189;
   --pin-accent-dim: color-mix(in srgb, var(--pin-accent) 16%, transparent);
   --pin-text: #e6f0ff;
   --pin-text-sub: #a0b4d2;
@@ -30,13 +31,14 @@
   --pin-surface-soft: #161616;
   --pin-border: #2d2d2d;
   --pin-border-strong: #454545;
-  --pin-accent: #9ca3af;
-  --pin-accent-rgb: 156, 163, 175;
+  --pin-accent: #5c6470;
+  --pin-accent-rgb: 92, 100, 112;
+  --pin-primary-fill: #5c6470;
   --pin-accent-dim: color-mix(in srgb, var(--pin-accent) 16%, transparent);
   --pin-text: #f9fafb;
   --pin-text-sub: #c9d1d9;
   --pin-text-muted: #9aa3ad;
-  --pin-text-on-accent: #111111;
+  --pin-text-on-accent: #ffffff;
   --pin-check-bg: #141414;
 }
 
@@ -57,6 +59,7 @@
      It drifted to the old violet when the app moved. */
   --pin-accent: #0e7490;
   --pin-accent-rgb: 14, 116, 144;
+  --pin-primary-fill: #0e7490;
   --pin-accent-dim: color-mix(in srgb, var(--pin-accent) 10%, transparent);
   --pin-text: #0f2b33;
   --pin-text-sub: #3f6070;
@@ -752,8 +755,8 @@ body {
 }
 
 .pin-check-input:checked + .pin-check-box {
-  background: var(--pin-accent);
-  border-color: var(--pin-accent);
+  background: var(--pin-primary-fill, var(--pin-accent));
+  border-color: var(--pin-primary-fill, var(--pin-accent));
 }
 
 .pin-check-input:checked + .pin-check-box svg {
@@ -805,8 +808,8 @@ body {
 }
 
 .pin-btn-primary {
-  background: var(--pin-accent);
-  border-color: var(--pin-accent);
+  background: var(--pin-primary-fill, var(--pin-accent));
+  border-color: var(--pin-primary-fill, var(--pin-accent));
   color: var(--pin-text-on-accent);
 }
 

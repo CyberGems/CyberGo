@@ -52,12 +52,43 @@
     });
   }
 
+  /** Preserves hue while darkening RGB uniformly until white ink clears 4.5:1 contrast. */
+  function withReadableWhiteText(hex) {
+    var match = /^#([0-9a-fA-F]{6})$/.exec(String(hex || '').trim());
+    if (!match) return '#000000';
+    var base = [0, 2, 4].map(function (offset) {
+      return parseInt(match[1].slice(offset, offset + 2), 16);
+    });
+    for (var step = 100; step >= 0; step--) {
+      var channels = base.map(function (channel) {
+        return Math.round((channel * step) / 100);
+      });
+      var lin = channels.map(function (channel) {
+        var v = channel / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      var luminance = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      if (1.05 / (luminance + 0.05) >= 4.5) {
+        return (
+          '#' +
+          channels
+            .map(function (channel) {
+              return channel.toString(16).padStart(2, '0');
+            })
+            .join('')
+        );
+      }
+    }
+    return '#000000';
+  }
+
   /** Writes the tinted accent for the current theme (including Gray and Silver). */
   function applyPinTint() {
     var root = document.documentElement;
     var tint = pinTints[currentState.tint] || pinTints.cyan;
     var value = currentState.theme === 'light' ? tint.light : tint.dark;
     root.style.setProperty('--pin-accent', value);
+    root.style.setProperty('--pin-primary-fill', withReadableWhiteText(value));
     var rgb = [1, 3, 5].map(function (offset) {
       return parseInt(value.slice(offset, offset + 2), 16);
     }).join(', ');
