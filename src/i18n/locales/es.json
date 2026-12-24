@@ -529,7 +529,7 @@
     "issuesTooltip": "Reportar un problema",
     "releases": "Versiones",
     "releasesTooltip": "Ver versiones de CyberGo",
-    "copyDiagnostics": "Copiar diagnóstico",
+    "copyDiagnostics": "Copiar info de diagnóstico",
     "diagnosticsCopied": "Diagnóstico copiado",
     "close": "Cerrar",
     "suiteTitle": "Más aplicaciones de CyberGems",
@@ -640,7 +640,7 @@
     "checkUpdates": "Buscar actualizaciones...",
     "about": "Acerca de CyberGo...",
     "viewAllSuite": "Más detalles online...",
-    "copyDiagnostics": "Copiar diagnóstico"
+    "copyDiagnostics": "Copiar info de diagnóstico"
   },
   "pinTip": {
     "title": "Mantén CyberGo visible en la bandeja",

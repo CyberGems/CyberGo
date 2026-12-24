@@ -513,13 +513,12 @@ function renderHelpFlyout() {
   const group = document.createElement('div');
   group.className = 'group group-bottom';
   group.replaceChildren(
-    makeItem({ action: 'copy-diagnostics', icon: 'clipboard', label: t('copyDiagnostics') }),
-    makeSeparator(),
     makeItem({ action: 'shortcuts', icon: 'keyboard', label: t('keyboardShortcuts') }),
     makeItem({ action: 'help-docs', icon: 'book', label: t('docs') }),
     makeItem({ action: 'help-faq', icon: 'faq', label: t('faq') }),
     makeItem({ action: 'help-changelog', icon: 'tag', label: t('changelog') }),
     makeItem({ action: 'help-issues', icon: 'bug', label: t('reportIssue') }),
+    makeItem({ action: 'copy-diagnostics', icon: 'clipboard', label: t('copyDiagnostics') }),
     makeSeparator(),
     makeItem({ action: 'help-star', icon: 'star', label: t('star') }),
     makeItem({ action: 'help-website', icon: 'diamond', label: t('website') }),

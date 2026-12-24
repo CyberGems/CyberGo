@@ -65,8 +65,8 @@ const TOP = {
 };
 
 const DIAGNOSTICS = {
-  en: 'Copy diagnostics', es: 'Copiar diagnóstico', de: 'Diagnose kopieren',
-  fr: 'Copier les diagnostics', it: 'Copia diagnostica', pt: 'Copiar diagnóstico',
+  en: 'Copy diagnostic info', es: 'Copiar info de diagnóstico', de: 'Diagnoseinformationen kopieren',
+  fr: 'Copier les informations de diagnostic', it: 'Copia informazioni diagnostiche', pt: 'Copiar informações de diagnóstico',
 };
 
 const TRAY = {
@@ -122,13 +122,12 @@ for (const line of helpBody.split('\n')) {
   }
 }
 const expectedTray = [
-  { kind: 'item', action: 'copy-diagnostics', icon: 'clipboard', labelKey: 'copyDiagnostics' },
-  { kind: 'separator' },
   { kind: 'item', action: 'shortcuts', icon: 'keyboard', labelKey: 'keyboardShortcuts' },
   { kind: 'item', action: 'help-docs', icon: 'book', labelKey: 'docs' },
   { kind: 'item', action: 'help-faq', icon: 'faq', labelKey: 'faq' },
   { kind: 'item', action: 'help-changelog', icon: 'tag', labelKey: 'changelog' },
   { kind: 'item', action: 'help-issues', icon: 'bug', labelKey: 'reportIssue' },
+  { kind: 'item', action: 'copy-diagnostics', icon: 'clipboard', labelKey: 'copyDiagnostics' },
   { kind: 'separator' },
   { kind: 'item', action: 'help-star', icon: 'star', labelKey: 'star' },
   { kind: 'item', action: 'help-website', icon: 'diamond', labelKey: 'website' },
@@ -207,13 +206,12 @@ for (const line of helpBlock.split('\n')) {
   moreTokens.push({ kind: divider ? 'separator' : 'item', id: idMatch[1] });
 }
 const expectedMore = [
-  { kind: 'item', id: 'diagnostics' },
-  { kind: 'separator', id: 'diagnostics-divider' },
   { kind: 'item', id: 'shortcuts' },
   { kind: 'item', id: 'docs' },
   { kind: 'item', id: 'faq' },
   { kind: 'item', id: 'changelog' },
   { kind: 'item', id: 'issues' },
+  { kind: 'item', id: 'diagnostics' },
   { kind: 'separator', id: 'help-divider-1' },
   { kind: 'item', id: 'github-star' },
   { kind: 'item', id: 'website' },
