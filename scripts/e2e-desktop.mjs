@@ -169,13 +169,12 @@ const HELP_COPY = Object.fromEntries(
 
 function moreHelpRows(copy) {
   return [
-    { kind: "item", label: copy.about.copyDiagnostics },
-    { kind: "separator" },
     { kind: "item", label: copy.keyboardShortcuts },
     { kind: "item", label: copy.helpDocs },
     { kind: "item", label: copy.helpFaq },
     { kind: "item", label: copy.helpChangelog },
     { kind: "item", label: copy.helpReportIssue },
+    { kind: "item", label: copy.about.copyDiagnostics },
     { kind: "separator" },
     { kind: "item", label: copy.githubStar },
     { kind: "item", label: copy.helpWebsite },
@@ -189,13 +188,12 @@ function moreHelpRows(copy) {
 
 function trayHelpRows(tray) {
   return [
-    { kind: "item", label: tray.copyDiagnostics },
-    { kind: "separator" },
     { kind: "item", label: tray.keyboardShortcuts },
     { kind: "item", label: tray.docs },
     { kind: "item", label: tray.faq },
     { kind: "item", label: tray.changelog },
     { kind: "item", label: tray.reportIssue },
+    { kind: "item", label: tray.copyDiagnostics },
     { kind: "separator" },
     { kind: "item", label: tray.star },
     { kind: "item", label: tray.website },

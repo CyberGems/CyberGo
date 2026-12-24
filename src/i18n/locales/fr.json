@@ -529,7 +529,7 @@
     "issuesTooltip": "Signaler un problème CyberGo",
     "releases": "Versions",
     "releasesTooltip": "Voir les versions de CyberGo",
-    "copyDiagnostics": "Copier les diagnostics",
+    "copyDiagnostics": "Copier les informations de diagnostic",
     "diagnosticsCopied": "Diagnostics copiés",
     "close": "Fermer",
     "suiteTitle": "Plus d’apps de CyberGems",
@@ -640,7 +640,7 @@
     "checkUpdates": "Rechercher des mises à jour...",
     "about": "À propos de CyberGo...",
     "viewAllSuite": "Plus de détails en ligne...",
-    "copyDiagnostics": "Copier les diagnostics"
+    "copyDiagnostics": "Copier les informations de diagnostic"
   },
   "pinTip": {
     "title": "Garder CyberGo visible dans la zone de notification",

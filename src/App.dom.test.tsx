@@ -722,13 +722,12 @@ test('the More Help submenu follows the suite standard and keeps Donate on top',
   assert.notEqual(flyout, null);
 
   const expected = [
-    { kind: 'item', label: copy.about.copyDiagnostics },
-    { kind: 'separator' },
     { kind: 'item', label: copy.keyboardShortcuts },
     { kind: 'item', label: copy.helpDocs },
     { kind: 'item', label: copy.helpFaq },
     { kind: 'item', label: copy.helpChangelog },
     { kind: 'item', label: copy.helpReportIssue },
+    { kind: 'item', label: copy.about.copyDiagnostics },
     { kind: 'separator' },
     { kind: 'item', label: copy.githubStar },
     { kind: 'item', label: copy.helpWebsite },

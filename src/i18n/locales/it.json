@@ -529,7 +529,7 @@
     "issuesTooltip": "Segnala un problema di CyberGo",
     "releases": "Versioni",
     "releasesTooltip": "Vedi le versioni di CyberGo",
-    "copyDiagnostics": "Copia diagnostica",
+    "copyDiagnostics": "Copia informazioni diagnostiche",
     "diagnosticsCopied": "Diagnostica copiata",
     "close": "Chiudi",
     "suiteTitle": "Altre app di CyberGems",
@@ -640,7 +640,7 @@
     "checkUpdates": "Controlla aggiornamenti...",
     "about": "Informazioni su CyberGo...",
     "viewAllSuite": "Altri dettagli online...",
-    "copyDiagnostics": "Copia diagnostica"
+    "copyDiagnostics": "Copia informazioni diagnostiche"
   },
   "pinTip": {
     "title": "Mantieni CyberGo visibile nella barra delle applicazioni",

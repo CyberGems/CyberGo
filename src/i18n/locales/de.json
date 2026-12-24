@@ -528,7 +528,7 @@
     "issuesTooltip": "Ein Problem mit CyberGo melden",
     "releases": "Versionen",
     "releasesTooltip": "CyberGo-Versionen ansehen",
-    "copyDiagnostics": "Diagnose kopieren",
+    "copyDiagnostics": "Diagnoseinformationen kopieren",
     "diagnosticsCopied": "Diagnose kopiert",
     "close": "Schließen",
     "suiteTitle": "Weitere Apps von CyberGems",
@@ -639,7 +639,7 @@
     "checkUpdates": "Nach Updates suchen...",
     "about": "Info zu CyberGo...",
     "viewAllSuite": "Mehr Details online...",
-    "copyDiagnostics": "Diagnose kopieren"
+    "copyDiagnostics": "Diagnoseinformationen kopieren"
   },
   "pinTip": {
     "title": "CyberGo im Infobereich sichtbar halten",

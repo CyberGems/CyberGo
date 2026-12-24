@@ -335,8 +335,6 @@ export default function TitleBar({
       id: 'help',
       label: labels.sectionHelp,
       rows: [
-        { id: 'diagnostics', icon: <ClipboardCopy size={14} />, label: labels.about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnostics(); } },
-        { id: 'diagnostics-divider', divider: true },
         {
           id: 'shortcuts',
           icon: <Keyboard size={14} />,
@@ -351,6 +349,7 @@ export default function TitleBar({
         { id: 'faq', icon: <HelpCircle size={14} />, label: labels.helpFaq, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.faq); } },
         { id: 'changelog', icon: <Tag size={14} />, label: labels.helpChangelog, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.changelog); } },
         { id: 'issues', icon: <Bug size={14} />, label: labels.helpReportIssue, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.issues); } },
+        { id: 'diagnostics', icon: <ClipboardCopy size={14} />, label: labels.about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnostics(); } },
         { id: 'help-divider-1', divider: true },
         { id: 'github-star', icon: <Star size={14} />, label: labels.githubStar, run: () => { setMenuOpen(false); void api.starRepository().catch(console.error); } },
         { id: 'website', icon: <Gem size={14} />, label: labels.helpWebsite, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.website); } },
