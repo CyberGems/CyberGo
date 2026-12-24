@@ -1,6 +1,6 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Bell, BookOpen, ChevronDown, ClipboardCopy, Download, Globe, Heart, HelpCircle, Info, Keyboard, Lock, Minus, MoreHorizontal, Power, Star, Tag, X, Zap } from 'lucide-react';
+import { ArrowDown, Bell, BookOpen, Bug, ChevronDown, ClipboardCopy, Gem, Heart, HelpCircle, Info, Keyboard, Lock, Minus, MoreHorizontal, Pin, Power, RefreshCw, Star, Tag, X, Zap } from 'lucide-react';
 import type { Copy } from '../i18n';
 import { platformLabel } from '../lib/format';
 import Tooltip from './Tooltip';
@@ -32,6 +32,17 @@ function RestoreIcon() {
 }
 
 const DONATE_URL = 'https://github.com/CyberGems/CyberGo#%EF%B8%8F-donate';
+
+// Destinations of the Help rows in the in-app More menu. The tray Help
+// flyout uses the same URLs through TRAY_HELP_URLS in electron/main.ts.
+const HELP_URLS = {
+  docs: 'https://github.com/CyberGems/CyberGo/wiki',
+  faq: 'https://github.com/CyberGems/CyberGo/wiki/FAQ',
+  changelog: 'https://github.com/CyberGems/CyberGo/blob/main/CHANGELOG.md',
+  issues: 'https://github.com/CyberGems/CyberGo/issues',
+  website: 'https://cybergems.org',
+  donate: DONATE_URL,
+} as const;
 
 type MoreSectionId = 'actions' | 'help';
 
@@ -89,6 +100,7 @@ export default function TitleBar({
   const [flyout, setFlyout] = useState<MoreSectionId | null>(null);
   const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
   const flyoutRef = useRef<HTMLDivElement>(null);
+  const flyoutTriggerRef = useRef<HTMLElement | null>(null);
   const flyoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -124,10 +136,8 @@ export default function TitleBar({
     }
   }, []);
 
-  const openFlyoutFor = useCallback((section: MoreSectionId, trigger: HTMLElement, focusFirst = false) => {
-    clearFlyoutTimer();
+  const placeFlyout = useCallback((trigger: HTMLElement, width: number) => {
     const rect = trigger.getBoundingClientRect();
-    const width = 240;
     const gap = 6;
     const margin = 8;
     // Windows style: open towards the right when it fits, otherwise flip left.
@@ -136,11 +146,27 @@ export default function TitleBar({
     let left: number;
     if (spaceRight >= width) left = rect.right + gap;
     else if (spaceLeft >= width) left = rect.left - gap - width;
-    else left = spaceRight >= spaceLeft ? Math.max(margin, window.innerWidth - width - margin) : margin;
+    else left = spaceRight >= spaceLeft ? window.innerWidth - width - margin : margin;
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
     setFlyoutPos({ top: Math.max(8, Math.min(rect.top - 6, window.innerHeight - 140)), left });
+  }, []);
+
+  const openFlyoutFor = useCallback((section: MoreSectionId, trigger: HTMLElement, focusFirst = false) => {
+    clearFlyoutTimer();
+    flyoutTriggerRef.current = trigger;
+    placeFlyout(trigger, 240);
     setFlyout(section);
     if (focusFirst) requestAnimationFrame(() => flyoutRef.current?.querySelector<HTMLElement>('button')?.focus());
-  }, [clearFlyoutTimer]);
+  }, [clearFlyoutTimer, placeFlyout]);
+
+  // The Help flyout grows with its longest translation, so its real width is
+  // only known after it mounts. Recompute the horizontal anchor before paint,
+  // otherwise a long German or Italian label would start under the card or
+  // leave the window edge.
+  useLayoutEffect(() => {
+    if (!flyout || !flyoutTriggerRef.current || !flyoutRef.current) return;
+    placeFlyout(flyoutTriggerRef.current, flyoutRef.current.offsetWidth);
+  }, [flyout, placeFlyout]);
 
   const closeFlyout = useCallback((refocus = false) => {
     clearFlyoutTimer();
@@ -309,12 +335,8 @@ export default function TitleBar({
       id: 'help',
       label: labels.sectionHelp,
       rows: [
-        { id: 'github-star', icon: <Star size={14} />, label: labels.githubStar, run: () => { setMenuOpen(false); void api.starRepository().catch(console.error); } },
-        { id: 'github-star-divider', divider: true },
-        { id: 'docs', icon: <BookOpen size={14} />, label: labels.helpDocs, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/wiki'); } },
-        { id: 'faq', icon: <HelpCircle size={14} />, label: labels.helpFaq, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/wiki/FAQ'); } },
-        { id: 'changelog', icon: <Tag size={14} />, label: labels.helpChangelog, run: () => { setMenuOpen(false); void api.openExternal('https://github.com/CyberGems/CyberGo/releases'); } },
-        { id: 'website', icon: <Globe size={14} />, label: labels.helpWebsite, run: () => { setMenuOpen(false); void api.openExternal('https://cybergems.org/'); } },
+        { id: 'diagnostics', icon: <ClipboardCopy size={14} />, label: labels.about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnostics(); } },
+        { id: 'diagnostics-divider', divider: true },
         {
           id: 'shortcuts',
           icon: <Keyboard size={14} />,
@@ -325,10 +347,18 @@ export default function TitleBar({
           // the button that stays on screen before the sheet takes over.
           run: () => { document.getElementById('more-menu-button')?.focus(); setMenuOpen(false); onOpenShortcuts?.(); },
         },
-        { id: 'diagnostics', icon: <ClipboardCopy size={14} />, label: labels.about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnostics(); } },
-        { id: 'help-divider', divider: true },
-        { id: 'about', icon: <Info size={14} />, label: labels.aboutEntry, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
-        { id: 'updates', icon: <Download size={14} />, label: labels.about.checkUpdates, run: () => { setMenuOpen(false); onCheckUpdates?.(); } },
+        { id: 'docs', icon: <BookOpen size={14} />, label: labels.helpDocs, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.docs); } },
+        { id: 'faq', icon: <HelpCircle size={14} />, label: labels.helpFaq, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.faq); } },
+        { id: 'changelog', icon: <Tag size={14} />, label: labels.helpChangelog, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.changelog); } },
+        { id: 'issues', icon: <Bug size={14} />, label: labels.helpReportIssue, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.issues); } },
+        { id: 'help-divider-1', divider: true },
+        { id: 'github-star', icon: <Star size={14} />, label: labels.githubStar, run: () => { setMenuOpen(false); void api.starRepository().catch(console.error); } },
+        { id: 'website', icon: <Gem size={14} />, label: labels.helpWebsite, run: () => { setMenuOpen(false); void api.openExternal(HELP_URLS.website); } },
+        { id: 'help-divider-2', divider: true },
+        { id: 'pin-tray', icon: <Pin size={14} />, label: labels.helpPinTray, run: () => { setMenuOpen(false); void api.showTrayPinTip?.().catch(console.error); } },
+        { id: 'help-divider-3', divider: true },
+        { id: 'updates', icon: <RefreshCw size={14} />, label: labels.helpCheckUpdates, run: () => { setMenuOpen(false); onCheckUpdates?.(); } },
+        { id: 'about', icon: <Info size={14} />, label: labels.helpAbout, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
       ],
     },
   ];
@@ -338,7 +368,7 @@ export default function TitleBar({
     return (
       <button key={row.id} type="button" className="menu-item" onClick={row.run} aria-keyshortcuts={row.keyShortcuts}>
         {row.icon}
-        <span style={{ flex: 1 }}>{row.label}</span>
+        <span className="more-menu-label">{row.label}</span>
         {row.shortcut && <span className="more-menu-shortcut">{row.shortcut}</span>}
       </button>
     );
