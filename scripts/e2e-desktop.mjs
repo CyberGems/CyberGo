@@ -151,6 +151,461 @@ async function removeProfile(profile) {
 
 const ITEM_TITLE = `E2E ${crypto.randomUUID().slice(0, 8)}`;
 
+const HELP_LANGUAGES = ["en", "es", "de", "fr", "it", "pt"];
+const LANGUAGE_REGISTRY = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "shared", "languages.json"), "utf8"),
+);
+const HELP_COPY = Object.fromEntries(
+  HELP_LANGUAGES.map((lang) => [
+    lang,
+    JSON.parse(
+      fs.readFileSync(
+        path.join(ROOT, "src", "i18n", "locales", `${lang}.json`),
+        "utf8",
+      ),
+    ),
+  ]),
+);
+
+function moreHelpRows(copy) {
+  return [
+    { kind: "item", label: copy.about.copyDiagnostics },
+    { kind: "separator" },
+    { kind: "item", label: copy.keyboardShortcuts },
+    { kind: "item", label: copy.helpDocs },
+    { kind: "item", label: copy.helpFaq },
+    { kind: "item", label: copy.helpChangelog },
+    { kind: "item", label: copy.helpReportIssue },
+    { kind: "separator" },
+    { kind: "item", label: copy.githubStar },
+    { kind: "item", label: copy.helpWebsite },
+    { kind: "separator" },
+    { kind: "item", label: copy.helpPinTray },
+    { kind: "separator" },
+    { kind: "item", label: copy.helpCheckUpdates },
+    { kind: "item", label: copy.helpAbout },
+  ];
+}
+
+function trayHelpRows(tray) {
+  return [
+    { kind: "item", label: tray.copyDiagnostics },
+    { kind: "separator" },
+    { kind: "item", label: tray.keyboardShortcuts },
+    { kind: "item", label: tray.docs },
+    { kind: "item", label: tray.faq },
+    { kind: "item", label: tray.changelog },
+    { kind: "item", label: tray.reportIssue },
+    { kind: "separator" },
+    { kind: "item", label: tray.star },
+    { kind: "item", label: tray.website },
+    { kind: "item", label: tray.donate },
+    { kind: "separator" },
+    { kind: "item", label: tray.pinTray },
+    { kind: "separator" },
+    { kind: "item", label: tray.checkUpdates },
+    { kind: "item", label: tray.about },
+  ];
+}
+
+async function setAppLanguage(page, lang) {
+  await page.evaluate((code) => window.cyberGoAPI.patchSettings({ language: code }), lang);
+  const expectedLabel = HELP_COPY[lang].moreMenuLabel;
+  const expectedHtmlLang = LANGUAGE_REGISTRY.languages[lang].htmlLang;
+  await waitFor(
+    () =>
+      page.evaluate(
+        ({ label, htmlLang }) =>
+          document.getElementById("more-menu-button")?.getAttribute("aria-label") === label &&
+          document.documentElement.lang === htmlLang,
+        { label: expectedLabel, htmlLang: expectedHtmlLang },
+      ),
+    `the ${lang} interface to render`,
+  );
+}
+
+async function measureMoreHelp(page, lang) {
+  const copy = HELP_COPY[lang];
+  const expected = moreHelpRows(copy);
+  await setAppLanguage(page, lang);
+
+  await page.locator("#more-menu-button").click();
+  await waitFor(
+    () => page.locator(".more-menu").count().then((count) => count === 1),
+    `the ${lang} More menu to open`,
+  );
+  const firstTopRow = await page
+    .locator(".more-menu")
+    .first()
+    .locator("button.menu-item")
+    .first()
+    .textContent();
+  assert(
+    firstTopRow?.trim() === copy.donate,
+    `the ${lang} More menu should keep Donate first, got ${JSON.stringify(firstTopRow)}`,
+  );
+
+  await page.locator('button[data-section="help"]').click();
+  await waitFor(
+    () => page.locator(".more-menu").count().then((count) => count === 2),
+    `the ${lang} More Help flyout to open`,
+  );
+
+  const report = await page.evaluate(() => {
+    const menus = [...document.querySelectorAll(".more-menu")];
+    const flyout = menus.find((menu) => !menu.querySelector("[data-section]"));
+    if (!flyout) return { error: "missing More Help flyout" };
+    const flyoutRect = flyout.getBoundingClientRect();
+    const rows = [...flyout.children].map((child) => {
+      if (child.classList.contains("more-menu-divider")) {
+        return { kind: "separator" };
+      }
+      const label = child.querySelector(".more-menu-label");
+      const icon = child.querySelector("svg");
+      const rowRect = child.getBoundingClientRect();
+      const labelRect = label.getBoundingClientRect();
+      return {
+        kind: "item",
+        label: label.textContent,
+        icon: icon?.getAttribute("class") ?? "",
+        labelScroll: label.scrollWidth,
+        labelClient: label.clientWidth,
+        rowLeft: rowRect.left,
+        rowRight: rowRect.right,
+        labelRight: labelRect.right,
+      };
+    });
+    return {
+      rows,
+      flyout: {
+        left: flyoutRect.left,
+        right: flyoutRect.right,
+        top: flyoutRect.top,
+        bottom: flyoutRect.bottom,
+        width: flyoutRect.width,
+        scrollWidth: flyout.scrollWidth,
+        clientWidth: flyout.clientWidth,
+      },
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+    };
+  });
+  assert(!report.error, report.error);
+
+  const actual = report.rows.map((row) =>
+    row.kind === "separator"
+      ? { kind: "separator" }
+      : { kind: "item", label: row.label },
+  );
+  assert(
+    JSON.stringify(actual) === JSON.stringify(expected),
+    `the ${lang} More Help rows differ from the standard: ${JSON.stringify(actual)}`,
+  );
+  for (const row of report.rows.filter((entry) => entry.kind === "item")) {
+    assert(
+      row.labelScroll <= row.labelClient + 1,
+      `the ${lang} More Help label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
+    );
+    assert(
+      row.rowLeft >= report.flyout.left - 1 &&
+        row.rowRight <= report.flyout.right + 1 &&
+        row.labelRight <= report.flyout.right + 1,
+      `the ${lang} More Help row leaves the flyout: ${row.label}`,
+    );
+  }
+  assert(
+    report.flyout.left >= 0 && report.flyout.right <= report.viewportW + 1,
+    `the ${lang} More Help flyout leaves the window: ${report.flyout.left}..${report.flyout.right} in ${report.viewportW}`,
+  );
+  assert(
+    report.flyout.top >= 0 &&
+      report.flyout.bottom <= report.viewportH + 1 &&
+      report.flyout.scrollWidth <= report.flyout.clientWidth + 1,
+    `the ${lang} More Help flyout overflows its container`,
+  );
+  const website = report.rows.find(
+    (row) => row.kind === "item" && row.label === copy.helpWebsite,
+  );
+  assert(
+    website && website.icon.includes("lucide-gem") && !website.icon.includes("globe"),
+    `the ${lang} More Help website row must use the suite gem icon`,
+  );
+
+  await page.keyboard.press("Escape");
+  await waitFor(
+    () => page.locator(".more-menu").count().then((count) => count === 1),
+    `the ${lang} More Help flyout to close`,
+  );
+  await page.keyboard.press("Escape");
+  await waitFor(
+    () => page.locator(".more-menu").count().then((count) => count === 0),
+    `the ${lang} More menu to close`,
+  );
+  return report;
+}
+
+async function ensureTrayPage(app) {
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((candidate) =>
+      candidate.webContents.getURL().includes("tray-menu.html"),
+    );
+    if (win) {
+      win.showInactive();
+      win.webContents.send("tray-menu-show");
+    }
+  });
+  const tray = await waitFor(
+    () =>
+      app
+        .windows()
+        .find(
+          (candidate) =>
+            !candidate.isClosed() && candidate.url().includes("tray-menu.html"),
+        ),
+    "the tray menu window",
+  );
+  await tray.waitForLoadState("domcontentloaded");
+  await waitFor(
+    () =>
+      tray.evaluate(() => {
+        const stage = document.getElementById("stage");
+        return Boolean(stage && !stage.classList.contains("is-offscreen"));
+      }),
+    "the tray menu to reveal",
+  );
+  await waitFor(
+    () =>
+      tray.evaluate(
+        () => document.querySelectorAll("#flyoutHelp .item-label").length > 0,
+      ),
+    "the tray Help rows",
+  );
+  return tray;
+}
+
+async function measureTrayHelp(tray, page, lang) {
+  const copy = HELP_COPY[lang].tray;
+  const expected = trayHelpRows(copy);
+  await page.evaluate(
+    (code) => window.cyberGoAPI.patchSettings({ language: code }),
+    lang,
+  );
+  await waitFor(
+    () =>
+      tray.evaluate(
+        (firstLabel) =>
+          document.querySelector("#flyoutHelp .item-label")?.textContent ===
+          firstLabel,
+        expected[0].label,
+      ),
+    `the ${lang} tray menu labels`,
+  );
+
+  await tray.evaluate(() => {
+    const flyout = document.getElementById("flyoutHelp");
+    if (flyout?.classList.contains("is-open")) {
+      document.querySelector('[data-flyout-trigger="help"]')?.click();
+    }
+  });
+  await waitFor(
+    () =>
+      tray.evaluate(
+        () => !document.getElementById("flyoutHelp")?.classList.contains("is-open"),
+      ),
+    `the ${lang} tray Help flyout to start closed`,
+  );
+  await tray.evaluate(() => {
+    document.querySelector('[data-flyout-trigger="help"]')?.click();
+  });
+  await waitFor(
+    () =>
+      tray.evaluate(() =>
+        document.getElementById("flyoutHelp")?.classList.contains("is-open"),
+      ),
+    `the ${lang} tray Help flyout to open`,
+  );
+  await waitFor(
+    () =>
+      tray.evaluate(() => {
+        const transform = getComputedStyle(
+          document.getElementById("flyoutHelp"),
+        ).transform;
+        return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+      }),
+    `the ${lang} tray Help flyout transition to settle`,
+  );
+
+  const report = await tray.evaluate(() => {
+    const card = document.getElementById("card");
+    const slot = document.getElementById("flyoutSlot");
+    const flyout = document.getElementById("flyoutHelp");
+    const group = flyout?.querySelector(".group");
+    if (!card || !slot || !flyout || !group) {
+      return { error: "missing tray Help nodes" };
+    }
+    const cardRect = card.getBoundingClientRect();
+    const slotRect = slot.getBoundingClientRect();
+    const flyoutRect = flyout.getBoundingClientRect();
+    const rows = [...group.children].map((child) => {
+      if (child.classList.contains("submenu-divider")) {
+        return { kind: "separator" };
+      }
+      const label = child.querySelector(".item-label");
+      const icon = child.querySelector(".item-ico svg");
+      const rowRect = child.getBoundingClientRect();
+      const labelRect = label.getBoundingClientRect();
+      return {
+        kind: "item",
+        label: label.textContent,
+        icon: icon?.outerHTML ?? "",
+        labelScroll: label.scrollWidth,
+        labelClient: label.clientWidth,
+        rowLeft: rowRect.left,
+        rowRight: rowRect.right,
+        labelRight: labelRect.right,
+      };
+    });
+    return {
+      rows,
+      flyout: {
+        left: flyoutRect.left,
+        right: flyoutRect.right,
+        top: flyoutRect.top,
+        bottom: flyoutRect.bottom,
+        width: flyoutRect.width,
+        scrollWidth: flyout.scrollWidth,
+        clientWidth: flyout.clientWidth,
+      },
+      card: { left: cardRect.left, right: cardRect.right, width: cardRect.width },
+      slot: { left: slotRect.left, right: slotRect.right, width: slotRect.width },
+      side: document.getElementById("stage")?.dataset.flyoutSide,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+    };
+  });
+  assert(!report.error, report.error);
+
+  const actual = report.rows.map((row) =>
+    row.kind === "separator"
+      ? { kind: "separator" }
+      : { kind: "item", label: row.label },
+  );
+  assert(
+    JSON.stringify(actual) === JSON.stringify(expected),
+    `the ${lang} tray Help rows differ from the standard: ${JSON.stringify(actual)}`,
+  );
+  for (const row of report.rows.filter((entry) => entry.kind === "item")) {
+    assert(
+      row.labelScroll <= row.labelClient + 1,
+      `the ${lang} tray Help label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
+    );
+    assert(
+      row.rowLeft >= report.flyout.left - 1 &&
+        row.rowRight <= report.flyout.right + 1 &&
+        row.labelRight <= report.flyout.right + 1,
+      `the ${lang} tray Help row leaves the flyout: ${row.label}`,
+    );
+  }
+  assert(
+    report.flyout.left >= report.slot.left - 1 &&
+      report.flyout.right <= report.slot.right + 1 &&
+      Math.abs(report.slot.width - 360) <= 1,
+    `the ${lang} tray Help flyout does not fit its 360px slot: ${JSON.stringify(report.slot)}`,
+  );
+  assert(
+    report.flyout.width <= report.slot.width + 1,
+    `the ${lang} tray Help flyout is wider than its slot: ${report.flyout.width} > ${report.slot.width}`,
+  );
+  const gap =
+    report.side === "left"
+      ? report.card.left - report.flyout.right
+      : report.flyout.left - report.card.right;
+  assert(
+    Math.abs(gap - 4) <= 1,
+    `the ${lang} tray Help flyout should sit 4px from the card, got ${gap}`,
+  );
+  assert(
+    report.flyout.left >= 0 &&
+      report.flyout.right <= report.viewportW + 1 &&
+      report.flyout.top >= 0 &&
+      report.flyout.bottom <= report.viewportH + 1 &&
+      report.flyout.scrollWidth <= report.flyout.clientWidth + 1,
+    `the ${lang} tray Help flyout overflows the window`,
+  );
+  const website = report.rows.find(
+    (row) => row.kind === "item" && row.label === copy.website,
+  );
+  assert(
+    website &&
+      website.icon.includes("M6 3h12l4 6-10 12L2 9z") &&
+      !website.icon.includes("<circle"),
+    `the ${lang} tray Help website row must use the suite diamond icon`,
+  );
+
+  await tray.evaluate(() => {
+    document.querySelector('[data-flyout-trigger="help"]')?.click();
+  });
+  await waitFor(
+    () =>
+      tray.evaluate(
+        () => !document.getElementById("flyoutHelp")?.classList.contains("is-open"),
+      ),
+    `the ${lang} tray Help flyout to close`,
+  );
+  return report;
+}
+
+async function checkHelpMenus(app, page) {
+  const results = {};
+  for (const lang of HELP_LANGUAGES) {
+    results[lang] = { more: await measureMoreHelp(page, lang) };
+  }
+  const tray = await ensureTrayPage(app);
+  try {
+    for (const lang of HELP_LANGUAGES) {
+      results[lang].tray = await measureTrayHelp(tray, page, lang);
+    }
+  } finally {
+    await page.evaluate(() =>
+      window.cyberGoAPI.patchSettings({ language: "en" }),
+    );
+    await app.evaluate(({ BrowserWindow }) => {
+      const trayWin = BrowserWindow.getAllWindows().find((candidate) =>
+        candidate.webContents.getURL().includes("tray-menu.html"),
+      );
+      if (trayWin) trayWin.hide();
+      const mainWin = BrowserWindow.getAllWindows().find((candidate) =>
+        candidate.webContents.getURL().includes("index.html"),
+      );
+      if (mainWin) {
+        mainWin.show();
+        mainWin.focus();
+      }
+    });
+    await waitFor(
+      () =>
+        page.evaluate(
+          () =>
+            document.getElementById("more-menu-button")?.getAttribute("aria-label") ===
+            "More options",
+        ),
+      "the interface to return to English",
+    );
+  }
+  for (const lang of HELP_LANGUAGES) {
+    const moreWidth = Math.round(results[lang].more.flyout.width);
+    const trayCard = Math.round(results[lang].tray.card.width);
+    const traySlot = Math.round(results[lang].tray.slot.width);
+    const trayWidth = Math.round(results[lang].tray.flyout.width);
+    console.log(
+      `Help menus ${lang}: tray card ${trayCard}px / slot ${traySlot}px (flyout ${trayWidth}px), More ${moreWidth}px`,
+    );
+  }
+  console.log(
+    "Help menus match the suite standard in six languages without clipping",
+  );
+}
+
 async function main() {
   const profile = createProfile();
   let app = null;
@@ -196,6 +651,8 @@ async function main() {
         path.resolve(profile).toLowerCase(),
       `The app opened ${appDataDir} instead of the isolated profile ${profile}`,
     );
+
+    await checkHelpMenus(app, page);
 
     // The narrow layout hides the toolbar labels with CSS, which leaves a
     // button named only by its icon. A 1024x768 desktop (the CI runner) opens

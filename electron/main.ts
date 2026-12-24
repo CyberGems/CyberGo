@@ -971,10 +971,29 @@ function pluralPending(copy: ReturnType<typeof mainCopy>, count: number): string
 const TRAY_HELP_URLS = {
   docs: 'https://github.com/CyberGems/CyberGo/wiki',
   faq: 'https://github.com/CyberGems/CyberGo/wiki/FAQ',
-  changelog: 'https://github.com/CyberGems/CyberGo/releases',
-  website: 'https://cybergems.org/',
+  changelog: 'https://github.com/CyberGems/CyberGo/blob/main/CHANGELOG.md',
+  issues: 'https://github.com/CyberGems/CyberGo/issues',
+  website: 'https://cybergems.org',
   donate: 'https://github.com/CyberGems/CyberGo#%EF%B8%8F-donate',
 } as const;
+
+function diagnosticsPlatform(platform: string): string {
+  if (platform === 'win32') return 'Windows';
+  if (platform === 'darwin') return 'macOS';
+  if (platform === 'linux') return 'Linux';
+  return platform;
+}
+
+/** The same block the About dialog and the More menu copy to the clipboard. */
+function diagnosticsText(): string {
+  return [
+    `CyberGo ${app.getVersion()}`,
+    `Electron: ${process.versions.electron || ''}`,
+    `Chrome: ${process.versions.chrome || ''}`,
+    `Node: ${process.versions.node || ''}`,
+    `OS: ${diagnosticsPlatform(process.platform)} ${os.release()} (${process.arch})`,
+  ].join('\n');
+}
 
 // The newest published release, drafts excluded. The list is used instead of
 // the /latest endpoint so pre-release builds of this app are still seen.
@@ -1120,7 +1139,9 @@ let trayMenuPendingGeo: Electron.Rectangle | null = null;
 let trayMenuLastShown = 0;
 let trayMenuOpen = false;
 const TRAY_MENU_CARD_WIDTH = 292;
-const TRAY_MENU_FLYOUT_WIDTH = 292;
+// The Help flyout grows with its longest translation, so the window reserves
+// a fixed slot wide enough for all six catalogs, like CyberFiles does.
+const TRAY_MENU_FLYOUT_WIDTH = 360;
 const TRAY_MENU_FLYOUT_GAP = 4;
 const TRAY_MENU_FLYOUT_SPAN = TRAY_MENU_FLYOUT_GAP + TRAY_MENU_FLYOUT_WIDTH;
 const TRAY_MENU_SHADOW_PAD = 24;
@@ -1565,12 +1586,29 @@ ipcMain.on('tray-menu-action', (_event, action: string, payload?: { site?: strin
     void shell.openExternal(TRAY_HELP_URLS.changelog);
     return;
   }
+  if (action === 'help-issues') {
+    void shell.openExternal(TRAY_HELP_URLS.issues);
+    return;
+  }
   if (action === 'help-website') {
     void shell.openExternal(TRAY_HELP_URLS.website);
     return;
   }
   if (action === 'help-donate') {
     void shell.openExternal(TRAY_HELP_URLS.donate);
+    return;
+  }
+  if (action === 'help-check-updates') {
+    showMain();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-check-updates');
+    return;
+  }
+  if (action === 'copy-diagnostics') {
+    try {
+      clipboard.writeText(diagnosticsText());
+    } catch {
+      /* Clipboard access is optional. */
+    }
     return;
   }
   if (action === 'show-tray-pin-tip') {
@@ -1850,6 +1888,10 @@ function registerIpc() {
     } catch {
       return '';
     }
+  });
+  ipcMain.handle('tray:show-pin-tip', () => {
+    showTrayPinTip(false);
+    return true;
   });
   ipcMain.handle('window:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
   ipcMain.handle('window:toggle-maximize', (e) => {

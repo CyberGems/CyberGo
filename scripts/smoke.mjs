@@ -376,5 +376,6 @@ if (isolationProblems.length) {
 }
 console.log(`SMOKE PASS every BrowserWindow sets sandbox: true (${windowBodies.length} windows scanned)`);
 
+execFileSync(process.execPath, ['scripts/check-tray-help.mjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['--test', 'tests/keyboard-inventory.checks.mjs'], { stdio: 'inherit' });

@@ -94,6 +94,12 @@ function MainApp() {
     setAboutCheck((request) => request + 1);
   }
 
+  // The tray Help flyout asks the window to run the same check as the More
+  // menu, so the callback is read through a ref that always holds the latest
+  // offer state instead of the one captured when the listener registered.
+  const checkFromMenuRef = useRef<() => void>(() => {});
+  checkFromMenuRef.current = checkFromMenu;
+
   function changeUpdateNotifications(enabled: boolean) {
     localStorage.setItem(UPDATE_NOTIFICATIONS_KEY, String(enabled));
     setUpdateNotifications(enabled);
@@ -186,6 +192,7 @@ function MainApp() {
     const stopAbout = api.onOpenAbout(openAbout);
     // The tray Help menu asks for the shortcuts sheet after showing the window.
     const stopShortcuts = api.onOpenShortcuts(openShortcuts);
+    const stopCheckUpdates = api.onCheckUpdates(() => checkFromMenuRef.current());
     // The toggle of the toolbar mirrors the floating window: every show and
     // every hide, from any entry point, lands here.
     const reminderVisibility = api.onReminderVisibility(setRemindersVisible);
@@ -193,7 +200,7 @@ function MainApp() {
     const visibility = api.onWindowVisibility(() => {
       window.dispatchEvent(new Event('cybergo:window-visibility'));
     });
-    return () => { off(); open(); focusQuick(); confirmClose(); stopAbout(); stopShortcuts(); reminderVisibility(); visibility(); };
+    return () => { off(); open(); focusQuick(); confirmClose(); stopAbout(); stopShortcuts(); stopCheckUpdates(); reminderVisibility(); visibility(); };
   }, [api, reload]);
 
   /** The answer to the question of what to do when the window is closed. */

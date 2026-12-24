@@ -11,6 +11,7 @@ export interface CyberGoAPI {
   onUpdateProgress: (cb: (tag: string, percent: number) => void) => () => void;
   openExternal: (url: string) => Promise<boolean>;
   starRepository: () => Promise<'starred' | 'opened'>;
+  showTrayPinTip: () => Promise<boolean>;
   readClipboardText: () => Promise<string>;
   minimize: () => Promise<void>;
   toggleMaximize: () => Promise<boolean>;
@@ -67,6 +68,7 @@ export interface CyberGoAPI {
   onConfirmFirstClose: (cb: () => void) => () => void;
   onOpenAbout: (cb: () => void) => () => void;
   onOpenShortcuts: (cb: () => void) => () => void;
+  onCheckUpdates: (cb: () => void) => () => void;
   respondFirstClose: (action: 'tray' | 'quit', remember: boolean) => Promise<boolean>;
 }
 
@@ -84,6 +86,7 @@ const api: CyberGoAPI = {
   },
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
   starRepository: () => ipcRenderer.invoke('github:star'),
+  showTrayPinTip: () => ipcRenderer.invoke('tray:show-pin-tip'),
   readClipboardText: () => ipcRenderer.invoke('clipboard:read-text'),
   minimize: () => ipcRenderer.invoke('window:minimize'),
   toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
@@ -187,6 +190,11 @@ const api: CyberGoAPI = {
     const listener = () => cb();
     ipcRenderer.on('open-shortcuts', listener);
     return () => ipcRenderer.removeListener('open-shortcuts', listener);
+  },
+  onCheckUpdates: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on('open-check-updates', listener);
+    return () => ipcRenderer.removeListener('open-check-updates', listener);
   },
   respondFirstClose: (action, remember) => ipcRenderer.invoke('first-close-choice', action, remember),
 };

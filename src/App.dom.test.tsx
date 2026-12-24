@@ -699,6 +699,67 @@ test('the Help menu opens the shortcuts sheet and restores focus to the menu but
   await view.unmount();
 });
 
+test('the More Help submenu follows the suite standard and keeps Donate on top', async () => {
+  const { view } = await render();
+  const menuButton = document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.moreMenuLabel}"]`)!;
+  assert.notEqual(menuButton, null);
+  await click(menuButton);
+  await flushFrames();
+
+  const menus = [...document.querySelectorAll<HTMLElement>('[role="menu"]')];
+  assert.equal(menus.length, 1, 'the More menu should be open');
+  const rootMenu = menus[0];
+  assert.equal(rootMenu.querySelector<HTMLButtonElement>('button.menu-item')?.textContent?.trim(), copy.donate);
+
+  const helpToggle = rootMenu.querySelector<HTMLButtonElement>('button[data-section="help"]')!;
+  assert.notEqual(helpToggle, null);
+  await click(helpToggle);
+  await flushFrames();
+
+  const flyouts = [...document.querySelectorAll<HTMLElement>('[role="menu"]')];
+  assert.equal(flyouts.length, 2, 'the Help flyout should be open beside the More menu');
+  const flyout = flyouts.find((menu) => menu !== rootMenu)!;
+  assert.notEqual(flyout, null);
+
+  const expected = [
+    { kind: 'item', label: copy.about.copyDiagnostics },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.keyboardShortcuts },
+    { kind: 'item', label: copy.helpDocs },
+    { kind: 'item', label: copy.helpFaq },
+    { kind: 'item', label: copy.helpChangelog },
+    { kind: 'item', label: copy.helpReportIssue },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.githubStar },
+    { kind: 'item', label: copy.helpWebsite },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.helpPinTray },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.helpCheckUpdates },
+    { kind: 'item', label: copy.helpAbout },
+  ] as const;
+
+  const actual = [...flyout.children].map((child) => {
+    if (child.classList.contains('more-menu-divider')) return { kind: 'separator' as const };
+    const button = child as HTMLButtonElement;
+    return {
+      kind: 'item' as const,
+      label: button.querySelector('.more-menu-label')?.textContent ?? '',
+      icon: button.querySelector('svg')?.getAttribute('class') ?? '',
+    };
+  });
+  assert.deepEqual(
+    actual.map(({ kind, ...rest }) => ({ kind, ...('label' in rest ? { label: rest.label } : {}) })),
+    expected.map((row) => ({ ...row })),
+  );
+  assert.ok(!actual.some((row) => row.kind === 'item' && row.label === copy.donate), 'Donate must not be repeated in Help');
+  const website = actual.find((row) => row.kind === 'item' && row.label === copy.helpWebsite);
+  const websiteIcon = website && website.kind === 'item' ? website.icon : '';
+  assert.ok(websiteIcon.includes('lucide-gem'), 'website row must use the suite gem icon');
+  assert.ok(!websiteIcon.includes('globe'), 'website row must not use a globe');
+  await view.unmount();
+});
+
 test('the shortcuts sheet closes from the X button and the backdrop and traps Tab', async () => {
   const { view } = await render();
   const opener = document.querySelector<HTMLButtonElement>(`button[aria-label="${copy.commandShortcut}"]`)!;
