@@ -618,6 +618,15 @@ export default function SettingsModal({
                 {copy.startWithWindows}
               </label>
             )}
+            {visible('general.showSuiteRecommendations') && (
+              <>
+                <label className="check" data-settings-search-unit="general.showSuiteRecommendations">
+                  <input type="checkbox" checked={settings.showSuiteRecommendations} onChange={(e) => void patch({ showSuiteRecommendations: e.target.checked })} />
+                  {copy.showSuiteRecommendations}
+                </label>
+                <p className="hint">{copy.showSuiteRecommendationsHint}</p>
+              </>
+            )}
             {settings.openAtLogin && visible('general.startMinimized') && (
               <>
                 <label className="check" data-settings-search-unit="general.startMinimized">

@@ -196,6 +196,8 @@
   },
   "tintHint": "Choisissez la couleur principale qui définit le ton général",
   "startWithWindows": "Démarrer avec Windows",
+  "showSuiteRecommendations": "Afficher les autres applications CyberGems dans le menu de la zone de notification",
+  "showSuiteRecommendationsHint": "Désactivée, le menu de la zone de notification masque le volet « Plus de CyberGems » qui renvoie vers les autres applications de la suite.",
   "startMinimized": "Démarrer réduit",
   "startMinimizedHint": "Quand Windows démarre CyberGo, il s’ouvre dans la zone de notification.",
   "trayHint": "Fermer la fenêtre garde CyberGo dans la zone de notification. Un clic sur l’icône l’affiche ou le masque. Alt+G ouvre la saisie rapide. Quitter se trouve dans le menu de l’icône.",

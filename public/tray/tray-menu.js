@@ -175,12 +175,10 @@ function makeItem(def) {
     img.draggable = false;
     img.addEventListener('error', () => {
       img.style.display = 'none';
-      if (!def.stacked) {
-        const fallbackIco = document.createElement('span');
-        fallbackIco.className = 'item-ico';
-        fallbackIco.innerHTML = ICONS[def.fallbackIcon] || ICONS.appDefault;
-        btn.prepend(fallbackIco);
-      }
+      const fallbackIco = document.createElement('span');
+      fallbackIco.className = def.stacked ? 'item-ico item-suite-ico' : 'item-ico';
+      fallbackIco.innerHTML = ICONS[def.fallbackIcon] || (def.stacked ? ICONS.diamond : ICONS.appDefault);
+      btn.prepend(fallbackIco);
     }, { once: true });
     btn.appendChild(img);
   } else if (def.icon) {

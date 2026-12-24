@@ -55,6 +55,7 @@ const settings: PublicSettings = {
   authMethod: 'password',
   accessLogEnabled: false,
   onboardingDone: true,
+  showSuiteRecommendations: true,
 };
 
 function bootstrap(overrides: Partial<PublicSettings> = {}): Bootstrap {

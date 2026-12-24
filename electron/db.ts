@@ -719,6 +719,7 @@ export function readSettings(locale: Lang): PublicSettings {
     authMethod: get('auth_method') === 'pin' ? 'pin' : 'password',
     accessLogEnabled: bool('access_log_enabled', true),
     onboardingDone: bool('onboarding_done', true),
+    showSuiteRecommendations: bool('show_suite_recommendations', true),
   };
 }
 
@@ -1089,6 +1090,7 @@ export function applySettingsPatch(patch: Partial<PublicSettings>) {
     password_hint: patch.passwordHint,
     access_log_enabled: patch.accessLogEnabled == null ? undefined : patch.accessLogEnabled ? '1' : '0',
     onboarding_done: patch.onboardingDone == null ? undefined : patch.onboardingDone ? '1' : '0',
+    show_suite_recommendations: patch.showSuiteRecommendations == null ? undefined : patch.showSuiteRecommendations ? '1' : '0',
   };
   for (const [key, value] of Object.entries(map)) {
     if (value === undefined) continue;

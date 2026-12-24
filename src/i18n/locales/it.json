@@ -196,6 +196,8 @@
   },
   "tintHint": "Scegli il colore principale che definisce il tono generale",
   "startWithWindows": "Avvia con Windows",
+  "showSuiteRecommendations": "Mostra altre app CyberGems nel menu della barra delle applicazioni",
+  "showSuiteRecommendationsHint": "Disattivata, il menu della barra delle applicazioni nasconde il pannello « Altro da CyberGems » che collega le altre app della suite.",
   "startMinimized": "Avvia ridotto a icona",
   "startMinimizedHint": "Quando Windows avvia CyberGo, si apre nell’area di notifica.",
   "trayHint": "Chiudendo la finestra CyberGo resta nella barra delle applicazioni. Un clic sull’icona la mostra o la nasconde. Alt+G apre la cattura rapida. Esci si trova nel menu dell’icona.",
