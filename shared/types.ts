@@ -155,6 +155,8 @@ export interface PublicSettings {
   authMethod: AuthMethod;
   accessLogEnabled: boolean;
   onboardingDone: boolean;
+  /** Shows the CyberGems suite flyout in the tray menu. Defaults to on. */
+  showSuiteRecommendations: boolean;
 }
 
 export interface RecoveryNotice {

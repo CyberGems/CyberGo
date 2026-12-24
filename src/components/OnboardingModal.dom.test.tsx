@@ -30,6 +30,7 @@ const baseSettings: PublicSettings = {
   authMethod: 'password',
   accessLogEnabled: false,
   onboardingDone: false,
+  showSuiteRecommendations: true,
 };
 
 function installApi(

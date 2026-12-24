@@ -196,6 +196,8 @@
   },
   "tintHint": "Elige el color principal que define el tono general",
   "startWithWindows": "Iniciar con Windows",
+  "showSuiteRecommendations": "Mostrar otras aplicaciones de CyberGems en el menú de la bandeja",
+  "showSuiteRecommendationsHint": "Al desactivarla, el menú de la bandeja oculta el panel «Más de CyberGems» que enlaza con las demás aplicaciones de la suite.",
   "startMinimized": "Iniciar minimizado",
   "startMinimizedHint": "Cuando Windows inicia CyberGo, se abre en la bandeja.",
   "trayHint": "Cerrar la ventana la deja en la bandeja. Un clic en el icono la muestra o la oculta. Alt+G abre la captura rápida. Salir está en el menú del icono.",

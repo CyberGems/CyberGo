@@ -62,6 +62,11 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     texts: (copy) => [copy.startWithWindows, copy.trayHint],
   },
   {
+    id: 'general.showSuiteRecommendations',
+    tab: 'general',
+    texts: (copy) => [copy.showSuiteRecommendations, copy.showSuiteRecommendationsHint],
+  },
+  {
     id: 'general.startMinimized',
     tab: 'general',
     available: (context) => context.openAtLogin,

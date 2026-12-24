@@ -702,6 +702,10 @@ test('fresh database starts with onboarding pending and existing database migrat
 
   try {
     await db.initDatabase(freshFile, wasm, 'en');
+    assert.equal(db.readSettings('en').showSuiteRecommendations, true);
+    db.applySettingsPatch({ showSuiteRecommendations: false });
+    assert.equal(db.readSettings('en').showSuiteRecommendations, false);
+    db.applySettingsPatch({ showSuiteRecommendations: true });
     assert.equal(db.readSettings('en').onboardingDone, false);
     db.applySettingsPatch({ onboardingDone: true });
     db.flush();

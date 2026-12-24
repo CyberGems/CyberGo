@@ -926,20 +926,20 @@ function createMain() {
 // 'tray-menu-action'.
 
 /**
- * Slugs of the suite apps, in the order the tray flyout lists them when
- * `suite/suite.json` is unavailable.
+ * Fallback suite catalog when `suite/suite.json` is unavailable: the
+ * canonical ten apps, in manifest order, with their display names.
  */
-const SUITE_SLUGS = [
-  'cyberclock',
-  'cyberfeeds',
-  'cybergo',
-  'cyberlauncher',
-  'cybermanager',
-  'cybernotes',
-  'cyberpaste',
-  'cybersnap',
-  'cybertray',
-  'cyberwall',
+const SUITE_APPS_FALLBACK = [
+  { slug: 'cyberclock', name: 'CyberClock' },
+  { slug: 'cyberfeeds', name: 'CyberFeeds' },
+  { slug: 'cyberlauncher', name: 'CyberLauncher' },
+  { slug: 'cybermanager', name: 'CyberManager' },
+  { slug: 'cybernotes', name: 'CyberNotes' },
+  { slug: 'cyberpaste', name: 'CyberPaste' },
+  { slug: 'cybersnap', name: 'CyberSnap' },
+  { slug: 'cybertray', name: 'CyberTray' },
+  { slug: 'cyberviewer', name: 'CyberViewer' },
+  { slug: 'cyberwall', name: 'CyberWall' },
 ] as const;
 
 /**
@@ -1101,11 +1101,11 @@ function getSuiteAppsList(lang: Lang) {
       }
     }
   } catch { /* fall back to the built-in list */ }
-  return SUITE_SLUGS.map((slug) => ({
-    slug,
-    name: slug.charAt(0).toUpperCase() + slug.slice(1),
-    desc: suiteDesc(copy, slug),
-    site: `https://cybergems.org/apps/${slug}/`,
+  return SUITE_APPS_FALLBACK.map((app) => ({
+    slug: app.slug,
+    name: app.name,
+    desc: suiteDesc(copy, app.slug),
+    site: `https://cybergems.org/apps/${app.slug}/`,
   }));
 }
 
@@ -1145,6 +1145,7 @@ function buildTrayMenuState(resetView: boolean) {
     shortcut: 'Alt+G',
     hasPassword: db.hasPassword(),
     text: copyOf(lang).tray,
+    showSuiteRecommendations: settings.showSuiteRecommendations,
     suiteApps: getSuiteAppsList(lang),
     flyoutSide: trayMenuFlyoutSide,
     verticalAlign: trayMenuVerticalAlign,

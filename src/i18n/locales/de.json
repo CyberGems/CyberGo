@@ -195,6 +195,8 @@
   },
   "tintHint": "Wähle die Hauptfarbe, die den Gesamtton bestimmt",
   "startWithWindows": "Mit Windows starten",
+  "showSuiteRecommendations": "Andere CyberGems-Apps im Infobereich-Menü zeigen",
+  "showSuiteRecommendationsHint": "Ausgeblendet wird das Flyout „Mehr von CyberGems“, das zu den anderen Suite-Apps verlinkt, wenn die Option deaktiviert ist.",
   "startMinimized": "Minimiert starten",
   "startMinimizedHint": "Wenn Windows CyberGo startet, öffnet es sich im Infobereich.",
   "trayHint": "Beim Schließen bleibt CyberGo im Infobereich. Ein Klick auf das Symbol zeigt oder verbirgt es. Alt+G öffnet die schnelle Erfassung. Beenden steht im Menü des Symbols.",

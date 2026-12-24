@@ -195,6 +195,8 @@
   },
   "tintHint": "Choose the main color that defines the overall tone",
   "startWithWindows": "Start with Windows",
+  "showSuiteRecommendations": "Show other CyberGems apps in the tray menu",
+  "showSuiteRecommendationsHint": "When off, the tray menu hides the “More from CyberGems” flyout that links to the other suite apps.",
   "startMinimized": "Start minimized",
   "startMinimizedHint": "When Windows starts CyberGo, it opens in the tray.",
   "trayHint": "Closing the window keeps CyberGo in the tray. One click on the icon shows or hides it. Alt+G opens quick capture. Quit is on the tray menu.",

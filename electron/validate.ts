@@ -112,6 +112,7 @@ export function asSettingsPatch(value: unknown): Partial<PublicSettings> | null 
   }
   if (typeof raw.accessLogEnabled === 'boolean') out.accessLogEnabled = raw.accessLogEnabled;
   if (typeof raw.onboardingDone === 'boolean') out.onboardingDone = raw.onboardingDone;
+  if (typeof raw.showSuiteRecommendations === 'boolean') out.showSuiteRecommendations = raw.showSuiteRecommendations;
   return out;
 }
 

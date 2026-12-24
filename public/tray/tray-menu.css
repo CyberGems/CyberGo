@@ -643,6 +643,13 @@ html, body {
   object-fit: contain;
 }
 
+/* Diamond fallback shown in place of a missing suite icon PNG. */
+.item-suite-ico {
+  width: 26px;
+  height: 26px;
+  color: var(--text-dim);
+}
+
 .item-copy {
   display: flex;
   flex-direction: column;
