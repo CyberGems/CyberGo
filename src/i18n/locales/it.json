@@ -586,9 +586,9 @@
       "github": "Non è stato possibile aprire la versione su GitHub."
     }
   },
-  "showWelcomeGuide": "Mostra guida di benvenuto",
-  "welcomeGuideTitle": "Guida di benvenuto",
-  "welcomeGuideDesc": "Riapri la configurazione iniziale quando vuoi.",
+  "showWelcomeGuide": "Mostra configurazione rapida",
+  "welcomeGuideTitle": "Configurazione rapida",
+  "welcomeGuideDesc": "Riapri la configurazione rapida quando vuoi.",
   "onboarding": {
     "steps": {
       "welcome": "Benvenuto",

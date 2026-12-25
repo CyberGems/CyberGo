@@ -589,7 +589,7 @@ test('the settings search field opens the app text context menu', async () => {
   await view.unmount();
 });
 
-test('the welcome guide reopens from Settings without marking onboarding again', async () => {
+test('the quick setup reopens from Settings without marking onboarding again', async () => {
   const { view, patches } = await render({ settings: { onboardingDone: true } });
   const settingsDialog = await openSettings();
   const row = settingsDialog.querySelector<HTMLElement>('.settings-welcome-guide');
