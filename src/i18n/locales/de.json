@@ -585,9 +585,9 @@
       "github": "Die Version konnte nicht auf GitHub geöffnet werden."
     }
   },
-  "showWelcomeGuide": "Willkommenshilfe anzeigen",
-  "welcomeGuideTitle": "Willkommenshilfe",
-  "welcomeGuideDesc": "Die Ersteinrichtung jederzeit erneut öffnen.",
+  "showWelcomeGuide": "Schnelleinrichtung anzeigen",
+  "welcomeGuideTitle": "Schnelleinrichtung",
+  "welcomeGuideDesc": "Die Schnelleinrichtung jederzeit erneut öffnen.",
   "onboarding": {
     "steps": {
       "welcome": "Willkommen",

@@ -586,9 +586,9 @@
       "github": "No se pudo abrir la publicación en GitHub."
     }
   },
-  "showWelcomeGuide": "Mostrar guía de bienvenida",
-  "welcomeGuideTitle": "Guía de bienvenida",
-  "welcomeGuideDesc": "Vuelve a abrir la configuración inicial cuando quieras.",
+  "showWelcomeGuide": "Mostrar configuración rápida",
+  "welcomeGuideTitle": "Configuración rápida",
+  "welcomeGuideDesc": "Vuelve a abrir la configuración rápida cuando quieras.",
   "onboarding": {
     "steps": {
       "welcome": "Bienvenida",

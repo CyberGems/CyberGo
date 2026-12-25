@@ -585,9 +585,9 @@
       "github": "Could not open the release on GitHub."
     }
   },
-  "showWelcomeGuide": "Show welcome guide",
-  "welcomeGuideTitle": "Welcome guide",
-  "welcomeGuideDesc": "Reopen the first-run setup whenever you want.",
+  "showWelcomeGuide": "Show quick setup",
+  "welcomeGuideTitle": "Quick setup",
+  "welcomeGuideDesc": "Reopen the quick setup whenever you want.",
   "onboarding": {
     "steps": {
       "welcome": "Welcome",
