@@ -422,6 +422,7 @@
   "icsImportFailed": "Die ICS konnte nicht importiert werden",
   "dataReadError": "Die Datei konnte nicht gelesen werden. Prüfe, ob sie noch vorhanden ist und du Zugriff hast.",
   "dataLoadError": "Die verfügbaren Sicherungen konnten nicht geladen werden.",
+  "loading": "Wird geladen…",
   "csvUnsupported": "Die Kopfzeilen passen zu keinem unterstützten CSV-Format.",
   "csvMissingTitle": "Der Betreff fehlt.",
   "csvInvalidDate": "Das Datum ist ungültig.",

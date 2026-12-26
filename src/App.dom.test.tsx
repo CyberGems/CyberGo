@@ -549,7 +549,8 @@ test('choosing a tab clears the settings search', async () => {
   await click(dataTab);
   assert.equal(search.value, '');
   assert.equal(document.querySelector('.settings-search-status'), null);
-  assert.notEqual(document.querySelector('.data-intro'), null);
+  const dataHeading = document.querySelector<HTMLElement>('.settings-tab-heading')!;
+  assert.equal(dataHeading.querySelector('h2')?.textContent, copy.dataTitle);
   assert.notEqual(document.querySelector('[data-settings-search-unit="data.backupList"]'), null);
   await view.unmount();
 });
@@ -906,5 +907,25 @@ test('removing the password asks for confirmation first', async () => {
   const confirm = dialog.querySelector<HTMLElement>('.settings-remove-confirm')!;
   assert.notEqual(confirm, null);
   assert.equal(confirm.textContent?.includes(copy.confirmRemoveCredentials), true);
+  await view.unmount();
+});
+
+test('general and notification hints sit inside their cards', async () => {
+  const { view } = await render({ settings: { openAtLogin: true } });
+  const dialog = await openSettings();
+  const startup = dialog.querySelector<HTMLElement>('[data-settings-search-unit="general.startWithWindows"]')!;
+  assert.equal(startup.classList.contains('settings-check-card'), true);
+  assert.equal(startup.textContent?.includes(copy.trayHint), true);
+  const recommendations = dialog.querySelector<HTMLElement>('[data-settings-search-unit="general.showSuiteRecommendations"]')!;
+  assert.equal(recommendations.textContent?.includes(copy.showSuiteRecommendationsHint), true);
+  const minimized = dialog.querySelector<HTMLElement>('[data-settings-search-unit="general.startMinimized"]')!;
+  assert.equal(minimized.textContent?.includes(copy.startMinimizedHint), true);
+  await click(navButton(dialog, copy.notifications));
+  const sound = dialog.querySelector<HTMLElement>('[data-settings-search-unit="notifications.sound"]')!;
+  assert.equal(sound.classList.contains('settings-sound-card'), true);
+  assert.equal(sound.textContent?.includes(copy.soundHelp), true);
+  const clear = Array.from(sound.querySelectorAll<HTMLButtonElement>('button'))
+    .find((button) => button.textContent === copy.defaultSound)!;
+  assert.equal(clear.disabled, true);
   await view.unmount();
 });

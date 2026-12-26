@@ -423,6 +423,7 @@
   "icsImportFailed": "L’ICS n’a pas pu être importé",
   "dataReadError": "Le fichier n’a pas pu être lu. Vérifiez qu’il existe toujours et que vous y avez accès.",
   "dataLoadError": "Les sauvegardes disponibles n’ont pas pu être chargées.",
+  "loading": "Chargement…",
   "csvUnsupported": "Les en-têtes ne correspondent à aucun format CSV pris en charge.",
   "csvMissingTitle": "L’objet est manquant.",
   "csvInvalidDate": "La date n’est pas valide.",
