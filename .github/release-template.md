@@ -9,7 +9,7 @@
 <!-- IMPORTANT FOR AGENTS & MAINTAINERS: Always rewrite this entire section and highlights with the ACTUAL release notes for this specific new version before tagging. NEVER leave or copy previous version notes! Use 25-45 words for the summary, lead with user-facing changes, and do not repeat the app name or version. Keep the Spanish mirror inside the details block in sync: translate the summary and rewrite the highlights. -->
 <!-- COVERAGE: list every commit since the previous tag before drafting. Give every user-facing change at least one highlight and group related commits into one. Skip internal refactors, CI, tests and dependency bumps with no visible effect; keep small visible fixes such as copy, tooltips, shortcuts, themes, icons, spacing, stability and perceptible performance. Review the draft if 15+ user-facing commits produce fewer than 6 highlights, or 40+ total commits fewer than 8. Patch releases may have 1-3 highlights or a plain maintenance-only note. -->
 <!-- changelog-summary:start -->
-Settings gain a search field, the login launch can stay minimized in the tray, and accent tints reach the Gray theme with a new Silver option and Coral in place of teal. The update notice lists every highlight and the tray tip follows the chosen tint.
+Settings now has search, and you can start minimized in the tray at login. The Gray theme adds Silver and replaces Teal with Coral. The update notice lists every highlight, and the tray tip follows your accent tint.
 <!-- changelog-summary:end -->
 
 > **New to CyberGo?** A private, local-first agenda for tasks, events and reminders on Windows.
@@ -37,7 +37,7 @@ Settings gain a search field, the login launch can stay minimized in the tray, a
 
 ### 🚀 Novedades de esta versión
 
-Ajustes gana un campo de búsqueda, el inicio con Windows puede quedar minimizado en la bandeja y los tintes de acento llegan al tema Gris con una nueva opción Plata y Coral en lugar de verde azulado. El aviso de actualización lista todos los destacados y el consejo de la bandeja sigue el tinte elegido.
+Ajustes incorpora búsqueda y puedes iniciar la aplicación minimizada en la bandeja al entrar en Windows. El tema Gris añade Plata y sustituye Verde azulado por Coral. El aviso muestra todas las novedades y el consejo de la bandeja usa tu color de acento.
 
 > **¿Nuevo en CyberGo?** Una agenda local y privada para tareas, eventos y avisos en Windows.
 
