@@ -581,8 +581,9 @@ function renderSuiteFlyout() {
 }
 
 function renderView(prepared = false) {
-  if (currentState && typeof currentState.lang === 'string') {
-    document.documentElement.lang = currentState.lang;
+  const htmlLang = currentState && (currentState.htmlLang || currentState.lang);
+  if (typeof htmlLang === 'string') {
+    document.documentElement.lang = htmlLang;
   }
   applyBrandPalette(currentState && currentState.brandPalette);
   applyAccentPalette(currentState && currentState.accentPalette, currentState && currentState.theme);
