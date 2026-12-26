@@ -929,3 +929,23 @@ test('general and notification hints sit inside their cards', async () => {
   assert.equal(clear.disabled, true);
   await view.unmount();
 });
+
+test('the launch label follows the saved method and warns without credentials', async () => {
+  const { view } = await render({ settings: { authMethod: 'password' } });
+  const dialog = await openSettings();
+  await click(navButton(dialog, copy.security));
+  const lockOnLaunch = dialog.querySelector<HTMLElement>('[data-settings-search-unit="security.lockOnLaunch"]')!;
+  assert.equal(lockOnLaunch.textContent?.includes(copy.lockOnLaunchPassword), true);
+  assert.equal(lockOnLaunch.textContent?.includes(copy.lockOnLaunchPin), false);
+  const group = dialog.querySelector<HTMLElement>('[data-settings-search-unit="security.lockLevel"]')!;
+  assert.equal(group.nextElementSibling?.textContent, copy.noPassword);
+  await view.unmount();
+
+  const pin = await render({ settings: { authMethod: 'pin' } });
+  const pinDialog = await openSettings();
+  await click(navButton(pinDialog, copy.security));
+  const pinLabel = pinDialog.querySelector<HTMLElement>('[data-settings-search-unit="security.lockOnLaunch"]')!;
+  assert.equal(pinLabel.textContent?.includes(copy.lockOnLaunchPin), true);
+  assert.equal(pinLabel.textContent?.includes(copy.lockOnLaunchPassword), false);
+  await pin.view.unmount();
+});

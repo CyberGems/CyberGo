@@ -318,6 +318,8 @@
   "lockSoftHelp": "Lässt die Erinnerung mit Ton durch, aber nicht ihren Inhalt.",
   "lockHardHelp": "Kein Erinnerungsfenster und kein Ton, bis du entsperrst. Die App bleibt im Infobereich.",
   "lockOnLaunch": "Beim Start nach Passwort oder PIN fragen",
+  "lockOnLaunchPin": "Beim Start nach PIN fragen",
+  "lockOnLaunchPassword": "Beim Start nach Passwort fragen",
   "lockNow": "Jetzt sperren",
   "accessLog": "Zugriffsprotokoll",
   "accessLogEnabled": "Zugriffe und Versuche aufzeichnen",

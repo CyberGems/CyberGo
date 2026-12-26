@@ -319,6 +319,8 @@
   "lockSoftHelp": "Lascia passare il promemoria e il suo suono, ma non il contenuto.",
   "lockHardHelp": "Nessuna finestra e nessun suono finché non sblocchi. L’app resta nella barra delle applicazioni.",
   "lockOnLaunch": "Chiedi password o PIN all’avvio",
+  "lockOnLaunchPin": "Chiedi il PIN all'avvio",
+  "lockOnLaunchPassword": "Chiedi la password all'avvio",
   "lockNow": "Blocca ora",
   "accessLog": "Registro degli accessi",
   "accessLogEnabled": "Registra accessi e tentativi",

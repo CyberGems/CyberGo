@@ -827,6 +827,7 @@ export default function SettingsModal({
               </div>
             )}
             {visible('security.lockLevel') && (
+              <>
               <div
                 className="lock-levels"
                 role="radiogroup"
@@ -851,14 +852,15 @@ export default function SettingsModal({
                   </button>
                 ))}
               </div>
+              {!hasPassword && <p className="hint lock-level-note">{copy.noPassword}</p>}
+              </>
             )}
             {visible('security.lockOnLaunch') && (
               <>
                 <label className="check" data-settings-search-unit="security.lockOnLaunch">
                   <input type="checkbox" checked={settings.lockOnLaunch} onChange={(e) => void patch({ lockOnLaunch: e.target.checked })} />
-                  {copy.lockOnLaunch}
+                  {settings.authMethod === 'pin' ? copy.lockOnLaunchPin : copy.lockOnLaunchPassword}
                 </label>
-                {!hasPassword && <p className="hint">{copy.noPassword}</p>}
               </>
             )}
             {visible('security.credentials') && (

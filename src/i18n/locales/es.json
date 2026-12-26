@@ -319,6 +319,8 @@
   "lockSoftHelp": "Deja salir el aviso, con su sonido, pero no su contenido.",
   "lockHardHelp": "No muestra ni suena avisos hasta que desbloqueas. La app sigue en la bandeja.",
   "lockOnLaunch": "Pedir clave al abrir",
+  "lockOnLaunchPin": "Pedir el PIN al abrir",
+  "lockOnLaunchPassword": "Pedir la contraseña al abrir",
   "lockNow": "Bloquear ahora",
   "accessLog": "Registro de accesos",
   "accessLogEnabled": "Registrar accesos e intentos",

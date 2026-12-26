@@ -3680,6 +3680,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   cursor: pointer;
   transition: border-color var(--transition), background var(--transition), color var(--transition);
 }
+.lock-level-note { margin: -6px 0 0; }
 .lock-level-card strong { color: var(--text-primary); font-size: 13px; font-weight: 700; }
 .lock-level-card .hint { line-height: 1.45; }
 .lock-level-card:hover { border-color: var(--border-focus); color: var(--text-primary); }

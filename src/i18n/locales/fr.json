@@ -319,6 +319,8 @@
   "lockSoftHelp": "Laisse passer le rappel et son son, mais pas son contenu.",
   "lockHardHelp": "Aucune fenêtre de rappel et aucun son jusqu’au déverrouillage. L’app reste dans la zone de notification.",
   "lockOnLaunch": "Demander le mot de passe ou le PIN au démarrage",
+  "lockOnLaunchPin": "Demander le PIN au démarrage",
+  "lockOnLaunchPassword": "Demander le mot de passe au démarrage",
   "lockNow": "Verrouiller maintenant",
   "accessLog": "Journal des accès",
   "accessLogEnabled": "Enregistrer les accès et les tentatives",
