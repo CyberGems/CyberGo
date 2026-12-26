@@ -731,7 +731,7 @@ export default function SettingsModal({
                 </label>
                 <p className="hint">{settings.soundPath || copy.defaultSound}</p>
                 <p className="hint">{copy.soundHelp}</p>
-                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                <div className="row-actions row-actions--start">
                   <button className="btn" onClick={() => void api.pickSound()}>{copy.chooseSound}</button>
                   <button className="btn" disabled={!settings.soundPath} onClick={() => void api.clearSound()}>{copy.defaultSound}</button>
                   <button
@@ -896,7 +896,7 @@ export default function SettingsModal({
                 onChange={(e) => setNext(method === 'pin' ? digits(e.target.value) : e.target.value)}
               />
             </label>
-            <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+            <div className="row-actions row-actions--start">
               {!hasPassword && <button className="btn btn-primary" onClick={() => void createPassword()}>{method === 'pin' ? copy.setPin : copy.setPassword}</button>}
               {hasPassword && <button className="btn btn-primary" onClick={() => void changePassword()}>{method === 'pin' ? copy.changePin : copy.changePassword}</button>}
               {hasPassword && !removeConfirm && <button className="btn btn-danger" onClick={() => setRemoveConfirm(true)}>{settings.authMethod === 'pin' ? copy.removePin : copy.removePassword}</button>}
@@ -911,7 +911,7 @@ export default function SettingsModal({
               <div className="access-log-confirm settings-remove-confirm">
                 <strong>{copy.confirmRemoveCredentials}</strong>
                 <p className="hint">{copy.confirmRemoveCredentialsBody}</p>
-                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                <div className="row-actions row-actions--start">
                   <button className="btn" onClick={() => setRemoveConfirm(false)}>{copy.cancel}<EscHint /></button>
                   <button className="btn btn-danger" onClick={() => void removeCredentials()}>
                     {settings.authMethod === 'pin' ? copy.removePin : copy.removePassword}<EnterGlyph />
@@ -959,7 +959,7 @@ export default function SettingsModal({
                     ))}
                   </div>
                 )}
-                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                <div className="row-actions row-actions--start">
                   <button className="btn btn-danger" disabled={!settings.accessLogEnabled || accessLog.length === 0} onClick={() => setClearAccessConfirm(true)}>
                     <Trash2 size={14} />{copy.clearAccessLog}
                   </button>
@@ -968,7 +968,7 @@ export default function SettingsModal({
                   <div className="access-log-confirm">
                     <strong>{copy.confirmClearAccessLog}</strong>
                     <p className="hint">{copy.confirmClearAccessLogBody}</p>
-                    <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                    <div className="row-actions row-actions--start">
                       <button className="btn" onClick={() => setClearAccessConfirm(false)}>{copy.cancel}<EscHint /></button>
                       <button
                         className="btn btn-danger"
@@ -1112,7 +1112,7 @@ export default function SettingsModal({
               <div className="field settings-restore-confirm">
                 <span>{copy.confirmRestore}</span>
                 <p className="hint">{copy.confirmRestoreBody}</p>
-                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                <div className="row-actions row-actions--start">
                   <button className="btn" onClick={() => setRestoreName(null)}>{copy.cancel}<EscHint /></button>
                   <button className="btn btn-primary" onClick={() => { void restoreBackup(); setRestoreName(null); }}>{copy.restoreBackup}<EnterGlyph /></button>
                 </div>
