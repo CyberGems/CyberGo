@@ -137,18 +137,21 @@ export default function TitleBar({
   }, []);
 
   const placeFlyout = useCallback((trigger: HTMLElement, width: number) => {
-    const rect = trigger.getBoundingClientRect();
+    const triggerRect = trigger.getBoundingClientRect();
+    // Anchor horizontally to the menu card itself, not the row inside it: the
+    // card border and padding would otherwise eat into the suite's 6px gap.
+    const menuRect = menuRef.current?.getBoundingClientRect() ?? triggerRect;
     const gap = 6;
     const margin = 8;
     // Windows style: open towards the right when it fits, otherwise flip left.
-    const spaceRight = window.innerWidth - rect.right - gap - margin;
-    const spaceLeft = rect.left - gap - margin;
+    const spaceRight = window.innerWidth - menuRect.right - gap - margin;
+    const spaceLeft = menuRect.left - gap - margin;
     let left: number;
-    if (spaceRight >= width) left = rect.right + gap;
-    else if (spaceLeft >= width) left = rect.left - gap - width;
+    if (spaceRight >= width) left = menuRect.right + gap;
+    else if (spaceLeft >= width) left = menuRect.left - gap - width;
     else left = spaceRight >= spaceLeft ? window.innerWidth - width - margin : margin;
     left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
-    setFlyoutPos({ top: Math.max(8, Math.min(rect.top - 6, window.innerHeight - 140)), left });
+    setFlyoutPos({ top: Math.max(8, Math.min(triggerRect.top - 6, window.innerHeight - 140)), left });
   }, []);
 
   const openFlyoutFor = useCallback((section: MoreSectionId, trigger: HTMLElement, focusFirst = false) => {

@@ -20,7 +20,7 @@ import { formatTrayTooltip } from './tray-tooltip';
 import { LOGIN_ITEM_NAME, loginItemArgs, reconcileOpenAtLogin, startsHidden } from './startup';
 import { findReleaseInstaller, UpdateInstaller, type ReleaseInstaller } from './updater';
 import { copyOf } from '../src/i18n';
-import { intlLocale, resolveLanguage } from '../shared/languages';
+import { htmlLang, intlLocale, resolveLanguage } from '../shared/languages';
 import type { Lang } from '../shared/types';
 import { isPortableBuild, portableExecutableFile, portableUserDataPath } from './portable';
 import { userDataOverride } from './test-profile';
@@ -1158,6 +1158,7 @@ function buildTrayMenuState(resetView: boolean) {
   return {
     version: app.getVersion(),
     lang,
+    htmlLang: htmlLang(lang),
     theme: settings.theme,
     tint: settings.tint,
     accentPalette: trayAccentForSurface(settings.tint, settings.theme),

@@ -152,6 +152,12 @@ async function removeProfile(profile) {
 const ITEM_TITLE = `E2E ${crypto.randomUUID().slice(0, 8)}`;
 
 const HELP_LANGUAGES = ["en", "es", "de", "fr", "it", "pt"];
+const HELP_THEMES = ["cybergo", "gray", "light"];
+const HELP_THEME_EXPECT = {
+  cybergo: { bgApp: "#0d0f17", modal: "rgb(23, 26, 40)", trayCard: "rgba(15, 23, 42, 0.97)" },
+  gray: { bgApp: "#1a1a1a", modal: "rgb(30, 30, 30)", trayCard: "rgba(30, 30, 30, 0.97)" },
+  light: { bgApp: "#f4f5f9", modal: "rgb(255, 255, 255)", trayCard: "rgba(255, 255, 255, 0.98)" },
+};
 const LANGUAGE_REGISTRY = JSON.parse(
   fs.readFileSync(path.join(ROOT, "shared", "languages.json"), "utf8"),
 );
@@ -206,32 +212,44 @@ function trayHelpRows(tray) {
   ];
 }
 
-async function setAppLanguage(page, lang) {
-  await page.evaluate((code) => window.cyberGoAPI.patchSettings({ language: code }), lang);
+async function setHelpAppearance(page, lang, theme) {
+  await page.evaluate(
+    ({ code, themeId }) => window.cyberGoAPI.patchSettings({ language: code, theme: themeId }),
+    { code: lang, themeId: theme },
+  );
   const expectedLabel = HELP_COPY[lang].moreMenuLabel;
   const expectedHtmlLang = LANGUAGE_REGISTRY.languages[lang].htmlLang;
+  const expected = HELP_THEME_EXPECT[theme];
   await waitFor(
     () =>
       page.evaluate(
-        ({ label, htmlLang }) =>
+        ({ label, htmlLang, themeId, bgApp }) =>
           document.getElementById("more-menu-button")?.getAttribute("aria-label") === label &&
-          document.documentElement.lang === htmlLang,
-        { label: expectedLabel, htmlLang: expectedHtmlLang },
+          document.documentElement.lang === htmlLang &&
+          localStorage.getItem("cybergo-theme") === themeId &&
+          document.documentElement.style.getPropertyValue("--bg-app").trim() === bgApp,
+        { label: expectedLabel, htmlLang: expectedHtmlLang, themeId: theme, bgApp: expected.bgApp },
       ),
-    `the ${lang} interface to render`,
+    `the ${lang}/${theme} interface to render`,
   );
 }
 
-async function measureMoreHelp(page, lang) {
+async function measureMoreHelp(page, lang, theme) {
   const copy = HELP_COPY[lang];
   const expected = moreHelpRows(copy);
-  await setAppLanguage(page, lang);
+  const themeExpect = HELP_THEME_EXPECT[theme];
+  await setHelpAppearance(page, lang, theme);
 
   await page.locator("#more-menu-button").click();
   await waitFor(
     () => page.locator(".more-menu").count().then((count) => count === 1),
-    `the ${lang} More menu to open`,
+    `the ${lang}/${theme} More menu to open`,
   );
+  const menuBefore = await page.locator(".more-menu").first().evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    rows: el.querySelectorAll(":scope > button").length,
+    directChildren: el.children.length,
+  }));
   const firstTopRow = await page
     .locator(".more-menu")
     .first()
@@ -240,20 +258,31 @@ async function measureMoreHelp(page, lang) {
     .textContent();
   assert(
     firstTopRow?.trim() === copy.donate,
-    `the ${lang} More menu should keep Donate first, got ${JSON.stringify(firstTopRow)}`,
+    `the ${lang}/${theme} More menu should keep Donate first, got ${JSON.stringify(firstTopRow)}`,
   );
 
   await page.locator('button[data-section="help"]').click();
   await waitFor(
     () => page.locator(".more-menu").count().then((count) => count === 2),
-    `the ${lang} More Help flyout to open`,
+    `the ${lang}/${theme} More Help flyout to open`,
   );
 
   const report = await page.evaluate(() => {
     const menus = [...document.querySelectorAll(".more-menu")];
+    const mainMenu = menus.find((menu) => menu.querySelector("[data-section]"));
     const flyout = menus.find((menu) => !menu.querySelector("[data-section]"));
-    if (!flyout) return { error: "missing More Help flyout" };
+    if (!mainMenu || !flyout) return { error: "missing More Help flyout" };
+    const mainRect = mainMenu.getBoundingClientRect();
     const flyoutRect = flyout.getBoundingClientRect();
+    const gap = flyoutRect.left >= mainRect.right
+      ? flyoutRect.left - mainRect.right
+      : mainRect.left - flyoutRect.right;
+    const overlaps = !(
+      flyoutRect.right <= mainRect.left + 0.5 ||
+      flyoutRect.left >= mainRect.right - 0.5 ||
+      flyoutRect.bottom <= mainRect.top + 0.5 ||
+      flyoutRect.top >= mainRect.bottom - 0.5
+    );
     const rows = [...flyout.children].map((child) => {
       if (child.classList.contains("more-menu-divider")) {
         return { kind: "separator" };
@@ -284,12 +313,35 @@ async function measureMoreHelp(page, lang) {
         scrollWidth: flyout.scrollWidth,
         clientWidth: flyout.clientWidth,
       },
+      theme: localStorage.getItem("cybergo-theme"),
+      bgApp: document.documentElement.style.getPropertyValue("--bg-app").trim(),
+      helpBg: getComputedStyle(flyout).backgroundColor,
+      menuAfter: {
+        height: mainRect.height,
+        rows: mainMenu.querySelectorAll(":scope > button").length,
+        directChildren: mainMenu.children.length,
+      },
+      gap,
+      overlaps,
       viewportW: window.innerWidth,
       viewportH: window.innerHeight,
     };
   });
   assert(!report.error, report.error);
 
+  assert(report.theme === theme, `the ${lang}/${theme} More Help theme is ${report.theme}`);
+  assert(report.bgApp === themeExpect.bgApp, `the ${lang}/${theme} More Help root background is ${report.bgApp}`);
+  assert(report.helpBg === themeExpect.modal, `the ${lang}/${theme} More Help surface is ${report.helpBg}`);
+  assert(
+    Math.abs(report.menuAfter.height - menuBefore.height) <= 0.5,
+    `the ${lang}/${theme} More Help changed the More menu height: ${menuBefore.height} -> ${report.menuAfter.height}`,
+  );
+  assert(
+    report.menuAfter.rows === menuBefore.rows && report.menuAfter.directChildren === menuBefore.directChildren,
+    `the ${lang}/${theme} More Help changed the More menu rows`,
+  );
+  assert(Math.abs(report.gap - 6) <= 1, `the ${lang}/${theme} More Help gap is ${report.gap}px`);
+  assert(!report.overlaps, `the ${lang}/${theme} More Help overlaps the More menu`);
   const actual = report.rows.map((row) =>
     row.kind === "separator"
       ? { kind: "separator" }
@@ -297,47 +349,47 @@ async function measureMoreHelp(page, lang) {
   );
   assert(
     JSON.stringify(actual) === JSON.stringify(expected),
-    `the ${lang} More Help rows differ from the standard: ${JSON.stringify(actual)}`,
+    `the ${lang}/${theme} More Help rows differ from the standard: ${JSON.stringify(actual)}`,
   );
   for (const row of report.rows.filter((entry) => entry.kind === "item")) {
     assert(
       row.labelScroll <= row.labelClient + 1,
-      `the ${lang} More Help label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
+      `the ${lang}/${theme} More Help label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
     );
     assert(
       row.rowLeft >= report.flyout.left - 1 &&
         row.rowRight <= report.flyout.right + 1 &&
         row.labelRight <= report.flyout.right + 1,
-      `the ${lang} More Help row leaves the flyout: ${row.label}`,
+      `the ${lang}/${theme} More Help row leaves the flyout: ${row.label}`,
     );
   }
   assert(
     report.flyout.left >= 0 && report.flyout.right <= report.viewportW + 1,
-    `the ${lang} More Help flyout leaves the window: ${report.flyout.left}..${report.flyout.right} in ${report.viewportW}`,
+    `the ${lang}/${theme} More Help flyout leaves the window: ${report.flyout.left}..${report.flyout.right} in ${report.viewportW}`,
   );
   assert(
     report.flyout.top >= 0 &&
       report.flyout.bottom <= report.viewportH + 1 &&
       report.flyout.scrollWidth <= report.flyout.clientWidth + 1,
-    `the ${lang} More Help flyout overflows its container`,
+    `the ${lang}/${theme} More Help flyout overflows its container`,
   );
   const website = report.rows.find(
     (row) => row.kind === "item" && row.label === copy.helpWebsite,
   );
   assert(
     website && website.icon.includes("lucide-gem") && !website.icon.includes("globe"),
-    `the ${lang} More Help website row must use the suite gem icon`,
+    `the ${lang}/${theme} More Help website row must use the suite gem icon`,
   );
 
   await page.keyboard.press("Escape");
   await waitFor(
     () => page.locator(".more-menu").count().then((count) => count === 1),
-    `the ${lang} More Help flyout to close`,
+    `the ${lang}/${theme} More Help flyout to close`,
   );
   await page.keyboard.press("Escape");
   await waitFor(
     () => page.locator(".more-menu").count().then((count) => count === 0),
-    `the ${lang} More menu to close`,
+    `the ${lang}/${theme} More menu to close`,
   );
   return report;
 }
@@ -381,22 +433,21 @@ async function ensureTrayPage(app) {
   return tray;
 }
 
-async function measureTrayHelp(tray, page, lang) {
+async function measureTrayHelp(tray, page, lang, theme) {
   const copy = HELP_COPY[lang].tray;
   const expected = trayHelpRows(copy);
-  await page.evaluate(
-    (code) => window.cyberGoAPI.patchSettings({ language: code }),
-    lang,
-  );
+  const expectedHtmlLang = LANGUAGE_REGISTRY.languages[lang].htmlLang;
+  const themeExpect = HELP_THEME_EXPECT[theme];
+  await setHelpAppearance(page, lang, theme);
   await waitFor(
     () =>
       tray.evaluate(
-        (firstLabel) =>
-          document.querySelector("#flyoutHelp .item-label")?.textContent ===
-          firstLabel,
-        expected[0].label,
+        ({ themeId, firstLabel }) =>
+          document.documentElement.dataset.theme === themeId &&
+          document.querySelector("#flyoutHelp .item-label")?.textContent === firstLabel,
+        { themeId: theme, firstLabel: expected[0].label },
       ),
-    `the ${lang} tray menu labels`,
+    `the ${lang}/${theme} tray menu labels and theme`,
   );
 
   await tray.evaluate(() => {
@@ -477,12 +528,21 @@ async function measureTrayHelp(tray, page, lang) {
       card: { left: cardRect.left, right: cardRect.right, width: cardRect.width },
       slot: { left: slotRect.left, right: slotRect.right, width: slotRect.width },
       side: document.getElementById("stage")?.dataset.flyoutSide,
+      theme: document.documentElement.dataset.theme,
+      htmlLang: document.documentElement.lang,
+      cardBackground: getComputedStyle(card).backgroundImage,
       viewportW: window.innerWidth,
       viewportH: window.innerHeight,
     };
   });
   assert(!report.error, report.error);
 
+  assert(report.theme === theme, `the ${lang}/${theme} tray Help theme is ${report.theme}`);
+  assert(report.htmlLang === expectedHtmlLang, `the ${lang}/${theme} tray Help html lang is ${report.htmlLang}`);
+  assert(
+    report.cardBackground.includes(themeExpect.trayCard),
+    `the ${lang}/${theme} tray Help card background is ${report.cardBackground}`,
+  );
   const actual = report.rows.map((row) =>
     row.kind === "separator"
       ? { kind: "separator" }
@@ -490,29 +550,29 @@ async function measureTrayHelp(tray, page, lang) {
   );
   assert(
     JSON.stringify(actual) === JSON.stringify(expected),
-    `the ${lang} tray Help rows differ from the standard: ${JSON.stringify(actual)}`,
+    `the ${lang}/${theme} tray Help rows differ from the standard: ${JSON.stringify(actual)}`,
   );
   for (const row of report.rows.filter((entry) => entry.kind === "item")) {
     assert(
       row.labelScroll <= row.labelClient + 1,
-      `the ${lang} tray Help label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
+      `the ${lang}/${theme} tray Help label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
     );
     assert(
       row.rowLeft >= report.flyout.left - 1 &&
         row.rowRight <= report.flyout.right + 1 &&
         row.labelRight <= report.flyout.right + 1,
-      `the ${lang} tray Help row leaves the flyout: ${row.label}`,
+      `the ${lang}/${theme} tray Help row leaves the flyout: ${row.label}`,
     );
   }
   assert(
     report.flyout.left >= report.slot.left - 1 &&
       report.flyout.right <= report.slot.right + 1 &&
       Math.abs(report.slot.width - 360) <= 1,
-    `the ${lang} tray Help flyout does not fit its 360px slot: ${JSON.stringify(report.slot)}`,
+    `the ${lang}/${theme} tray Help flyout does not fit its 360px slot: ${JSON.stringify(report.slot)}`,
   );
   assert(
     report.flyout.width <= report.slot.width + 1,
-    `the ${lang} tray Help flyout is wider than its slot: ${report.flyout.width} > ${report.slot.width}`,
+    `the ${lang}/${theme} tray Help flyout is wider than its slot: ${report.flyout.width} > ${report.slot.width}`,
   );
   const gap =
     report.side === "left"
@@ -520,7 +580,7 @@ async function measureTrayHelp(tray, page, lang) {
       : report.flyout.left - report.card.right;
   assert(
     Math.abs(gap - 4) <= 1,
-    `the ${lang} tray Help flyout should sit 4px from the card, got ${gap}`,
+    `the ${lang}/${theme} tray Help flyout should sit 4px from the card, got ${gap}`,
   );
   assert(
     report.flyout.left >= 0 &&
@@ -528,7 +588,7 @@ async function measureTrayHelp(tray, page, lang) {
       report.flyout.top >= 0 &&
       report.flyout.bottom <= report.viewportH + 1 &&
       report.flyout.scrollWidth <= report.flyout.clientWidth + 1,
-    `the ${lang} tray Help flyout overflows the window`,
+    `the ${lang}/${theme} tray Help flyout overflows the window`,
   );
   const website = report.rows.find(
     (row) => row.kind === "item" && row.label === copy.website,
@@ -537,7 +597,7 @@ async function measureTrayHelp(tray, page, lang) {
     website &&
       website.icon.includes("M6 3h12l4 6-10 12L2 9z") &&
       !website.icon.includes("<circle"),
-    `the ${lang} tray Help website row must use the suite diamond icon`,
+    `the ${lang}/${theme} tray Help website row must use the suite diamond icon`,
   );
 
   await tray.evaluate(() => {
@@ -548,7 +608,7 @@ async function measureTrayHelp(tray, page, lang) {
       tray.evaluate(
         () => !document.getElementById("flyoutHelp")?.classList.contains("is-open"),
       ),
-    `the ${lang} tray Help flyout to close`,
+    `the ${lang}/${theme} tray Help flyout to close`,
   );
   return report;
 }
@@ -556,16 +616,21 @@ async function measureTrayHelp(tray, page, lang) {
 async function checkHelpMenus(app, page) {
   const results = {};
   for (const lang of HELP_LANGUAGES) {
-    results[lang] = { more: await measureMoreHelp(page, lang) };
+    results[lang] = {};
+    for (const theme of HELP_THEMES) {
+      results[lang][theme] = { more: await measureMoreHelp(page, lang, theme) };
+    }
   }
   const tray = await ensureTrayPage(app);
   try {
     for (const lang of HELP_LANGUAGES) {
-      results[lang].tray = await measureTrayHelp(tray, page, lang);
+      for (const theme of HELP_THEMES) {
+        results[lang][theme].tray = await measureTrayHelp(tray, page, lang, theme);
+      }
     }
   } finally {
     await page.evaluate(() =>
-      window.cyberGoAPI.patchSettings({ language: "en" }),
+      window.cyberGoAPI.patchSettings({ language: "en", theme: "cybergo" }),
     );
     await app.evaluate(({ BrowserWindow }) => {
       const trayWin = BrowserWindow.getAllWindows().find((candidate) =>
@@ -585,22 +650,25 @@ async function checkHelpMenus(app, page) {
         page.evaluate(
           () =>
             document.getElementById("more-menu-button")?.getAttribute("aria-label") ===
-            "More options",
+              "More options" &&
+            localStorage.getItem("cybergo-theme") === "cybergo",
         ),
-      "the interface to return to English",
+      "the interface to return to English and the default theme",
     );
   }
   for (const lang of HELP_LANGUAGES) {
-    const moreWidth = Math.round(results[lang].more.flyout.width);
-    const trayCard = Math.round(results[lang].tray.card.width);
-    const traySlot = Math.round(results[lang].tray.slot.width);
-    const trayWidth = Math.round(results[lang].tray.flyout.width);
-    console.log(
-      `Help menus ${lang}: tray card ${trayCard}px / slot ${traySlot}px (flyout ${trayWidth}px), More ${moreWidth}px`,
-    );
+    for (const theme of HELP_THEMES) {
+      const moreWidth = Math.round(results[lang][theme].more.flyout.width);
+      const trayCard = Math.round(results[lang][theme].tray.card.width);
+      const traySlot = Math.round(results[lang][theme].tray.slot.width);
+      const trayWidth = Math.round(results[lang][theme].tray.flyout.width);
+      console.log(
+        `Help menus ${lang}/${theme}: tray card ${trayCard}px / slot ${traySlot}px (flyout ${trayWidth}px), More ${moreWidth}px`,
+      );
+    }
   }
   console.log(
-    "Help menus match the suite standard in six languages without clipping",
+    "Help menus match the suite standard in six languages and three themes without clipping",
   );
 }
 
