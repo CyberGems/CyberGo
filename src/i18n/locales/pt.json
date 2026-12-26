@@ -423,6 +423,7 @@
   "icsImportFailed": "Não foi possível importar o ICS",
   "dataReadError": "Não foi possível ler o arquivo. Verifique se ele ainda existe e se você tem permissão.",
   "dataLoadError": "Não foi possível carregar os backups disponíveis.",
+  "loading": "Carregando…",
   "csvUnsupported": "Os cabeçalhos não correspondem a um formato CSV compatível.",
   "csvMissingTitle": "O assunto está faltando.",
   "csvInvalidDate": "A data não é válida.",

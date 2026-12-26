@@ -171,6 +171,7 @@ export default function SettingsModal({
   const pulseTimer = useRef<number | null>(null);
   const [recovery, setRecovery] = useState('');
   const [backups, setBackups] = useState<BackupInfo[]>([]);
+  const [backupsLoaded, setBackupsLoaded] = useState(false);
   const [keepText, setKeepText] = useState(() => String(settings.autobackupKeep));
   const previewTimer = useRef<number | null>(null);
   const [restoreName, setRestoreName] = useState<string | null>(null);
@@ -252,7 +253,10 @@ export default function SettingsModal({
     if (searchActive && contentRef.current) contentRef.current.scrollTop = 0;
   }, [searchActive]);
 
-  const refreshBackups = useCallback(() => api.listBackups().then(setBackups), [api]);
+  const refreshBackups = useCallback(
+    () => api.listBackups().then((list) => { setBackups(list); setBackupsLoaded(true); }),
+    [api],
+  );
   const refreshAccessLog = useCallback(() => api.listAccessLog().then(setAccessLog), [api]);
   useEffect(() => {
     if (showingData) {
@@ -530,7 +534,7 @@ export default function SettingsModal({
                   key={item.id}
                   className={`settings-nav-btn${tab === item.id ? ' active' : ''}`}
                   aria-current={tab === item.id ? 'page' : undefined}
-                  onClick={() => { setQuery(''); setTab(item.id); setAuthError(''); setRemoveConfirm(false); setClearAccessConfirm(false); }}
+                  onClick={() => { setQuery(''); setTab(item.id); setAuthError(''); setRestoreName(null); setRemoveConfirm(false); setClearAccessConfirm(false); }}
                 >
                   {item.icon}
                   <span>{item.label}</span>
@@ -650,30 +654,32 @@ export default function SettingsModal({
               </div>
             )}
             {visible('general.startWithWindows') && (
-              <label className="check" data-settings-search-unit="general.startWithWindows">
-                <input type="checkbox" checked={settings.openAtLogin} onChange={(e) => void patch({ openAtLogin: e.target.checked })} />
-                {copy.startWithWindows}
-              </label>
+              <div className="settings-check-card" data-settings-search-unit="general.startWithWindows">
+                <label className="check">
+                  <input type="checkbox" checked={settings.openAtLogin} onChange={(e) => void patch({ openAtLogin: e.target.checked })} />
+                  {copy.startWithWindows}
+                </label>
+                <p className="hint">{copy.trayHint}</p>
+              </div>
             )}
             {visible('general.showSuiteRecommendations') && (
-              <>
-                <label className="check" data-settings-search-unit="general.showSuiteRecommendations">
+              <div className="settings-check-card" data-settings-search-unit="general.showSuiteRecommendations">
+                <label className="check">
                   <input type="checkbox" checked={settings.showSuiteRecommendations} onChange={(e) => void patch({ showSuiteRecommendations: e.target.checked })} />
                   {copy.showSuiteRecommendations}
                 </label>
                 <p className="hint">{copy.showSuiteRecommendationsHint}</p>
-              </>
+              </div>
             )}
             {settings.openAtLogin && visible('general.startMinimized') && (
-              <>
-                <label className="check" data-settings-search-unit="general.startMinimized">
+              <div className="settings-check-card" data-settings-search-unit="general.startMinimized">
+                <label className="check">
                   <input type="checkbox" checked={settings.startMinimized} onChange={(e) => void patch({ startMinimized: e.target.checked })} />
                   {copy.startMinimized}
                 </label>
                 <p className="hint">{copy.startMinimizedHint}</p>
-              </>
+              </div>
             )}
-            {visible('general.startWithWindows') && <p className="hint">{copy.trayHint}</p>}
             {visible('general.updateNotifications') && (
               <button
                 type="button"
@@ -718,8 +724,8 @@ export default function SettingsModal({
               </div>
             )}
             {visible('notifications.sound') && (
-              <>
-                <label className="check" data-settings-search-unit="notifications.sound">
+              <div className="settings-sound-card" data-settings-search-unit="notifications.sound">
+                <label className="check">
                   <input type="checkbox" checked={settings.soundEnabled} onChange={(e) => void patch({ soundEnabled: e.target.checked })} />
                   {copy.sound}: {settings.soundEnabled ? copy.soundOn : copy.soundOff}
                 </label>
@@ -727,7 +733,7 @@ export default function SettingsModal({
                 <p className="hint">{copy.soundHelp}</p>
                 <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
                   <button className="btn" onClick={() => void api.pickSound()}>{copy.chooseSound}</button>
-                  <button className="btn" onClick={() => void api.clearSound()}>{copy.defaultSound}</button>
+                  <button className="btn" disabled={!settings.soundPath} onClick={() => void api.clearSound()}>{copy.defaultSound}</button>
                   <button
                     className="btn btn-primary"
                     onClick={() => void playAlert(settings.soundPath || builtInSoundUrl())}
@@ -736,7 +742,7 @@ export default function SettingsModal({
                     {copy.testSound}
                   </button>
                 </div>
-              </>
+              </div>
             )}
             {visible('notifications.display') && (
             <section className="settings-section notification-display-section" data-settings-search-unit="notifications.display">
@@ -986,11 +992,26 @@ export default function SettingsModal({
         {renderTabSection('data', copy.data, (
           <div className="settings-tab-content data-tab">
             {!searchActive && (
-              <div className="data-intro">
-                <div className="data-intro-icon"><HardDrive size={21} /></div>
+              <div className="settings-tab-heading">
+                <span className="settings-tab-heading-icon"><HardDrive size={18} /></span>
                 <div>
-                  <h3>{copy.dataTitle}</h3>
+                  <h2>{copy.dataTitle}</h2>
                   <p>{copy.dataIntro}</p>
+                </div>
+              </div>
+            )}
+
+            {dataNotice && (
+              <div className={`data-notice ${dataNotice.tone}`} role={dataNotice.tone === 'error' ? 'alert' : 'status'} aria-live="polite">
+                <span className="data-notice-icon">
+                  {dataNotice.tone === 'success' ? <CheckCircle2 size={18} /> : dataNotice.tone === 'error' ? <CircleAlert size={18} /> : <Info size={18} />}
+                </span>
+                <div>
+                  <strong>{dataNotice.title}</strong>
+                  {dataNotice.body && <p>{dataNotice.body}</p>}
+                  {dataNotice.details && dataNotice.details.length > 0 && (
+                    <ul>{dataNotice.details.map((detail, index) => <li key={`${detail}-${index}`}>{detail}</li>)}</ul>
+                  )}
                 </div>
               </div>
             )}
@@ -1087,17 +1108,13 @@ export default function SettingsModal({
             </section>
             )}
 
-            {dataNotice && (
-              <div className={`data-notice ${dataNotice.tone}`} role={dataNotice.tone === 'error' ? 'alert' : 'status'} aria-live="polite">
-                <span className="data-notice-icon">
-                  {dataNotice.tone === 'success' ? <CheckCircle2 size={18} /> : dataNotice.tone === 'error' ? <CircleAlert size={18} /> : <Info size={18} />}
-                </span>
-                <div>
-                  <strong>{dataNotice.title}</strong>
-                  {dataNotice.body && <p>{dataNotice.body}</p>}
-                  {dataNotice.details && dataNotice.details.length > 0 && (
-                    <ul>{dataNotice.details.map((detail, index) => <li key={`${detail}-${index}`}>{detail}</li>)}</ul>
-                  )}
+            {restoreName && visible('data.backupList') && (
+              <div className="field settings-restore-confirm">
+                <span>{copy.confirmRestore}</span>
+                <p className="hint">{copy.confirmRestoreBody}</p>
+                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                  <button className="btn" onClick={() => setRestoreName(null)}>{copy.cancel}<EscHint /></button>
+                  <button className="btn btn-primary" onClick={() => { void restoreBackup(); setRestoreName(null); }}>{copy.restoreBackup}<EnterGlyph /></button>
                 </div>
               </div>
             )}
@@ -1108,11 +1125,13 @@ export default function SettingsModal({
                 <div className="data-card-icon"><Archive size={17} /></div>
                 <div>
                   <h3>{copy.backupListTitle}</h3>
-                  <p>{backups.length ? `${backups.length} ${copy.backupCount}` : copy.noBackups}</p>
+                  <p>{!backupsLoaded ? copy.loading : backups.length ? `${backups.length} ${copy.backupCount}` : copy.noBackups}</p>
                 </div>
               </div>
               <p className="data-format-note"><ShieldCheck size={14} />{copy.preRestore}</p>
-              {backups.length === 0 ? (
+              {!backupsLoaded ? (
+                <p className="backup-empty">{copy.loading}</p>
+              ) : backups.length === 0 ? (
                 <div className="backup-empty"><Archive size={22} /><span>{copy.noBackupsBody}</span></div>
               ) : (
                 <div className="backup-list">
@@ -1132,17 +1151,6 @@ export default function SettingsModal({
             )}
           </div>
         ))}
-
-        {restoreName && visible('data.backupList') && (
-          <div className="field">
-            <span>{copy.confirmRestore}</span>
-            <p className="hint">{copy.confirmRestoreBody}</p>
-            <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
-              <button className="btn" onClick={() => setRestoreName(null)}>{copy.cancel}<EscHint /></button>
-              <button className="btn btn-primary" onClick={() => { void restoreBackup(); setRestoreName(null); }}>{copy.restoreBackup}<EnterGlyph /></button>
-            </div>
-          </div>
-        )}
 
           </div>
         </div>

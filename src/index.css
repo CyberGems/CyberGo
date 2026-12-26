@@ -1313,6 +1313,7 @@ body.pointer-reset .settings-header-close:hover {
 .backup-list-card { padding-bottom: 8px; }
 .backup-list-heading { margin-bottom: 7px; }
 .backup-empty { display: flex; align-items: center; gap: 8px; padding: 12px 2px 8px; color: var(--text-muted); font-size: 12px; }
+.backup-empty p { margin: 0; }
 .backup-list { margin-top: 4px; }
 .backup-row { align-items: center; padding: 10px 0; }
 .backup-row:last-child { border-bottom: 0; }
@@ -3545,7 +3546,9 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .settings-tab-content > .field,
 .settings-tab-content > .check,
 .settings-tab-content > .appearance-card,
-.settings-tab-content > .settings-welcome-guide {
+.settings-tab-content > .settings-welcome-guide,
+.settings-tab-content > .settings-check-card,
+.settings-tab-content > .settings-sound-card {
   margin: 0;
   padding: 14px;
   border: 1px solid var(--border);
@@ -3554,9 +3557,31 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 .settings-tab-content > .field:focus-within,
 .settings-tab-content > .check:focus-within,
-.settings-tab-content > .appearance-card:focus-within {
+.settings-tab-content > .appearance-card:focus-within,
+.settings-tab-content > .settings-check-card:focus-within,
+.settings-tab-content > .settings-sound-card:focus-within {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
 }
+/* A check card keeps its hint inside the card, not floating below it. */
+.settings-check-card,
+.settings-sound-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.settings-check-card .check,
+.settings-sound-card .check {
+  margin: 0;
+}
+.settings-check-card .hint,
+.settings-sound-card .hint {
+  margin: 0;
+}
+.settings-sound-card .row-actions {
+  margin-top: 2px;
+}
+/* The restore confirmation lives inside the data tab, under the backup list. */
+.settings-restore-confirm { margin: 0; }
 /* Theme and tint share one card: the theme preview is painted with the tint,
    so splitting them would hide half of what the choice means. */
 .settings-tab-content > .appearance-card { display: grid; gap: 18px; }
