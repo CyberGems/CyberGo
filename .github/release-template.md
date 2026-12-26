@@ -18,13 +18,17 @@ Settings gain a search field, the login launch can stay minimized in the tray, a
 
 ### ✨ Key Features & Highlights
 
-- 🔎 **Search inside Settings:** A field at the top of the Settings sidebar filters all four tabs as you type. Press `Ctrl+F` to focus it, `Escape` to clear it and again to close Settings, and read the result count in your language.
+**New features**
 
+- 🔎 **Search inside Settings:** A field at the top of the Settings sidebar filters all four tabs as you type. Press `Ctrl+F` to focus it, `Escape` to clear it and again to close Settings, and read the result count in your language.
 - 🚀 **Start minimized at login:** A new option under Start with Windows keeps the app in the tray when Windows starts it. It is also offered in the first-run wizard, and a manual launch still shows the window.
 
-- 🎨 **Accent tints in every theme:** The Gray theme now takes the accent tints. Silver keeps gray monochrome, Coral replaces teal, Cyan comes first, and the About dialog keeps its brand color. The tray pin tip follows the chosen tint.
+**Improvements**
 
+- 🎨 **Accent tints in every theme:** The Gray theme now takes the accent tints. Silver keeps gray monochrome, Coral replaces teal, Cyan comes first, and the About dialog keeps its brand color. The tray pin tip follows the chosen tint.
 - 🔔 **Every update highlight:** The update notice lists every highlight from the release notes instead of stopping after the first four, and the title-bar update button carries its own version tooltip that zooms on hover.
+
+**Fixes**
 
 - 🐛 **Small fixes that show:** The reminder window title follows a language change, the lock screen greeting wraps long dates instead of cutting them, and list shortcuts no longer catch keys meant for other controls.
 
@@ -41,13 +45,17 @@ Ajustes gana un campo de búsqueda, el inicio con Windows puede quedar minimizad
 
 ### ✨ Novedades destacadas
 
-- 🔎 **Buscar dentro de Ajustes:** Un campo al inicio de la barra lateral de Ajustes filtra las cuatro pestañas mientras escribes. Pulsa `Ctrl+F` para enfocarlo, `Escape` para limpiarlo y otra vez para cerrar Ajustes, y lee el recuento de resultados en tu idioma.
+**Funciones nuevas**
 
+- 🔎 **Buscar dentro de Ajustes:** Un campo al inicio de la barra lateral de Ajustes filtra las cuatro pestañas mientras escribes. Pulsa `Ctrl+F` para enfocarlo, `Escape` para limpiarlo y otra vez para cerrar Ajustes, y lee el recuento de resultados en tu idioma.
 - 🚀 **Iniciar minimizado al entrar:** Una opción nueva bajo Iniciar con Windows mantiene la app en la bandeja cuando Windows la abre. También se ofrece en el asistente inicial, y una apertura manual sigue mostrando la ventana.
 
-- 🎨 **Tintes de acento en todos los temas:** El tema Gris ahora acepta los tintes de acento. Plata mantiene el gris monocromo, Coral reemplaza al verde azulado, Cian va primero y el diálogo Acerca de conserva su color de marca. El consejo de la bandeja sigue el tinte elegido.
+**Mejoras**
 
+- 🎨 **Tintes de acento en todos los temas:** El tema Gris ahora acepta los tintes de acento. Plata mantiene el gris monocromo, Coral reemplaza al verde azulado, Cian va primero y el diálogo Acerca de conserva su color de marca. El consejo de la bandeja sigue el tinte elegido.
 - 🔔 **Todos los destacados de actualización:** El aviso de actualización lista todos los destacados de las notas en vez de cortar en los cuatro primeros, y el botón de actualización de la barra de título tiene su propio tooltip con la versión que hace zoom al pasar el puntero.
+
+**Correcciones**
 
 - 🐛 **Arreglos que se notan:** El título de la ventana de avisos sigue el cambio de idioma, el saludo de la pantalla de bloqueo envuelve las fechas largas en vez de cortarlas, y los atajos de la lista ya no capturan teclas destinadas a otros controles.
 
