@@ -58,7 +58,7 @@ const settings: PublicSettings = {
   showSuiteRecommendations: true,
 };
 
-function bootstrap(overrides: Partial<PublicSettings> = {}): Bootstrap {
+function bootstrap(overrides: Partial<PublicSettings> = {}, hasPassword = false): Bootstrap {
   return {
     items: [
       item('a', 'Alpha', '2026-01-01T10:00:00'),
@@ -68,13 +68,15 @@ function bootstrap(overrides: Partial<PublicSettings> = {}): Bootstrap {
     groups: [],
     settings: { ...settings, ...overrides },
     locked: false,
-    hasPassword: false,
+    hasPassword,
     recovery: null,
   };
 }
 
 interface RenderOptions {
   saveError?: string;
+  patchError?: boolean;
+  hasPassword?: boolean;
   settings?: Partial<PublicSettings>;
 }
 
@@ -90,7 +92,7 @@ function createApi(options: RenderOptions = {}) {
   const saved: ItemDraft[] = [];
   const patches: Record<string, unknown>[] = [];
   const base: Record<string, unknown> = {
-    getBootstrap: async () => bootstrap(options.settings),
+    getBootstrap: async () => bootstrap(options.settings, options.hasPassword),
     getAppInfo: async () => ({
       version: '0.0.0',
       electron: '',
@@ -129,6 +131,7 @@ function createApi(options: RenderOptions = {}) {
     },
     patchSettings: async (patch: Record<string, unknown>) => {
       patches.push(patch);
+      if (options.patchError) throw new Error('disk full');
     },
   };
   const api = new Proxy(base, {
@@ -838,5 +841,70 @@ test('the tray request opens the shortcuts sheet', async () => {
   await press('Escape');
   await flushFrames();
   assert.equal(document.querySelector('.shortcuts-sheet'), null);
+  await view.unmount();
+});
+
+function navButton(dialog: HTMLElement, label: string) {
+  return Array.from(dialog.querySelectorAll<HTMLButtonElement>('.settings-nav-btn'))
+    .find((button) => button.textContent?.includes(label))!;
+}
+
+function settingsSaved(dialog: HTMLElement) {
+  return dialog.querySelector<HTMLElement>('.settings-saved')!;
+}
+
+test('a failed settings write shows an error instead of a save', async () => {
+  const { view } = await render({ patchError: true });
+  const dialog = await openSettings();
+  await click(navButton(dialog, copy.notifications));
+  const sound = dialog.querySelector<HTMLInputElement>('[data-settings-search-unit="notifications.sound"] input')!;
+  assert.equal(sound.checked, false);
+  await click(sound);
+  await flushFrames();
+  assert.equal(settingsSaved(dialog).textContent?.includes(copy.settingsSaveError), true);
+  assert.equal(settingsSaved(dialog).getAttribute('role'), 'alert');
+  assert.equal(settingsSaved(dialog).classList.contains('is-error'), true);
+  await view.unmount();
+});
+
+test('the lock level is a radiogroup that announces the active level', async () => {
+  const { view, patches } = await render({ settings: { lockLevel: 'hard' } });
+  const dialog = await openSettings();
+  await click(navButton(dialog, copy.security));
+  const group = dialog.querySelector<HTMLElement>('[data-settings-search-unit="security.lockLevel"]')!;
+  assert.equal(group.getAttribute('role'), 'radiogroup');
+  assert.equal(group.getAttribute('aria-label'), copy.lockLevel);
+  const radios = Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+  assert.deepEqual(
+    radios.map((radio) => [radio.textContent?.includes(copy.lockVisible), radio.getAttribute('aria-checked')]),
+    [[true, 'false'], [false, 'false'], [false, 'true']],
+  );
+  await click(radios[0]);
+  await flushFrames();
+  assert.deepEqual(patches.at(-1), { lockLevel: 'visible' });
+  await view.unmount();
+});
+
+test('the sound label reflects the enabled state', async () => {
+  const { view } = await render({ settings: { soundEnabled: false } });
+  const dialog = await openSettings();
+  await click(navButton(dialog, copy.notifications));
+  const label = dialog.querySelector<HTMLElement>('[data-settings-search-unit="notifications.sound"]')!;
+  assert.equal(label.textContent?.includes(`${copy.sound}: ${copy.soundOff}`), true);
+  await view.unmount();
+});
+
+test('removing the password asks for confirmation first', async () => {
+  const { view } = await render({ hasPassword: true });
+  const dialog = await openSettings();
+  await click(navButton(dialog, copy.security));
+  const remove = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
+    .find((button) => button.textContent === copy.removePassword)!;
+  assert.notEqual(remove, null);
+  await click(remove);
+  await flushFrames();
+  const confirm = dialog.querySelector<HTMLElement>('.settings-remove-confirm')!;
+  assert.notEqual(confirm, null);
+  assert.equal(confirm.textContent?.includes(copy.confirmRemoveCredentials), true);
   await view.unmount();
 });

@@ -160,7 +160,10 @@ export default function SettingsModal({
   const [method, setMethod] = useState<AuthMethod>(settings.authMethod);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
-  const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
+  const [saveError, setSaveError] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [removeConfirm, setRemoveConfirm] = useState(false);
   // Bumped on every completed settings write so the nav-footer hairline
   // replays its green pulse per save action (suite standard).
   const [savePulse, setSavePulse] = useState(0);
@@ -215,7 +218,8 @@ export default function SettingsModal({
       if (searchActive) {
         setQuery('');
         searchInputRef.current?.focus();
-      } else if (restoreName) setRestoreName(null);
+      } else if (removeConfirm) setRemoveConfirm(false);
+      else if (restoreName) setRestoreName(null);
       else onClose();
     },
     enter: restoreName && !searchActive ? () => {
@@ -265,25 +269,36 @@ export default function SettingsModal({
     }
   }, [showingNotifications, api]);
 
-  function showSaved() {
-    setMessage(copy.saved);
+  function showSaved(text = copy.saved) {
+    setNotice(text);
+    setSaveError(false);
     setSavePulse((p) => p + 1);
     if (savedTimer.current) window.clearTimeout(savedTimer.current);
     if (pulseTimer.current) window.clearTimeout(pulseTimer.current);
-    savedTimer.current = window.setTimeout(() => setMessage(''), 2200);
+    savedTimer.current = window.setTimeout(() => setNotice(''), 2200);
     pulseTimer.current = window.setTimeout(() => setSavePulse(0), 1600);
   }
 
+  function showSaveFailed() {
+    // A failed write is not a save: it stays visible until the next successful
+    // one, so a setting that did not land cannot be mistaken for a stored one.
+    setNotice(copy.settingsSaveError);
+    setSaveError(true);
+    if (savedTimer.current) window.clearTimeout(savedTimer.current);
+    if (pulseTimer.current) window.clearTimeout(pulseTimer.current);
+    setSavePulse(0);
+  }
+
   async function patch(partial: Partial<PublicSettings>) {
-    let saved: PublicSettings;
     try {
-      saved = await api.patchSettings(partial);
+      const saved = await api.patchSettings(partial);
+      if (saved && (partial.theme || partial.tint)) applyTheme(saved.theme, saved.tint);
     } catch (err) {
       // The session may have been locked while the panel was open.
       console.error('CyberGo could not save the setting', err);
+      showSaveFailed();
       return;
     }
-    if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint);
     if (partial.accessLogEnabled != null) void refreshAccessLog();
     showSaved();
   }
@@ -415,19 +430,33 @@ export default function SettingsModal({
 
   async function createPassword() {
     const result = await api.setPassword(next, hint, method);
-    if (!result.ok) return setMessage(explain(result.error));
+    if (!result.ok) return setAuthError(explain(result.error));
     setRecovery(result.recoveryCode);
     setNext('');
-    setMessage('');
+    setAuthError('');
   }
 
   async function changePassword() {
     const result = await api.changePassword(current, next, hint, method);
-    if (!result.ok) return setMessage(explain(result.error));
+    if (!result.ok) return setAuthError(explain(result.error));
     setRecovery(result.recoveryCode);
     setCurrent('');
     setNext('');
-    setMessage('');
+    setAuthError('');
+  }
+
+  async function removeCredentials() {
+    const ok = await api.removePassword(current).catch(() => false);
+    if (ok) {
+      setRemoveConfirm(false);
+      setCurrent('');
+      setNext('');
+      setAuthError('');
+      showSaved();
+    } else {
+      setRemoveConfirm(false);
+      setAuthError(settings.authMethod === 'pin' ? copy.wrongPin : copy.wrongPassword);
+    }
   }
 
   function renderTabSection(id: Tab, label: string, content: ReactNode) {
@@ -501,7 +530,7 @@ export default function SettingsModal({
                   key={item.id}
                   className={`settings-nav-btn${tab === item.id ? ' active' : ''}`}
                   aria-current={tab === item.id ? 'page' : undefined}
-                  onClick={() => { setQuery(''); setTab(item.id); setMessage(''); setClearAccessConfirm(false); }}
+                  onClick={() => { setQuery(''); setTab(item.id); setAuthError(''); setRemoveConfirm(false); setClearAccessConfirm(false); }}
                 >
                   {item.icon}
                   <span>{item.label}</span>
@@ -512,12 +541,20 @@ export default function SettingsModal({
               {savePulse > 0 && (
                 <span key={savePulse} className="settings-save-separator-pulse" aria-hidden="true" />
               )}
-              {message && (
-                <div className="settings-saved" role="status" aria-live="polite">
-                  <span className="settings-saved-dot" aria-hidden="true" />
-                  <span>{message}</span>
-                </div>
-              )}
+              <div
+                className={`settings-saved${saveError ? ' is-error' : ''}`}
+                role={saveError ? 'alert' : 'status'}
+                aria-live="polite"
+              >
+                {notice ? (
+                  <>
+                    <span className="settings-saved-dot" aria-hidden="true" />
+                    <span>{notice}</span>
+                  </>
+                ) : (
+                  <span className="settings-saved-spacer" aria-hidden="true" />
+                )}
+              </div>
               <button type="button" className="settings-nav-close" onClick={onClose}>
                 <span>{copy.close}</span>
                 <EscHint />
@@ -684,7 +721,7 @@ export default function SettingsModal({
               <>
                 <label className="check" data-settings-search-unit="notifications.sound">
                   <input type="checkbox" checked={settings.soundEnabled} onChange={(e) => void patch({ soundEnabled: e.target.checked })} />
-                  {copy.sound}: {copy.soundOn}
+                  {copy.sound}: {settings.soundEnabled ? copy.soundOn : copy.soundOff}
                 </label>
                 <p className="hint">{settings.soundPath || copy.defaultSound}</p>
                 <p className="hint">{copy.soundHelp}</p>
@@ -784,19 +821,29 @@ export default function SettingsModal({
               </div>
             )}
             {visible('security.lockLevel') && (
-              <div className="themes" data-settings-search-unit="security.lockLevel">
-                <button className={`theme-card ${settings.lockLevel === 'visible' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'visible' })}>
-                  <strong>{copy.lockVisible}</strong>
-                  <span className="hint">{copy.lockVisibleHelp}</span>
-                </button>
-                <button className={`theme-card ${settings.lockLevel === 'soft' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'soft' })}>
-                  <strong>{copy.lockSoft}</strong>
-                  <span className="hint">{copy.lockSoftHelp}</span>
-                </button>
-                <button className={`theme-card ${settings.lockLevel === 'hard' ? 'on' : ''}`} onClick={() => void patch({ lockLevel: 'hard' })}>
-                  <strong>{copy.lockHard}</strong>
-                  <span className="hint">{copy.lockHardHelp}</span>
-                </button>
+              <div
+                className="lock-levels"
+                role="radiogroup"
+                aria-label={copy.lockLevel}
+                data-settings-search-unit="security.lockLevel"
+              >
+                {([
+                  ['visible', copy.lockVisible, copy.lockVisibleHelp],
+                  ['soft', copy.lockSoft, copy.lockSoftHelp],
+                  ['hard', copy.lockHard, copy.lockHardHelp],
+                ] as const).map(([id, label, help]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.lockLevel === id}
+                    className={`lock-level-card${settings.lockLevel === id ? ' on' : ''}`}
+                    onClick={() => void patch({ lockLevel: id })}
+                  >
+                    <strong>{label}</strong>
+                    <span className="hint">{help}</span>
+                  </button>
+                ))}
               </div>
             )}
             {visible('security.lockOnLaunch') && (
@@ -846,9 +893,26 @@ export default function SettingsModal({
             <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
               {!hasPassword && <button className="btn btn-primary" onClick={() => void createPassword()}>{method === 'pin' ? copy.setPin : copy.setPassword}</button>}
               {hasPassword && <button className="btn btn-primary" onClick={() => void changePassword()}>{method === 'pin' ? copy.changePin : copy.changePassword}</button>}
-              {hasPassword && <button className="btn btn-danger" onClick={() => void api.removePassword(current).then((ok) => { if (ok) showSaved(); else setMessage(settings.authMethod === 'pin' ? copy.wrongPin : copy.wrongPassword); })}>{settings.authMethod === 'pin' ? copy.removePin : copy.removePassword}</button>}
+              {hasPassword && !removeConfirm && <button className="btn btn-danger" onClick={() => setRemoveConfirm(true)}>{settings.authMethod === 'pin' ? copy.removePin : copy.removePassword}</button>}
               {hasPassword && <button className="btn" onClick={onLock}>{copy.lockNow}</button>}
             </div>
+            {authError && (
+              <p className="settings-auth-error" role="alert">
+                {authError}
+              </p>
+            )}
+            {removeConfirm && (
+              <div className="access-log-confirm settings-remove-confirm">
+                <strong>{copy.confirmRemoveCredentials}</strong>
+                <p className="hint">{copy.confirmRemoveCredentialsBody}</p>
+                <div className="row-actions" style={{ justifyContent: 'flex-start' }}>
+                  <button className="btn" onClick={() => setRemoveConfirm(false)}>{copy.cancel}<EscHint /></button>
+                  <button className="btn btn-danger" onClick={() => void removeCredentials()}>
+                    {settings.authMethod === 'pin' ? copy.removePin : copy.removePassword}<EnterGlyph />
+                  </button>
+                </div>
+              </div>
+            )}
             {recovery && (
               <div className="field">
                 <span>{copy.recoveryCode}</span>
@@ -905,7 +969,7 @@ export default function SettingsModal({
                         onClick={() => void api.clearAccessLog().then(() => {
                           setAccessLog([]);
                           setClearAccessConfirm(false);
-                          setMessage(copy.accessLogCleared);
+                          showSaved(copy.accessLogCleared);
                         })}
                       >
                         {copy.clearAccessLog}<EnterGlyph />

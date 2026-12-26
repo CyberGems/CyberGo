@@ -88,6 +88,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     texts: (copy) => [
       copy.sound,
       copy.soundOn,
+      copy.soundOff,
       copy.chooseSound,
       copy.defaultSound,
       copy.testSound,
@@ -112,6 +113,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     id: 'security.lockLevel',
     tab: 'security',
     texts: (copy) => [
+      copy.lockLevel,
       copy.lockVisible,
       copy.lockVisibleHelp,
       copy.lockSoft,
@@ -150,6 +152,8 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
         texts.push(
           context.method === 'pin' ? copy.changePin : copy.changePassword,
           context.authMethod === 'pin' ? copy.removePin : copy.removePassword,
+          copy.confirmRemoveCredentials,
+          copy.confirmRemoveCredentialsBody,
           copy.lockNow,
         );
       } else {
