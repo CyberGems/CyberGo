@@ -1184,6 +1184,7 @@ body.pointer-reset .settings-header-close:hover {
 }
 .swatch-bar-preview.empty { border: 1px dashed var(--border-strong); background: transparent; }
 .row-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.row-actions--start { justify-content: flex-start; }
 .check { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--text-secondary); font-size: 13px; }
 .check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .error { color: var(--danger); font-size: 12px; min-height: 16px; }
@@ -3188,7 +3189,11 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 .settings-panel input,
 .settings-panel textarea,
 .settings-panel select,
-.settings-panel [contenteditable="true"] {
+.settings-panel [contenteditable="true"],
+.settings-panel .backup-row-copy,
+.settings-panel .access-log-copy,
+.settings-panel .field strong,
+.settings-panel .data-notice {
   user-select: text;
   -webkit-user-select: text;
 }
@@ -3693,7 +3698,18 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   font-size: 12px;
   line-height: 1.4;
 }
-.settings-remove-confirm { margin-top: 0; }
+.settings-remove-confirm { margin: 0; }
+/* Between the two layouts the nav stays on the side but the content is too
+   narrow for side-by-side grids, so those stack instead of squeezing. */
+@media (max-width: 900px) {
+  .settings-content { padding: 18px 18px 24px; }
+  .themes,
+  .lock-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .data-action-grid,
+  .data-transfer-grid { grid-template-columns: 1fr; }
+  .notification-placement-row { flex-direction: column; align-items: stretch; }
+  .notification-preview-btn { min-width: 0; width: 100%; }
+}
 @media (max-width: 700px) {
   .settings-panel {
     width: 100%;
@@ -3741,8 +3757,13 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 @media (prefers-reduced-motion: reduce) {
   .settings-panel,
-  .settings-saved {
+  .settings-saved,
+  .settings-save-separator-pulse,
+  .spin {
     animation: none;
+  }
+  .settings-save-separator-pulse {
+    opacity: 0;
   }
 }
 
