@@ -149,11 +149,12 @@ export default function LockScreen({
             <>
               <p className="login-lead">{pin ? copy.loginPinSubtitle : copy.loginPasswordSubtitle}</p>
               {hint && <p className="login-hint">{hint}</p>}
-              <div className="login-field">
+              <div className="login-field has-eye">
                 <input
                   id="login-secret"
                   ref={loginRef}
                   className="login-input"
+                  data-focus-ring="none"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   inputMode={pin ? 'numeric' : undefined}
@@ -173,6 +174,7 @@ export default function LockScreen({
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </Tooltip>
+                <span className="search-underline" aria-hidden="true" />
               </div>
             </>
           ) : (
@@ -185,29 +187,37 @@ export default function LockScreen({
         <>
           <p className="login-lead">{copy.recoveryLead}</p>
           {hint && <p className="login-hint">{hint}</p>}
-          <input
-            className="login-input is-recovery"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder={copy.recoveryCode}
-            aria-label={copy.recoveryCode}
-            autoFocus
-            autoComplete="off"
-          />
+          <div className="login-field">
+            <input
+              className="login-input is-recovery"
+              data-focus-ring="none"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder={copy.recoveryCode}
+              aria-label={copy.recoveryCode}
+              autoFocus
+              autoComplete="off"
+            />
+            <span className="search-underline" aria-hidden="true" />
+          </div>
           <div className="seg login-method-switch">
             <button type="button" className={nextMethod === 'password' ? 'on' : ''} onClick={() => setNextMethod('password')}>{copy.password}</button>
             <button type="button" className={nextMethod === 'pin' ? 'on' : ''} onClick={() => { setNextMethod('pin'); setNext(digits(next)); }}>{copy.authPin}</button>
           </div>
-          <input
-            className="login-input"
-            type="password"
-            value={next}
-            inputMode={nextMethod === 'pin' ? 'numeric' : undefined}
-            autoComplete="new-password"
-            placeholder={nextMethod === 'pin' ? copy.newPin : copy.newFromRecovery}
-            aria-label={nextMethod === 'pin' ? copy.newPin : copy.newFromRecovery}
-            onChange={(e) => setNext(nextMethod === 'pin' ? digits(e.target.value) : e.target.value)}
-          />
+          <div className="login-field">
+            <input
+              className="login-input"
+              data-focus-ring="none"
+              type="password"
+              value={next}
+              inputMode={nextMethod === 'pin' ? 'numeric' : undefined}
+              autoComplete="new-password"
+              placeholder={nextMethod === 'pin' ? copy.newPin : copy.newFromRecovery}
+              aria-label={nextMethod === 'pin' ? copy.newPin : copy.newFromRecovery}
+              onChange={(e) => setNext(nextMethod === 'pin' ? digits(e.target.value) : e.target.value)}
+            />
+            <span className="search-underline" aria-hidden="true" />
+          </div>
         </>
       )}
 
