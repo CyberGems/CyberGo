@@ -424,11 +424,74 @@ body.pointer-reset .settings-header-close:hover {
 }
 .streak { display: inline-flex; align-items: center; gap: 4px; }
 
-.search {
-  height: 28px; border-radius: var(--radius-sm); border: 1px solid var(--border);
-  background: var(--bg-input); padding: 0 8px; min-width: 180px; outline: none;
+/*
+ * Search fields (CyberTray highlight pattern): the border fades, the surface
+ * lifts a step and the accent is drawn by a 2px underline that opens from the
+ * centre. The input opts out of the global focus ring through
+ * data-focus-ring="none" because the underline is its focus indicator.
+ */
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 188px;
+  min-width: 140px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  transition: border-color 0.3s ease-out, background-color 0.3s ease-out, box-shadow 0.3s ease-out;
 }
-.search:focus, .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--border-focus); }
+.search-wrap:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg-input));
+}
+.search-wrap:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-input));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.search-wrap > svg {
+  position: absolute;
+  left: 9px;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: color 0.2s ease-out;
+}
+.search-wrap:focus-within > svg { color: var(--accent-light); }
+.search {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 0 30px;
+  color: var(--text-primary);
+  caret-color: var(--accent);
+  outline: none;
+}
+.search::placeholder { color: var(--text-muted); }
+.search-underline {
+  pointer-events: none;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent) 14%, var(--accent) 86%, transparent);
+  box-shadow: 0 2px 12px -2px var(--accent-glow);
+  opacity: 0;
+  transform: scaleX(0);
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+}
+.search-wrap:focus-within .search-underline { opacity: 1; transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .search-wrap, .search-wrap > svg, .search-underline { transition: none; }
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--border-focus); }
 
 .btn {
   border: 0; border-radius: var(--radius-sm); padding: 6px 12px; font-weight: 500; font-size: 13px;
@@ -729,8 +792,7 @@ body.pointer-reset .settings-header-close:hover {
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--bg-app) 55%, var(--bg-modal));
 }
-.shortcuts-sheet-search .search { width: 100%; min-width: 0; }
-.shortcuts-sheet-search:focus-within > svg { color: var(--accent-light); }
+.shortcuts-sheet-search .search-wrap { width: 100%; min-width: 0; }
 .shortcuts-sheet-search .search::-webkit-search-cancel-button {
   appearance: none;
   -webkit-appearance: none;
@@ -1589,14 +1651,14 @@ body.pointer-reset .settings-header-close:hover {
   display: flex;
   flex-direction: column;
 }
-.palette input {
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  padding: 12px 14px;
-  outline: none;
-  font-size: 14px;
+.palette-search {
+  width: auto;
+  min-width: 0;
+  height: 36px;
+  margin: 8px 8px 4px;
+  flex-shrink: 0;
 }
+.palette-search .search { padding: 0 12px 0 30px; font-size: 14px; }
 .palette-list { max-height: 320px; overflow: auto; padding: 6px; }
 .palette-group {
   font-size: 11px;
@@ -1861,6 +1923,9 @@ body.pointer-reset .settings-header-close:hover {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+/* A control that draws its own focus indicator (the search underline) opts
+   out of the global ring; the underline keeps keyboard focus visible. */
+input[data-focus-ring="none"]:focus-visible { outline: none; }
 
 button, input, select, textarea { transition: border-color var(--transition), background var(--transition), color var(--transition), box-shadow var(--transition), transform var(--transition); }
 
@@ -1907,23 +1972,6 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   border-color: var(--border);
   background: var(--bg-surface);
 }
-.search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.search-wrap > svg {
-  position: absolute;
-  left: 9px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-.search-wrap .search {
-  width: 188px;
-  min-width: 140px;
-  padding-left: 30px;
-  padding-right: 30px;
-}
 .search-clear {
   position: absolute;
   right: 5px;
@@ -1939,15 +1987,10 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 }
 .search-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
 .settings-search-wrap {
-  flex-shrink: 0;
-  margin-bottom: 10px;
-}
-.settings-search-wrap .search {
   width: 100%;
   min-width: 0;
-}
-.settings-search-wrap:focus-within > svg {
-  color: var(--accent-light);
+  flex-shrink: 0;
+  margin-bottom: 10px;
 }
 .settings-search-wrap .search::-webkit-search-cancel-button {
   appearance: none;
@@ -2717,7 +2760,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 @media (max-width: 1080px) {
   :root { --sidebar-width: 198px; }
   .toolbar .selection-actions .toolbar-label { display: none; }
-  .search-wrap .search { width: 154px; }
+  .toolbar .search-wrap { width: 154px; }
   .workspace-head { padding-inline: 16px; }
   .quick { margin-inline: 16px; }
   .list-head { margin-inline: 16px; }
@@ -2732,7 +2775,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   .toolbar-divider, .toolbar .selection-actions { display: none; }
   .toolbar .toolbar-label { display: none; }
   .toolbar .btn-primary { padding-inline: 9px; }
-  .search-wrap .search { width: 132px; min-width: 110px; }
+  .toolbar .search-wrap { width: 132px; min-width: 110px; }
   .kind-tag { display: none; }
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Search } from 'lucide-react';
 import type { Item, Lang } from '@shared/types';
 import type { Copy } from '../i18n';
 import { formatDate } from '../lib/format';
@@ -165,13 +166,19 @@ export default function CommandPalette({
       onBackdropMouseDown={() => onClose()}
       onKeyDown={onKeyDown}
     >
-      <input
-        ref={inputRef}
-        value={query}
-        aria-label={copy.cmdSearch}
-        placeholder={copy.cmdSearch}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className="search-wrap palette-search">
+        <Search size={14} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          className="search"
+          data-focus-ring="none"
+          value={query}
+          aria-label={copy.cmdSearch}
+          placeholder={copy.cmdSearch}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <span className="search-underline" aria-hidden="true" />
+      </div>
       <div className="palette-list" ref={listRef}>
         {rows.length === 0 && <div className="palette-empty">{copy.cmdEmpty}</div>}
         {rows.map((row, index) => {

@@ -100,34 +100,38 @@ export default function ShortcutsModal({ copy, onClose }: ShortcutsModalProps) {
         </Tooltip>
       </header>
 
-      <div className="shortcuts-sheet-search search-wrap" role="search">
-        <Search size={14} aria-hidden="true" />
-        <input
-          ref={searchRef}
-          className="search"
-          type="search"
-          data-focus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={sheet.searchPlaceholder}
-          aria-label={sheet.searchLabel}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        {query && (
-          <button
-            type="button"
-            className="search-clear"
-            aria-label={copy.clearSearch}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setQuery('');
-              searchRef.current?.focus();
-            }}
-          >
-            <X size={13} />
-          </button>
-        )}
+      <div className="shortcuts-sheet-search" role="search">
+        <div className="search-wrap">
+          <Search size={14} aria-hidden="true" />
+          <input
+            ref={searchRef}
+            className="search"
+            type="search"
+            data-focus
+            data-focus-ring="none"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={sheet.searchPlaceholder}
+            aria-label={sheet.searchLabel}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {query && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label={copy.clearSearch}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setQuery('');
+                searchRef.current?.focus();
+              }}
+            >
+              <X size={13} />
+            </button>
+          )}
+          <span className="search-underline" aria-hidden="true" />
+        </div>
       </div>
 
       <div className="shortcuts-sheet-body">

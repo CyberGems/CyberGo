@@ -584,13 +584,14 @@ function MainApp() {
               </button>
             </Tooltip>
             <div className="search-wrap">
-              <Search size={14} />
-              <input className="search" aria-label={copy.search} placeholder={copy.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <Search size={14} aria-hidden="true" />
+              <input className="search" data-focus-ring="none" aria-label={copy.search} placeholder={copy.search} value={query} onChange={(e) => setQuery(e.target.value)} />
               {query && (
                 <Tooltip label={copy.clearSearch} placement="bottom">
                   <button type="button" className="search-clear" aria-label={copy.clearSearch} onClick={() => setQuery('')}><X size={13} /></button>
                 </Tooltip>
               )}
+              <span className="search-underline" aria-hidden="true" />
             </div>
             <Tooltip label={copy.commandShortcut} placement="bottom">
               <button className="icon-btn" aria-label={copy.commandShortcut} onClick={() => setPaletteOpen(true)}><Command size={15} /></button>
