@@ -318,6 +318,8 @@
   "lockSoftHelp": "Lets the reminder through, with its sound, but not its content.",
   "lockHardHelp": "No reminder window and no sound until you unlock. The app stays in the tray.",
   "lockOnLaunch": "Ask for the password or PIN on launch",
+  "lockOnLaunchPin": "Ask for the PIN on launch",
+  "lockOnLaunchPassword": "Ask for the password on launch",
   "lockNow": "Lock now",
   "accessLog": "Access log",
   "accessLogEnabled": "Record accesses and attempts",

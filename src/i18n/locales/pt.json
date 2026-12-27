@@ -319,6 +319,8 @@
   "lockSoftHelp": "Deixa o lembrete passar, com o som, mas não o conteúdo.",
   "lockHardHelp": "Sem janela de lembretes e sem som até você desbloquear. O app continua na bandeja.",
   "lockOnLaunch": "Pedir senha ou PIN ao abrir",
+  "lockOnLaunchPin": "Pedir o PIN ao abrir",
+  "lockOnLaunchPassword": "Pedir a senha ao abrir",
   "lockNow": "Bloquear agora",
   "accessLog": "Registro de acessos",
   "accessLogEnabled": "Registrar acessos e tentativas",

@@ -127,6 +127,9 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     tab: 'security',
     texts: (copy, context) => [
       copy.lockOnLaunch,
+      copy.lockOnLaunchPin,
+      copy.lockOnLaunchPassword,
+      ...(context.method === 'pin' ? [copy.pinDigits] : []),
       ...(!context.hasPassword ? [copy.noPassword] : []),
     ],
   },
