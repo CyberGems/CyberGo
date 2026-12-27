@@ -665,6 +665,7 @@
     "many": "{count} avisos pendientes"
   },
   "toastClick": "Clic para ver los avisos",
+  "trayAttentionLine": "Avisos pendientes",
   "displayLabel": "Pantalla {n}",
   "displayPrimary": "Principal",
   "reminderWindowTitle": "CyberGo · Avisos",

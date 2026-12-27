@@ -665,6 +665,7 @@
     "many": "{count} promemoria in attesa"
   },
   "toastClick": "Fai clic per vedere i promemoria",
+  "trayAttentionLine": "Promemoria in sospeso",
   "displayLabel": "Schermo {n}",
   "displayPrimary": "Principale",
   "reminderWindowTitle": "CyberGo · Promemoria",

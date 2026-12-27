@@ -663,6 +663,7 @@
     "other": "{count} pending reminders"
   },
   "toastClick": "Click to view reminders",
+  "trayAttentionLine": "Pending reminders",
   "displayLabel": "Display {n}",
   "displayPrimary": "Primary",
   "reminderWindowTitle": "CyberGo · Reminders",

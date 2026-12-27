@@ -17,6 +17,7 @@ import { asDraft, asId, asIsoDate, asNumber, asSettingsPatch, asText, methodOf, 
 import { brandPaletteForSurface, TINT_IDS, tintVars, trayAccentForSurface } from '../src/lib/tints';
 import { MAIN_MIN_HEIGHT, MAIN_MIN_WIDTH, resolveReminderWindowSize, resolveWindowBounds, type SavedWindowBounds } from './window-bounds';
 import { formatTrayTooltip } from './tray-tooltip';
+import { createTrayAttention, type TrayAttention } from './tray-attention';
 import { LOGIN_ITEM_NAME, loginItemArgs, reconcileOpenAtLogin, startsHidden } from './startup';
 import { findReleaseInstaller, UpdateInstaller, type ReleaseInstaller } from './updater';
 import { copyOf } from '../src/i18n';
@@ -68,6 +69,9 @@ let reminderPreviewTimer: ReturnType<typeof setTimeout> | null = null;
 let reminderTimer: ReturnType<typeof setInterval> | null = null;
 let backupTimer: ReturnType<typeof setInterval> | null = null;
 let tray: Tray | null = null;
+let trayAttention: TrayAttention | null = null;
+let trayNormalImage: Electron.NativeImage | null = null;
+let trayAlertImage: Electron.NativeImage | null = null;
 let sessionLocked = false;
 let quitting = false;
 // True while the Alt key is down. Windows turns Alt+F4 into a native close
@@ -630,11 +634,16 @@ async function evaluateReminders(reason: 'tick' | 'unlock' | 'show') {
   const settings = db.readSettings(locale());
   if (sessionLocked && settings.lockLevel === 'hard') {
     hideReminders();
+    // The hard lock keeps the app silent, and the tray with it.
+    refreshTrayAttention();
     if (reason === 'show') showMain();
     return;
   }
   const due = db.listItems().filter((item) => isDue(item, Date.now()));
   const fresh = due.filter((item) => item.alertKey !== fireKey(item));
+  // The reminder that just fired is still waiting for an answer, so the tray
+  // starts asking for attention right away.
+  refreshTrayAttention();
   const shouldShow = reason === 'show'
     || (reason === 'tick' && fresh.length > 0)
     || (reason === 'unlock' && settings.lockLevel === 'hard' && due.length > 0)
@@ -666,8 +675,48 @@ async function evaluateReminders(reason: 'tick' | 'unlock' | 'show') {
   if (reason === 'tick' && fresh.length) toastFor(fresh);
 }
 
+/**
+ * The reminders that are waiting for an answer.
+ *
+ * A reminder that was snoozed, dismissed, completed or deleted is not
+ * waiting any more, and `isDue` already refuses all of them. The hard lock is
+ * the one case the list cannot decide: the app has to stay silent and show
+ * nothing while the session is locked, so the tray keeps the calm icon too.
+ */
+function pendingReminders(): Item[] {
+  try {
+    const settings = db.readSettings(locale());
+    if (sessionLocked && settings.lockLevel === 'hard') return [];
+    return db.listItems().filter((item) => isDue(item, Date.now()));
+  } catch {
+    // The database is opened after the first calls, so the tray keeps its
+    // calm icon until the reminders can be read.
+    return [];
+  }
+}
+
+/**
+ * Tells the tray whether it has to ask for attention, and why.
+ *
+ * While something is waiting the hover text says so instead of naming the
+ * shortcut, so the icon explains itself without opening the app. The shortcut
+ * comes back as soon as the last reminder is answered.
+ */
+function refreshTrayAttention(): void {
+  if (!trayAttention) return;
+  const waiting = pendingReminders().length > 0;
+  trayAttention.update(waiting);
+  if (tray && !tray.isDestroyed()) {
+    tray.setToolTip(formatTrayTooltip(
+      CYBERGO_TOGGLE_SHORTCUT,
+      waiting ? mainCopy().trayAttentionLine : null,
+    ));
+  }
+}
+
 function changed() {
   broadcast('data:changed');
+  refreshTrayAttention();
 }
 
 function afterReminderChange() {
@@ -1459,8 +1508,16 @@ const CYBERGO_TOGGLE_SHORTCUT = 'Alt+G';
 
 function createTray() {
   const image = nativeImage.createFromPath(fromPublic('tray.png'));
-  tray = new Tray(image.isEmpty() ? nativeImage.createEmpty() : image);
+  const alert = nativeImage.createFromPath(fromPublic('tray-alert.png'));
+  trayNormalImage = image.isEmpty() ? nativeImage.createEmpty() : image;
+  trayAlertImage = alert.isEmpty() ? trayNormalImage : alert;
+  tray = new Tray(trayNormalImage);
   tray.setToolTip(formatTrayTooltip(CYBERGO_TOGGLE_SHORTCUT));
+  trayAttention = createTrayAttention(
+    { normal: trayNormalImage, alert: trayAlertImage },
+    { setImage: (picture: Electron.NativeImage) => { if (tray && !tray.isDestroyed()) tray.setImage(picture); } },
+    { setInterval: (callback, ms) => setInterval(callback, ms), clearInterval: (handle) => clearInterval(handle as NodeJS.Timeout) },
+  );
   try {
     ensureTrayMenuWin();
   } catch (err) {
@@ -2526,6 +2583,9 @@ if (!gotLock) {
     }
     setTimeout(() => void evaluateReminders('tick'), 800);
     reminderTimer = setInterval(() => void evaluateReminders('tick'), 15_000);
+    // A reminder that was already waiting when the app started has to reach the
+    // tray too, even before the first tick looks at it.
+    refreshTrayAttention();
     backupTimer = setInterval(() => maybeAutoBackup(), 60 * 60 * 1000);
     // The silent update checks: one shortly after the start, then every six
     // hours. A failure just leaves the cache empty, never bothers the user.
@@ -3478,6 +3538,8 @@ app.on('before-quit', () => {
 app.on('will-quit', () => {
   // The timers would keep running against a closed database.
   if (reminderTimer) clearInterval(reminderTimer);
+  // The blink timer would keep the icon changing after the tray is gone.
+  if (trayAttention) trayAttention.stop();
   if (backupTimer) clearInterval(backupTimer);
   reminderTimer = null;
   backupTimer = null;

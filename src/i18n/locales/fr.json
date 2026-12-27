@@ -665,6 +665,7 @@
     "many": "{count} rappels en attente"
   },
   "toastClick": "Cliquez pour voir les rappels",
+  "trayAttentionLine": "Rappels en attente",
   "displayLabel": "Écran {n}",
   "displayPrimary": "Principal",
   "reminderWindowTitle": "CyberGo · Rappels",

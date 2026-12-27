@@ -663,6 +663,7 @@
     "other": "{count} offene Erinnerungen"
   },
   "toastClick": "Klicken, um die Erinnerungen zu sehen",
+  "trayAttentionLine": "Ausstehende Erinnerungen",
   "displayLabel": "Bildschirm {n}",
   "displayPrimary": "Primär",
   "reminderWindowTitle": "CyberGo · Erinnerungen",

@@ -665,6 +665,7 @@
     "many": "{count} lembretes pendentes"
   },
   "toastClick": "Clique para ver os lembretes",
+  "trayAttentionLine": "Lembretes pendentes",
   "displayLabel": "Tela {n}",
   "displayPrimary": "Principal",
   "reminderWindowTitle": "CyberGo · Lembretes",
