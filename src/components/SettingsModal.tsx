@@ -507,6 +507,7 @@ export default function SettingsModal({
                 type="search"
                 className="search"
                 data-focus
+                data-focus-ring="none"
                 aria-label={copy.settingsSearchPlaceholder}
                 aria-keyshortcuts="Control+F"
                 placeholder={copy.settingsSearchPlaceholder}
@@ -526,6 +527,7 @@ export default function SettingsModal({
                   <X size={13} />
                 </button>
               )}
+              <span className="search-underline" aria-hidden="true" />
             </div>
             <nav className="settings-nav-items" aria-label={copy.settings}>
               {navItems.map((item) => (
