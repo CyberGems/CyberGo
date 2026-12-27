@@ -487,9 +487,10 @@ body.pointer-reset .settings-header-close:hover {
   transform: scaleX(0);
   transition: opacity 0.3s ease-out, transform 0.3s ease-out;
 }
-.search-wrap:focus-within .search-underline { opacity: 1; transform: scaleX(1); }
+.search-wrap:focus-within .search-underline,
+.login-field:focus-within .search-underline { opacity: 1; transform: scaleX(1); }
 @media (prefers-reduced-motion: reduce) {
-  .search-wrap, .search-wrap > svg, .search-underline { transition: none; }
+  .search-wrap, .search-wrap > svg, .search-underline, .login-field { transition: none; }
 }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--border-focus); }
 
@@ -3058,28 +3059,49 @@ button, input, select, textarea { transition: border-color var(--transition), ba
   font-size: 12px;
   text-align: center;
 }
-.login-field { position: relative; width: 100%; }
-.login-input {
+/* The credential fields carry the same highlight as the search fields: the
+   border fades, the surface lifts a step and the accent is drawn by the 2px
+   underline that opens from the centre. */
+.login-field {
+  position: relative;
   width: 100%;
+  display: flex;
+  align-items: center;
   height: 44px;
-  padding: 0 42px 0 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-input);
+  transition: border-color 0.3s ease-out, background-color 0.3s ease-out, box-shadow 0.3s ease-out;
+}
+.login-field:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg-input));
+}
+.login-field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-input));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.login-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-primary);
+  caret-color: var(--accent);
   font-family: var(--font-ui);
   font-size: 15px;
   outline: none;
   text-align: center;
   user-select: text;
   -webkit-user-select: text;
-  transition: border-color var(--transition), box-shadow var(--transition);
 }
+.login-field.has-eye .login-input { padding-right: 42px; }
 .login-input::placeholder { color: var(--text-muted); }
-.login-input:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--accent-dim);
-}
 .login-input.is-recovery {
   font-family: var(--font-mono);
   letter-spacing: 0.06em;
