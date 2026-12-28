@@ -24,7 +24,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+
+/**
+ * Keys that are read through a shape the static scan does not model, and
+ * therefore cannot be proven unused by this guard. Empty today: the scan reads
+ * every access in the source, so an unwired key is a real failure.
+ */
+const DYNAMIC_KEY_ALLOWLIST = new Set();
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const localesDir = path.join(root, 'src', 'i18n', 'locales');
@@ -295,13 +305,23 @@ function checkInstallerLanguages() {
     process.exitCode = 1;
   }
   // The registry promises electron-builder can name every entry; a name it
-  // cannot resolve aborts makensis after packaging, so it is checked here.
-  const knownNames = new Set([
-    'English', 'Spanish', 'German', 'French', 'Italian', 'PortugueseBR',
-  ]);
-  const unknownNames = LOCALES
-    .map((code) => REGISTRY.languages[code].nsisLanguage)
-    .filter((name) => !knownNames.has(name));
+  // cannot resolve aborts makensis after packaging, so the tables of
+  // electron-builder itself decide what a valid code and NSIS name are.
+  let langs;
+  try {
+    langs = require('app-builder-lib/out/util/langs');
+  } catch (error) {
+    console.error('i18n:check: cannot load the electron-builder language tables:', error);
+    recordFailure('Installer language drift');
+    process.exitCode = 1;
+    return;
+  }
+  const unknownNames = LOCALES.filter((code) => {
+    const withRegion = langs.toLangWithRegion(String(code).replace('-', '_'));
+    if (langs.lcid[withRegion] == null) return true;
+    const expected = code === 'pt' ? 'PortugueseBR' : langs.langIdToName[code];
+    return !expected || REGISTRY.languages[code].nsisLanguage !== expected;
+  });
   if (unknownNames.length) {
     console.error(`i18n:check: NSIS language names electron-builder cannot resolve: ${unknownNames.join(', ')}`);
     recordFailure('Installer language drift', unknownNames.length);
@@ -455,13 +475,18 @@ function main() {
   }
   if (pluralFailed) process.exitCode = 1;
 
-  // A key nothing reads is dead weight. A warning: the scan is pattern based,
-  // and a key read through a shape it does not model would be a false positive.
-  const unused = [...referenceKeys].filter((key) => !isRead(key, used)).sort();
+  // A key nothing reads is dead weight. It fails instead of warning, and a
+  // key that is really read through a dynamic shape belongs in the curated
+  // allowlist above, so a real orphan cannot hide behind a warning.
+  const unused = [...referenceKeys]
+    .filter((key) => !isRead(key, used) && !DYNAMIC_KEY_ALLOWLIST.has(key))
+    .sort();
   if (unused.length > 0) {
-    console.warn(`i18n:check: ${unused.length} key(s) in ${DEFAULT_LOCALE}.json are not read by the source (warning):`);
-    for (const key of unused.slice(0, 40)) console.warn(`  - ${key}`);
-    if (unused.length > 40) console.warn(`  ... and ${unused.length - 40} more`);
+    console.error(`i18n:check: ${unused.length} key(s) in ${DEFAULT_LOCALE}.json are not read by the source:`);
+    for (const key of unused.slice(0, 40)) console.error(`  - ${key}`);
+    if (unused.length > 40) console.error(`  ... and ${unused.length - 40} more`);
+    recordFailure('Unwired keys', unused.length);
+    process.exitCode = 1;
   }
 
   duplicateValueProblems(catalog);

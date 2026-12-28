@@ -21,6 +21,8 @@
  * Kept free of DOM access: the app and the tests both import it.
  */
 
+import { contrast, parseHex } from '../../shared/palette';
+
 export const TINT_IDS = [
   'cyan',
   'blue',
@@ -296,6 +298,21 @@ export function brandPaletteForSurface(id: unknown, themeId: string): BrandIconP
  * `rgbComma` lets the tray stylesheet keep alpha hovers and borders in step
  * with the tint. `onAccent` is the ink that stays readable on a solid fill.
  */
+/**
+ * The ink that stays readable on a solid accent fill.
+ *
+ * A dark ink wins only when it measures better than white, which is the case
+ * for the light neutral fills (Gray's own accent). Every tint fill keeps white,
+ * because white clears the threshold on it while dark ink does not.
+ */
+function onAccentFor(base: string): string {
+  const rgb = parseHex(base);
+  if (!rgb) return '#ffffff';
+  const white = contrast([255, 255, 255], rgb);
+  const dark = contrast([17, 17, 17], rgb);
+  return dark > white ? '#111111' : '#ffffff';
+}
+
 export function trayAccentForSurface(id: unknown, themeId: string): { accent: string; accentLight: string; rgbComma: string; onAccent: string } {
   const tint = getTint(id);
   const face = themeId === 'light' ? tint.light : tint.cybergo;
@@ -305,16 +322,17 @@ export function trayAccentForSurface(id: unknown, themeId: string): { accent: st
     accent: face.base,
     accentLight: face.light,
     rgbComma: `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`,
-    onAccent: '#ffffff',
+    onAccent: onAccentFor(face.base),
   };
 }
 
 /**
  * The accent variables a face needs across CyberGo, Gray, and Light.
  *
- * Gray keeps the selected tint (or Silver when monochrome gray is wanted),
- * paired with dark neutral surfaces, so `--text-on-accent` stays white on
- * every tint fill.
+ * `--text-on-accent` follows the fill it is painted on instead of being
+ * white everywhere: Gray's neutral accent is too light for white ink, so the
+ * theme's own dark ink is kept. `--logo-glow` is not written here: each theme
+ * carries its own calibrated glow, and a tint must not overwrite it.
  */
 export function tintVars(id: unknown, themeId: string): Record<string, string> {
   const tint = getTint(id);
@@ -326,14 +344,13 @@ export function tintVars(id: unknown, themeId: string): Record<string, string> {
     '--border-focus': face.base,
     '--accent-dim': face.dim,
     '--accent-glow': face.glow,
-    '--text-on-accent': '#ffffff',
+    '--text-on-accent': onAccentFor(face.base),
     '--brand-base': brand.base,
     '--brand-mid': brand.mid,
     '--brand-bright': brand.bright,
     '--brand-tab': brand.tab,
     '--brand-line': brand.line,
     '--brand-wordmark-suffix': `color-mix(in srgb, ${brand.bright} 55%, var(--text-primary))`,
-    '--logo-glow': `color-mix(in srgb, ${brand.bright} ${themeId === 'light' ? '40%' : '52%'}, transparent)`,
   };
 }
 

@@ -431,9 +431,11 @@ export default function RemindersWindow() {
                 <h1>{copy.remindersTitle}</h1>
                 <span className="reminder-count">{items.length}</span>
                 {overdueCount > 0 && (
-                  <span className="reminder-count is-overdue" title={`${overdueCount} ${copy.overdueCount}`}>
-                    {overdueCount} {copy.overdueCount}
-                  </span>
+                  <Tooltip label={`${overdueCount} ${copy.overdueCount}`} placement="bottom">
+                    <span className="reminder-count is-overdue">
+                      {overdueCount} {copy.overdueCount}
+                    </span>
+                  </Tooltip>
                 )}
               </div>
               <div className="reminder-head-actions">

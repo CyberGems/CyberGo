@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # One job runs the whole local verification set, so a pull request cannot
+  # pass by splitting the checks across unrelated workflows.
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run lint
+      - name: Check React hook rules
+        run: npm run lint:hooks
+      - name: Unit tests
+        run: npm test
+      - name: Check localization
+        run: npm run i18n:check
+      - name: Check installer languages
+        run: npm run installer:check
+      - name: Smoke
+        run: node scripts/smoke.mjs
+      - name: Build
+        run: npm run build
+
+  # The keyboard end-to-end test launches the real Electron build, so it needs
+  # a Windows desktop. No workflow ran it before, which let its drift go unseen.
+  keyboard:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the app
+        run: npm run build
+      - name: Run the keyboard end-to-end test
+        run: npm run test:keyboard

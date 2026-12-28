@@ -652,3 +652,43 @@ test('a single word monthly and yearly repeat is read', () => {
   assert.equal(portugueseMonth.recurrence?.freq, 'monthly');
   assert.equal(portugueseMonth.title, 'Fatura');
 });
+
+test('twenty two is read as 22 in every shipped language', () => {
+  const phrases: [string, string, string][] = [
+    ['en', 'every 22 days', 'Pagar'],
+    ['en', 'every twenty two days', 'Pagar'],
+    ['es', 'cada veintidós días', 'Pagar'],
+    ['de', 'alle zweiundzwanzig Tage', 'Zahlen'],
+    ['fr', 'tous les vingt-deux jours', 'Payer'],
+    ['it', 'ogni ventidue giorni', 'Pagare'],
+    ['pt', 'a cada vinte e dois dias', 'Pagar'],
+  ];
+  for (const [lang, phrase, title] of phrases) {
+    const parsed = parseQuick(`${title} ${phrase}`, now);
+    assert.equal(parsed.recurrence?.freq, 'daily', `${lang}: ${phrase}`);
+    assert.equal(parsed.recurrence?.interval, 22, `${lang}: ${phrase}`);
+    assert.equal(parsed.title, title, `${lang}: ${phrase}`);
+  }
+});
+
+test('a twenty one is still 21', () => {
+  const parsed = parseQuick('Pagar cada veintiuno días', now);
+  assert.equal(parsed.recurrence?.interval, 21);
+});
+
+test('an impossible end date is dropped from every recurrence', () => {
+  const daily = parseQuick('Pagar cada 2 días hasta 2026-02-31', now);
+  assert.equal(daily.recurrence?.freq, 'daily');
+  assert.equal(daily.recurrence?.until, null);
+  const weekly = parseQuick('Take bins every monday until 2026-02-31', now);
+  assert.equal(weekly.recurrence?.freq, 'weekly');
+  assert.equal(weekly.recurrence?.until, null);
+  const monthly = parseQuick('Pagar el agua los quince de cada mes hasta 2026-02-31', now);
+  assert.equal(monthly.recurrence?.until, null);
+});
+
+test('a real end date survives every recurrence shape', () => {
+  assert.equal(parseQuick('Pagar cada 2 días hasta 2026-02-28', now).recurrence?.until, '2026-02-28');
+  assert.equal(parseQuick('Take bins every monday until 2026-02-28', now).recurrence?.until, '2026-02-28');
+  assert.equal(parseQuick('Pagar el agua los quince de cada mes hasta 2026-02-28', now).recurrence?.until, '2026-02-28');
+});

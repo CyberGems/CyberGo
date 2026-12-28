@@ -67,8 +67,11 @@ const NUMBER_WORDS: Record<string, number> = {
   diecinueve: 19, nineteen: 19, neunzehn: 19, diciannove: 19, dezenove: 19,
   dixneuf: 19, 'dix-neuf': 19,
   veinte: 20, twenty: 20, zwanzig: 20, vingt: 20, venti: 20, vinte: 20,
-  veintiuno: 21, veintidos: 21, veintidós: 21, twentyone: 21, einundzwanzig: 21,
-  ventuno: 21, 'vingt et un': 21, 'vinte e um': 21,
+  veintiuno: 21, twentyone: 21, einundzwanzig: 21,
+  ventuno: 21, 'vingt et un': 21, vingtetun: 21, 'vinte e um': 21, vinteeum: 21,
+  veintidos: 22, veintidós: 22, twentytwo: 22, 'twenty two': 22,
+  zweiundzwanzig: 22, ventidue: 22, 'vingt-deux': 22, vingtdeux: 22,
+  'vinte e dois': 22, vinteedois: 22,
   veintitres: 23, veintitrés: 23, twentythree: 23, dreiundzwanzig: 23, ventitre: 23,
   veinticuatro: 24, twentyfour: 24, vierundzwanzig: 24, ventiquattro: 24,
   veinticinco: 25, twentyfive: 25, fünfundzwanzig: 25, funfundzwanzig: 25, venticinque: 25,
@@ -372,13 +375,28 @@ function frequencyForUnit(raw: string): Freq | null {
   return null;
 }
 
+/**
+ * The end of a repetition, when it is a real calendar date.
+ *
+ * The shape alone is not enough: 2026-02-31 would be rolled over by the date
+ * constructor to a March day and the series would end when it should not.
+ */
 function recurrenceUntil(raw: string): string | null {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-  const parts = raw.split(/[/-]/).map(Number);
-  if (parts.length !== 3) return null;
-  const [day, month, year] = parts;
-  if (!day || !month || !year || day > 31 || month > 12) return null;
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  let value = raw;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const parts = raw.split(/[/-]/).map(Number);
+    if (parts.length !== 3) return null;
+    const [day, month, year] = parts;
+    if (!day || !month || !year) return null;
+    value = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || month < 1 || month > 12 || day < 1) return null;
+  const probe = new Date(2000, 0, 1);
+  probe.setFullYear(year, month - 1, day);
+  probe.setHours(0, 0, 0, 0);
+  if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) return null;
+  return value;
 }
 
 function nextMonthlyDay(day: number, hour: number, minute: number, now: Date): Date {
@@ -461,6 +479,18 @@ function extractNthWeekday(rest: string): { rest: string; weekday: number; weekO
   return { rest: hit.rest, weekday, weekOfMonth: ordinal };
 }
 
+/**
+ * Normalizes a parsed rule. Daily and weekly rules carry no day anchor, so the
+ * empty field the normalizer adds is dropped to keep their shape unchanged.
+ */
+function normalizedRecurrence(rec: Recurrence, start: Date): Recurrence {
+  const normalized = normalizeRecurrence(rec, formatLocalInput(start)) ?? rec;
+  if (normalized.freq === 'daily' || normalized.freq === 'weekly') {
+    return { freq: normalized.freq, interval: normalized.interval, until: normalized.until };
+  }
+  return normalized;
+}
+
 function consumeRecurrenceUntil(rest: string): { rest: string; until: string } | null {
   const hit = consume(
     rest,
@@ -483,7 +513,7 @@ function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
     if (time) remaining = time.rest;
     const hour = time ? resolveHour(time.hour, time.marker) : 9;
     const minute = time?.minute ?? 0;
-    const recurrence: Recurrence = {
+    const base: Recurrence = {
       freq: 'monthly',
       interval: 1,
       until: until?.until ?? null,
@@ -493,6 +523,7 @@ function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
     };
     const start = nextWeekdayOccurrence(nth.weekday, nth.weekOfMonth, hour, minute, now);
     if (!start) return null;
+    const recurrence = normalizedRecurrence(base, start);
     return { rest: remaining, recurrence, start };
   }
   const dayMonthly = consume(
@@ -533,8 +564,9 @@ function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
     start = nextMonthlyDay(monthlyDay!, hour, minute, now);
     recurrence = normalizeRecurrence(recurrence, formatLocalInput(start)) ?? recurrence;
   } else if (weekday) {
-    recurrence = { freq: 'weekly', interval: 1, until: until?.until ?? null };
+    const base: Recurrence = { freq: 'weekly', interval: 1, until: until?.until ?? null };
     start = nextWeekday(weekdayIndex, hour, minute, now);
+    recurrence = normalizedRecurrence(base, start);
   } else {
     const count = Math.max(1, numberValue(interval!.match[1]) ?? 1);
     const base: Recurrence = { freq: unit!, interval: count, until: until?.until ?? null };
@@ -546,10 +578,9 @@ function parseRecurrence(rest: string, now: Date): RecurrenceMatch | null {
       : base;
     const first = nextDate(now, anchored) ?? addDays(now, count);
     start = at(first, hour, minute);
-    // Only the monthly and the yearly rules carry a day anchor.
-    recurrence = base.freq === 'monthly' || base.freq === 'yearly'
-      ? (normalizeRecurrence(anchored, formatLocalInput(start)) ?? anchored)
-      : base;
+    // Every rule goes through the same normalizer, so an invalid end date or
+    // an out-of-range field is dropped for every frequency, not only monthly.
+    recurrence = normalizedRecurrence(anchored, start);
   }
   return { rest: remaining, recurrence, start };
 }

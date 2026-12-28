@@ -213,3 +213,44 @@ test('an ordinal weekday rule is kept as a monthly rule', () => {
   assert.equal(last.events[0].draft.recurrence?.weekday, 5);
   assert.equal(last.events[0].draft.recurrence?.weekOfMonth, -1);
 });
+
+test('impossible calendar dates and times are rejected', () => {
+  for (const stamp of [
+    'DTSTART:20260230T100000',
+    'DTSTART:20260230',
+    'DTSTART:20261301T100000',
+    'DTSTART:20260228T250000',
+    'DTSTART:20260228T106000',
+    'DTSTART:20260228T100061',
+  ]) {
+    const { events, errors } = oneEvent(`${stamp}\nSUMMARY:Impossible`);
+    assert.equal(events.length, 0, `${stamp} must be rejected`);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /invalid/);
+  }
+});
+
+test('a leap day is accepted only in a leap year', () => {
+  assert.equal(oneEvent('DTSTART:20240229T100000\nSUMMARY:Leap').events.length, 1);
+  assert.equal(oneEvent('DTSTART:20250229T100000\nSUMMARY:Not leap').events.length, 0);
+});
+
+test('an impossible end of a recurrence is dropped', () => {
+  const { events } = oneEvent('DTSTART:20260927T100000\nRRULE:FREQ=DAILY;UNTIL=20260231\nSUMMARY:Bad until');
+  assert.equal(events.length, 1);
+  assert.equal(events[0].draft.recurrence?.until, null);
+});
+
+test('an invalid end date is reported instead of importing an endless event', () => {
+  const { events, errors } = oneEvent('DTSTART:20260927T100000\nDTEND:20260231T120000\nSUMMARY:Bad end');
+  assert.equal(events.length, 0);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /DTEND/);
+});
+
+test('a counted rule over several weekdays is refused instead of losing days', () => {
+  const { events, errors } = oneEvent('DTSTART:20260927T100000\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4\nSUMMARY:Two days');
+  assert.equal(events.length, 0);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /COUNT with 2 BYDAY/);
+});

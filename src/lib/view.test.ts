@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Item } from '@shared/types';
-import { readStoredSort, sortByColumn, writeStoredSort } from './view';
+import { matchesFilter, readStoredSort, sortByColumn, writeStoredSort } from './view';
 
 /** Runs a test with a storage that only lives in memory. */
 function withStorage(run: () => void) {
@@ -107,4 +107,17 @@ test('an order that is not one of the columns is forgotten', () => {
     (globalThis as { localStorage: Storage }).localStorage.setItem('cybergo-table-sort-v1', 'not even json');
     assert.equal(readStoredSort(), null);
   });
+});
+
+test('a group narrows the active filter instead of replacing it', () => {
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}T12:00:00.000Z`;
+  const inGroupToday = item('g-today', { groupId: 'g1', startAt: iso });
+  const inGroupLater = item('g-later', { groupId: 'g1', startAt: '2030-01-01T12:00:00.000Z' });
+  const otherToday = item('other-today', { groupId: 'g2', startAt: iso });
+  assert.equal(matchesFilter(inGroupToday, 'today', 'g1'), true);
+  assert.equal(matchesFilter(inGroupLater, 'today', 'g1'), false);
+  assert.equal(matchesFilter(otherToday, 'today', 'g1'), false);
+  assert.equal(matchesFilter(inGroupLater, 'all', 'g1'), true);
+  assert.equal(matchesFilter(otherToday, 'all', 'g1'), false);
 });

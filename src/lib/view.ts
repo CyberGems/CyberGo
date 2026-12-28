@@ -12,7 +12,9 @@ export function matchesFilter(item: Item, filter: FilterId, groupId: string | nu
   if (item.deletedAt) return false;
   if (filter === 'completed') return !!item.completedAt;
   if (item.completedAt) return false;
-  if (groupId) return item.groupId === groupId;
+  // The group narrows the current filter instead of replacing it, so
+  // "Today + group" keeps only the items of that group that are due today.
+  if (groupId && item.groupId !== groupId) return false;
   const diff = dayDiff(whenOf(item));
   if (filter === 'all') return true;
   if (filter === 'high') return item.importance === 'high';

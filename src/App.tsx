@@ -571,18 +571,16 @@ function MainApp() {
           </div>
           <span className="toolbar-divider" />
           <div className="toolbar-utility">
-            <Tooltip label={remindersVisible ? copy.hideReminders : copy.showReminders} placement="bottom">
-              <button
-                type="button"
-                className={`btn ${remindersVisible ? 'active' : ''}`}
-                aria-label={remindersVisible ? copy.hideReminders : copy.showReminders}
-                aria-pressed={remindersVisible}
-                onClick={() => detach(api.toggleReminders(), 'toggle the reminders window')}
-              >
-                {remindersVisible ? <BellRing size={14} /> : <Bell size={14} />}
-                <span className="toolbar-label">{copy.reminders}</span>
-              </button>
-            </Tooltip>
+            <button
+              type="button"
+              className={`btn ${remindersVisible ? 'active' : ''}`}
+              aria-label={remindersVisible ? copy.hideReminders : copy.showReminders}
+              aria-pressed={remindersVisible}
+              onClick={() => detach(api.toggleReminders(), 'toggle the reminders window')}
+            >
+              {remindersVisible ? <BellRing size={14} /> : <Bell size={14} />}
+              <span className="toolbar-label">{copy.reminders}</span>
+            </button>
             <div className="search-wrap">
               <Search size={14} aria-hidden="true" />
               <input className="search" data-focus-ring="none" aria-label={copy.search} placeholder={copy.search} value={query} onChange={(e) => setQuery(e.target.value)} />

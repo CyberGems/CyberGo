@@ -30,7 +30,7 @@ const LEGACY_HEADERS = ['start date', 'subject', 'group'];
  * from CSS injection protects every exported cell from formula injection:
  * the value is prefixed with a quote so the spreadsheet keeps it as text.
  */
-const FORMULA_HEAD = /^[=+\-@\t\r]/;
+const FORMULA_HEAD = /^\s*[=+\-@\t\r]/;
 
 /** The characters that make a spreadsheet read a cell as a formula. */
 const FORMULA_TRIGGERS = '=+-@\t\r';
@@ -50,8 +50,14 @@ function esc(value: string): string {
  * is kept.
  */
 export function unguardFormula(value: string): string {
-  if (value.length > 1 && value[0] === "'" && FORMULA_TRIGGERS.includes(value[1])) {
-    return value.slice(1);
+  if (value.length > 1 && value[0] === "'") {
+    const rest = value.slice(1);
+    const first = rest[0];
+    const firstNonSpace = rest.trimStart()[0];
+    if ((first && FORMULA_TRIGGERS.includes(first))
+      || (firstNonSpace && FORMULA_TRIGGERS.includes(firstNonSpace))) {
+      return rest;
+    }
   }
   return value;
 }
@@ -129,7 +135,12 @@ export function parseCsv(text: string): Record<string, string>[] {
       i++;
       continue;
     }
-    if (ch === '"') {
+    if (ch === '"' && cell.trim() === '') {
+      // Only a quote that opens a field starts a quoted value (leading spaces
+      // before it are ignored, as spreadsheet exports write them). A stray
+      // quote in the middle of a plain cell is text, not the start of a quote
+      // that would swallow the rest of the file.
+      cell = '';
       quoted = true;
       i++;
       continue;
@@ -233,6 +244,11 @@ function numberWord(value: string): number | null {
     veinte: 20, veintiuno: 21, veintidos: 22, veintidós: 22, veintitres: 23, veintitrés: 23,
     veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintiséis: 26, veintisiete: 27,
     veintiocho: 28, veintinueve: 29, treinta: 30, treintauno: 31, 'treinta y uno': 31,
+    eins: 1, ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, funf: 5, sechs: 6,
+    sieben: 7, acht: 8, neun: 9, zehn: 10,
+    un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10,
+    due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10,
+    uma: 1, dois: 2, duas: 2, quatro: 4, oito: 8, dez: 10,
   };
   const numeric = Number(value.trim());
   if (Number.isFinite(numeric) && numeric >= 0) return numeric;
@@ -397,14 +413,14 @@ function parseLegacyRecurrence(raw: string, startLocal: string): ItemDraft['recu
   const source = raw.trim();
   if (!source) return null;
   const normalized = source.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const unit = normalized.match(/(?:every|cada)\s+(?:(\d+|[a-z ]+?)\s+)?(day|days|daily|dia|dias|week|weeks|weekly|semana|semanas|month|months|monthly|mes|meses|year|years|yearly|ano|anos|año|años)/);
+  const unit = normalized.match(/(?:every|cada|alle|jeden|jede|tous les|toutes les|ogni|tutti i|tutte le)\s+(?:(\d+|[a-z ]+?)\s+)?(day|days|daily|dia|dias|week|weeks|weekly|semana|semanas|month|months|monthly|mes|meses|year|years|yearly|ano|anos|tag|tage|woche|wochen|monat|monate|jahr|jahre|jour|jours|semaine|semaines|mois|annee|annees|an|ans|giorno|giorni|settimana|settimane|mese|mesi|anno|anni)/);
   if (!unit) return null;
   const unitName = unit[2];
-  const freq = /day|daily|dia/.test(unitName)
+  const freq = /day|daily|dia|tag|giorn|jour/.test(unitName)
     ? 'daily'
-    : /week|weekly|semana/.test(unitName)
+    : /week|weekly|semana|woche|semaine|settiman/.test(unitName)
       ? 'weekly'
-      : /month|monthly|mes/.test(unitName)
+      : /month|monthly|mes|monat|mois|mesi/.test(unitName)
         ? 'monthly'
         : 'yearly';
   const interval = unit[1] ? Math.max(1, numberWord(unit[1]) ?? 1) : 1;
@@ -418,8 +434,17 @@ function parseLegacyRecurrence(raw: string, startLocal: string): ItemDraft['recu
       dayOfMonth = match ? Number(match[3]) : null;
     }
   }
-  const untilMatch = /(?:until|hasta)\s+(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})/i.exec(source);
-  const until = untilMatch ? normalizeDate(untilMatch[1]) : null;
+  const untilMatch = /(?:until|hasta|bis|jusqu'au|fino al|at[eé])\s+(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})/i.exec(source);
+  let until: string | null = null;
+  if (untilMatch) {
+    // A malformed end date must not reject the whole row: the series is
+    // imported without an end instead.
+    try {
+      until = normalizeDate(untilMatch[1]);
+    } catch {
+      until = null;
+    }
+  }
   return { freq, interval, until, dayOfMonth };
 }
 

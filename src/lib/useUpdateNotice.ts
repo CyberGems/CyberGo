@@ -3,6 +3,32 @@ import type { UpdateCheck } from '@shared/types';
 
 const SKIPPED_VERSION_KEY = 'cybergo-skipped-update';
 
+/** The browser storage, when there is one. Electron always has it; SSR does not. */
+function storage(): Storage | null {
+  try {
+    if (typeof globalThis === 'undefined') return null;
+    return (globalThis as { localStorage?: Storage }).localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function skippedVersion(): string | null {
+  try {
+    return storage()?.getItem(SKIPPED_VERSION_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberSkippedVersion(tag: string) {
+  try {
+    storage()?.setItem(SKIPPED_VERSION_KEY, tag.replace(/^v/i, ''));
+  } catch {
+    // The update is skipped for this session only if storage is unavailable.
+  }
+}
+
 export interface UpdateOffer {
   release: UpdateCheck & { latest: string };
   phase: 'available' | 'downloading' | 'ready' | 'installing';
@@ -39,7 +65,7 @@ export function useUpdateNotice(notifications: boolean, unlocked: boolean) {
       setOpen(false);
       return;
     }
-    if (!manual && localStorage.getItem(SKIPPED_VERSION_KEY) === tag.replace(/^v/i, '')) return;
+    if (!manual && skippedVersion() === tag.replace(/^v/i, '')) return;
     store({
       release: { ...release, latest: tag },
       phase: release.downloaded ? 'ready' : 'available',
@@ -80,7 +106,7 @@ export function useUpdateNotice(notifications: boolean, unlocked: boolean) {
   function skip() {
     const pending = current.current;
     if (pending?.phase !== 'available') return;
-    localStorage.setItem(SKIPPED_VERSION_KEY, pending.release.latest.replace(/^v/i, ''));
+    rememberSkippedVersion(pending.release.latest);
     store(null);
     hide();
   }

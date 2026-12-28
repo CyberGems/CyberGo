@@ -134,6 +134,7 @@ Plenty of planners lock your agenda behind an account and a cloud, or bury it in
 - The access log can be disabled and cleared from Security settings.
 - Application data is stored locally. CyberGo does not require an account or send agenda data to a server.
 - Manual backups, restore, and a daily automatic backup are available from Backup and data settings.
+- Passwords and recovery codes are stored as scrypt hashes in the local database. The database file itself is not encrypted, so protect your Windows account and your backups as carefully as the app.
 
 ### Data and experience
 

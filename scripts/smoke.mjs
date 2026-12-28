@@ -8,7 +8,6 @@ import path from 'node:path';
 // build provenance, SBOM and reusable-workflow pins must stay in place.
 execFileSync(process.execPath, ['scripts/check-release-workflow.mjs'], { stdio: 'inherit' });
 
-const APP = path.basename(process.cwd());
 const CHECKS = {
   "CyberClock": {
     "files": [
@@ -151,6 +150,16 @@ const CHECKS = {
     ]
   }
 };
+// The package name identifies the app, so the check works from a checkout in
+// any directory; the folder name is only a fallback for repos without one.
+const packageName = (() => {
+  try {
+    return String(JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')).name ?? '').toLowerCase();
+  } catch {
+    return '';
+  }
+})();
+const APP = Object.keys(CHECKS).find((key) => key.toLowerCase() === packageName) ?? path.basename(process.cwd());
 const cfg = CHECKS[APP];
 if (!cfg) {
   console.error(`No smoke config for ${APP}`);

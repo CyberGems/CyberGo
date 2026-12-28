@@ -1,13 +1,20 @@
 import crypto from 'crypto';
 import type { AuthMethod } from './types';
 
+/** The longest secret scrypt is asked to hash; longer input is refused, never cut. */
+export const MAX_PASSWORD_LENGTH = 128;
+
 /** Returns the secret to hash, or null when it does not match the method. */
 export function normalizeAuthSecret(value: string, method: AuthMethod): string | null {
   if (method === 'pin') {
     const pin = value.trim();
     return /^\d{4,8}$/.test(pin) ? pin : null;
   }
-  return value.length >= 4 ? value : null;
+  if (value.length < 4 || value.length > MAX_PASSWORD_LENGTH) return null;
+  // Control characters are refused: they are invisible in the field and make
+  // the secret impossible to type again on another keyboard or platform.
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  return value;
 }
 
 export const SCRYPT_N = 16384;

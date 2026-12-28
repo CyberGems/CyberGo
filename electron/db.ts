@@ -197,11 +197,14 @@ const MIGRATIONS: Migration[] = [
 function queryAll(sql: string, params: unknown[] = []): any[] {
   if (!db) throw new Error('database closed');
   const stmt = db.prepare(sql);
-  stmt.bind(params);
-  const rows: any[] = [];
-  while (stmt.step()) rows.push(stmt.getAsObject());
-  stmt.free();
-  return rows;
+  try {
+    stmt.bind(params);
+    const rows: any[] = [];
+    while (stmt.step()) rows.push(stmt.getAsObject());
+    return rows;
+  } finally {
+    stmt.free();
+  }
 }
 
 function queryGet(sql: string, params: unknown[] = []): any | null {
@@ -305,25 +308,43 @@ function scheduleFlush(delay = FLUSH_DELAY_MS) {
  * fsynced, then renamed over the target. A failed rename (Windows refuses it
  * while another handle is open) keeps the dirty flag so the next flush retries.
  */
-export function flush() {
+/**
+ * Keeps a failed write pending and schedules another attempt.
+ *
+ * The retry never gives up: after the fast attempts run out it keeps trying at
+ * a slow pace, so a full disk or a locked file does not silently drop the last
+ * changes when the app closes.
+ */
+function retryFlush(reason: string, error: unknown) {
+  if (flushRetries <= MAX_FLUSH_RETRIES) {
+    console.error(`CyberGo: ${reason}`, error);
+  }
+  flushRetries += 1;
+  // The wait starts again from here, otherwise the retry would fire
+  // immediately and give up after a few attempts in a row.
+  dirtySince = Date.now();
+  scheduleFlush(flushRetries < MAX_FLUSH_RETRIES ? FLUSH_RETRY_DELAY_MS : FLUSH_RETRY_DELAY_MS * 5);
+}
+
+/**
+ * Writes the database to disk when there is something pending.
+ * The write is atomic: a temporary file in the same directory is written and
+ * fsynced, then renamed over the target. Returns false when the pending write
+ * could not reach the disk; the caller must not close the handle in that case.
+ */
+export function flush(): boolean {
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = null;
   }
-  if (!db || !dirty) return;
+  if (!db || !dirty) return true;
 
   let data: Uint8Array;
   try {
     data = db.export();
   } catch (error) {
-    console.error('CyberGo: could not serialize the database.', error);
-    // The change stays pending, so the write is tried again later. Without
-    // this the change would wait for the next mutation, and it would be
-    // lost for good when the app closed.
-    flushRetries += 1;
-    dirtySince = Date.now();
-    if (flushRetries < MAX_FLUSH_RETRIES) scheduleFlush(FLUSH_RETRY_DELAY_MS);
-    return;
+    retryFlush('could not serialize the database.', error);
+    return false;
   }
 
   const tmp = dbPath + '.tmp';
@@ -339,24 +360,24 @@ export function flush() {
     dirty = false;
     dirtySince = 0;
     flushRetries = 0;
+    return true;
   } catch (error) {
-    console.error('CyberGo: could not write the database file, the write will be retried.', error);
-    flushRetries += 1;
-    // The wait starts again from here, otherwise the retry would fire
-    // immediately and give up after a few attempts in a row.
-    dirtySince = Date.now();
-    if (flushRetries < MAX_FLUSH_RETRIES) scheduleFlush(FLUSH_RETRY_DELAY_MS);
+    retryFlush('could not write the database file, the write will be retried.', error);
+    return false;
   }
 }
 
-/** Flushes the pending write and closes the handle. */
-export function close() {
-  closed = true;
+/**
+ * Flushes the pending write and closes the handle.
+ * Returns false without closing when the last write could not be saved.
+ */
+export function close(): boolean {
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = null;
   }
-  flush();
+  if (!flush()) return false;
+  closed = true;
   if (db) {
     try {
       db.close();
@@ -365,6 +386,7 @@ export function close() {
     }
     db = null;
   }
+  return true;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -379,9 +401,14 @@ function listBackupFiles(): string[] {
   try {
     return fs.readdirSync(backupsDirectory())
       .filter((name) => name.toLowerCase().endsWith('.db'))
-      .map((name) => {
+      .flatMap((name) => {
         const file = path.join(backupsDirectory(), name);
-        return { file, mtime: fs.statSync(file).mtimeMs };
+        try {
+          return [{ file, mtime: fs.statSync(file).mtimeMs }];
+        } catch {
+          // A backup that vanished while the folder was listed is skipped.
+          return [];
+        }
       })
       .sort((a, b) => b.mtime - a.mtime)
       .map((entry) => entry.file);
@@ -810,7 +837,13 @@ export function reloadFromDisk(): boolean {
   db = next;
   let schemaChanged = false;
   try {
-    schemaChanged = applySchema() === 'changed';
+    const schema = applySchema();
+    if (schema === 'newer') {
+      // A backup from a newer build must not replace the live database: this
+      // build would not understand the data it just loaded.
+      throw new Error('database from a newer build');
+    }
+    schemaChanged = schema === 'changed';
   } catch (error) {
     console.error('CyberGo: could not prepare the reloaded database.', error);
     db = previous;
@@ -854,8 +887,26 @@ export function canOpenFile(file: string): boolean {
   let handle: any;
   try {
     handle = openDatabaseFile(fs.readFileSync(file));
+    // Opening and reading sqlite_master is not enough: a damaged page, a file
+    // from a newer build or a database without the agenda tables all opened
+    // and replaced the live file before the app found out it was unusable.
+    const integrity = handle.exec('PRAGMA integrity_check');
+    const verdict = integrity[0]?.values?.[0]?.[0];
+    if (String(verdict ?? '').toLowerCase() !== 'ok') throw new Error('integrity check failed');
+    const versionRow = handle.exec('PRAGMA user_version');
+    const version = Number(versionRow[0]?.values?.[0]?.[0] ?? 0);
+    if (!Number.isFinite(version) || version > SCHEMA_VERSION) throw new Error('database from a newer build');
+    for (const table of ['settings', 'groups', 'items']) {
+      const found = handle.exec(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${table}'`);
+      if (!found.length || !found[0].values?.length) throw new Error(`missing table ${table}`);
+    }
   } catch (error) {
     console.error('CyberGo: the database file could not be opened.', error);
+    try {
+      handle?.close();
+    } catch {
+      // The handle is already unusable.
+    }
     return false;
   }
   try {

@@ -172,6 +172,22 @@ describe('accent tints', () => {
     assert.ok(vars['--accent-glow'].startsWith('rgba('));
   });
 
+  it('chooses the ink that clears the contrast on every accent fill', () => {
+    for (const themeId of ['cybergo', 'gray', 'light']) {
+      for (const tintId of TINT_IDS) {
+        const vars = tintVars(tintId, themeId);
+        const ink = ratio(vars['--text-on-accent'], vars['--accent']);
+        assert.ok(ink >= AA_NORMAL, `${themeId}/${tintId} ink on accent is ${ink.toFixed(2)}:1`);
+      }
+    }
+  });
+
+  it('leaves the per-theme logo glow alone', () => {
+    for (const themeId of ['cybergo', 'gray', 'light']) {
+      assert.equal('--logo-glow' in tintVars('blue', themeId), false, `${themeId} tint must not override --logo-glow`);
+    }
+  });
+
   it('uses suite adaptive branding across in-app surfaces and never disables tints on gray', () => {
     const hexColor = /^#[0-9a-f]{6}$/;
     for (const [themeId, surface] of [['cybergo', 'default'], ['gray', 'gray'], ['light', 'light']] as const) {

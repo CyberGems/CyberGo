@@ -331,7 +331,8 @@ export default function CalendarView({
               <span key={index} className={index >= 5 ? 'weekend' : ''}>{name}</span>
             ))}
           </div>
-          <div className="cal-grid" ref={gridRef}>
+          <div className="cal-grid" ref={gridRef} role="grid" aria-label={copy.calMonth}>
+            <span id="cal-cell-hint" className="visually-hidden">{copy.calNewHint}</span>
             {cells.map((day, index) => {
               const outside = day.getMonth() !== cursor.getMonth();
               const isToday = sameDay(day, today);
@@ -363,8 +364,10 @@ export default function CalendarView({
                     event.preventDefault();
                     focusCell(next);
                   }}
+                  role="gridcell"
                   tabIndex={index === tabbableIndex ? 0 : -1}
-                  aria-label={`${day.toLocaleDateString(locale, { dateStyle: 'full' })}. ${copy.calNewHint}`}
+                  aria-label={day.toLocaleDateString(locale, { dateStyle: 'full' })}
+                  aria-describedby="cal-cell-hint"
                 >
                   <span className="cal-daynum">
                     <button

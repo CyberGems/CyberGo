@@ -116,6 +116,23 @@ export function asSettingsPatch(value: unknown): Partial<PublicSettings> | null 
   return out;
 }
 
+/** A real calendar day in the `YYYY-MM-DD` shape, or null. */
+function validDayString(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const probe = new Date(2000, 0, 1);
+  probe.setFullYear(year, month - 1, day);
+  probe.setHours(0, 0, 0, 0);
+  return probe.getFullYear() === year && probe.getMonth() === month - 1 && probe.getDate() === day;
+}
+
+function optionalInteger(value: unknown, check: (n: number) => boolean): number | null | undefined {
+  if (value == null) return null;
+  const number = Number(value);
+  if (!Number.isInteger(number) || !check(number)) return undefined;
+  return number;
+}
+
 export function asDraft(value: unknown): ItemDraft | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Record<string, unknown>;
@@ -129,11 +146,51 @@ export function asDraft(value: unknown): ItemDraft | null {
   const endLocal = raw.endLocal == null ? null : asText(raw.endLocal, 64);
   if (raw.startLocal != null && startLocal == null) return null;
   if (raw.endLocal != null && endLocal == null) return null;
+  // An unknown kind or importance is refused instead of being silently
+  // rewritten to task/normal, which used to change the meaning of the item.
+  const kind = raw.kind == null ? 'task' : raw.kind === 'task' || raw.kind === 'event' ? raw.kind : null;
+  if (!kind) return null;
+  const importance = raw.importance == null
+    ? 'normal'
+    : raw.importance === 'high' || raw.importance === 'low' || raw.importance === 'normal'
+      ? raw.importance
+      : null;
+  if (!importance) return null;
+  let groupId: string | null = null;
+  if (raw.groupId != null) {
+    const parsedGroup = asId(raw.groupId);
+    if (!parsedGroup) return null;
+    groupId = parsedGroup;
+  }
   const recurrence = raw.recurrence == null ? null : raw.recurrence as ItemDraft['recurrence'];
+  let cleanRecurrence: ItemDraft['recurrence'] = null;
   if (recurrence) {
     if (typeof recurrence !== 'object') return null;
     if (!['daily', 'weekly', 'monthly', 'yearly'].includes(recurrence.freq)) return null;
+    const interval = recurrence.interval == null ? 1 : Number(recurrence.interval);
+    if (!Number.isInteger(interval) || interval < 1 || interval > 999) return null;
+    let until: string | null = null;
+    if (recurrence.until != null) {
+      if (typeof recurrence.until !== 'string' || !validDayString(recurrence.until)) return null;
+      until = recurrence.until;
+    }
+    // The recurrence fields are validated against the same ranges the
+    // scheduler uses: a day 99 or a week 99 used to be stored and ignored.
+    const dayOfMonth = optionalInteger(recurrence.dayOfMonth, (n) => n >= 1 && n <= 31);
+    const weekday = optionalInteger(recurrence.weekday, (n) => n >= 0 && n <= 6);
+    const weekOfMonth = optionalInteger(recurrence.weekOfMonth, (n) => n === -1 || (n >= 1 && n <= 4));
+    if (dayOfMonth === undefined || weekday === undefined || weekOfMonth === undefined) return null;
+    cleanRecurrence = {
+      freq: recurrence.freq,
+      interval,
+      until,
+      dayOfMonth,
+      weekday,
+      weekOfMonth,
+    };
   }
+  const remindRaw = raw.remindMinutes == null ? 0 : Number(raw.remindMinutes);
+  if (!Number.isFinite(remindRaw) || remindRaw < 0) return null;
   // An id that is refused is an error, not a new item. Turning it into
   // undefined used to duplicate the record instead of reporting it.
   let id: string | undefined;
@@ -144,25 +201,16 @@ export function asDraft(value: unknown): ItemDraft | null {
   }
   return {
     id,
-    kind: raw.kind === 'event' ? 'event' : 'task',
+    kind,
     title,
     notes,
     allDay: raw.allDay === true,
     startLocal,
     endLocal,
-    importance: raw.importance === 'high' || raw.importance === 'low' ? raw.importance : 'normal',
+    importance,
     color: asText(raw.color, 32) ?? '',
-    groupId: raw.groupId == null ? null : asId(raw.groupId),
-    recurrence: recurrence
-      ? {
-        freq: recurrence.freq,
-        interval: Math.max(1, Math.floor(Number(recurrence.interval) || 1)),
-        until: recurrence.until == null ? null : asText(recurrence.until, 10),
-        dayOfMonth: recurrence.dayOfMonth == null ? null : Number(recurrence.dayOfMonth),
-        weekday: recurrence.weekday == null ? null : Number(recurrence.weekday),
-        weekOfMonth: recurrence.weekOfMonth == null ? null : Number(recurrence.weekOfMonth),
-      }
-      : null,
-    remindMinutes: Math.max(0, Math.floor(Number(raw.remindMinutes) || 0)),
+    groupId,
+    recurrence: cleanRecurrence,
+    remindMinutes: Math.floor(remindRaw),
   };
 }
