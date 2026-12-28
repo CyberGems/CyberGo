@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
+// Pin the zone before any Date is built: both DST changes are exercised below
+// and the result must not depend on the machine that runs the tests.
+process.env.TZ = 'America/New_York';
 import { afterDismiss, buildSchedule, isDue, MAX_SNOOZE_MINUTES, nextDate, normalizeRecurrence, nthWeekdayOfMonth, parseLocal, snoozeUntilFromNow, tomorrowAtNine, validSnoozeUntil } from './schedule';
 import type { Item, Recurrence } from './types';
 
@@ -306,4 +310,26 @@ test('a snooze until a date refuses a past or an absurd moment', () => {
 
   assert.equal(validSnoozeUntil('not a date', now), null);
   assert.equal(validSnoozeUntil(null, now), null);
+});
+
+test('a daily series keeps its local hour across both DST changes', () => {
+  // Spring forward in the pinned zone: 2026-03-08 at 02:00.
+  const beforeSpring = parseLocal('2026-03-07T09:00', false);
+  const afterSpring = nextDate(beforeSpring, { freq: 'daily', interval: 1, until: null });
+  assert.equal(afterSpring?.getHours(), 9);
+  assert.equal(afterSpring?.getDate(), 8);
+  // Fall back: 2026-11-01 at 02:00.
+  const beforeFall = parseLocal('2026-10-31T09:00', false);
+  const afterFall = nextDate(beforeFall, { freq: 'daily', interval: 1, until: null });
+  assert.equal(afterFall?.getHours(), 9);
+  assert.equal(afterFall?.getDate(), 1);
+  assert.equal(afterFall?.getMonth(), 10);
+});
+
+test('a weekly series across a DST change keeps the same wall clock', () => {
+  const before = parseLocal('2026-03-01T10:30', false);
+  const after = nextDate(before, { freq: 'weekly', interval: 1, until: null });
+  assert.equal(after?.getHours(), 10);
+  assert.equal(after?.getMinutes(), 30);
+  assert.equal(after?.getDate(), 8);
 });

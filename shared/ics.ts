@@ -114,14 +114,68 @@ interface WallClock {
 function zonedToDate(wall: WallClock, timeZone: string): Date | null {
   try {
     const guess = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
-    const offset = zoneOffsetMs(guess, timeZone);
-    let instant = guess - offset;
-    const refined = zoneOffsetMs(instant, timeZone);
-    if (refined !== offset) instant = guess - refined;
+    let instant = guess - zoneOffsetMs(guess, timeZone);
+    // The offset is refined until it stops moving. One pass is not enough
+    // around a DST change, where the first guess lands on the other side of
+    // the transition and the corrected instant moves again. In a spring gap
+    // this settles on the first valid instant after the gap (the wall time
+    // advances); in a fall overlap it keeps the first occurrence.
+    for (let pass = 0; pass < 3; pass += 1) {
+      const refined = guess - zoneOffsetMs(instant, timeZone);
+      if (refined === instant) break;
+      instant = refined;
+    }
     return new Date(instant);
   } catch {
     return null;
   }
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** Refuses the values the Date constructor would silently roll over. */
+function validWallClock(wall: WallClock, label: string): void {
+  if (
+    wall.month < 1 || wall.month > 12
+    || wall.day < 1 || wall.day > daysInMonth(wall.year, wall.month)
+    || wall.hour < 0 || wall.hour > 23
+    || wall.minute < 0 || wall.minute > 59
+    || wall.second < 0 || wall.second > 59
+  ) {
+    throw new Error(`invalid ${label}`);
+  }
+}
+
+function localDateFrom(wall: WallClock, label: string): Date {
+  const date = new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second, 0);
+  if (wall.year >= 0 && wall.year < 100) date.setFullYear(wall.year);
+  if (
+    date.getFullYear() !== wall.year
+    || date.getMonth() !== wall.month - 1
+    || date.getDate() !== wall.day
+    || date.getHours() !== wall.hour
+    || date.getMinutes() !== wall.minute
+  ) {
+    throw new Error(`invalid ${label}`);
+  }
+  return date;
+}
+
+function utcDateFrom(wall: WallClock, label: string): Date {
+  const date = new Date(Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second, 0));
+  if (wall.year >= 0 && wall.year < 100) date.setUTCFullYear(wall.year);
+  if (
+    date.getUTCFullYear() !== wall.year
+    || date.getUTCMonth() !== wall.month - 1
+    || date.getUTCDate() !== wall.day
+    || date.getUTCHours() !== wall.hour
+    || date.getUTCMinutes() !== wall.minute
+  ) {
+    throw new Error(`invalid ${label}`);
+  }
+  return date;
 }
 
 /** Parses an ICS date value into a Date plus whether it is a whole day. */
@@ -134,17 +188,20 @@ function parseIcsDate(
   const dateOnly = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
   if (dateOnly) {
     const [, y, m, d] = dateOnly;
-    return { date: new Date(Number(y), Number(m) - 1, Number(d), 9, 0, 0, 0), allDay: true };
+    const wall: WallClock = {
+      year: Number(y),
+      month: Number(m),
+      day: Number(d),
+      hour: 9,
+      minute: 0,
+      second: 0,
+    };
+    validWallClock({ ...wall, hour: 0 }, label);
+    return { date: localDateFrom(wall, label), allDay: true };
   }
   const stamp = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z?)$/.exec(v);
   if (!stamp) throw new Error(`invalid ${label}`);
   const [, y, m, d, hh, mm, ss, z] = stamp;
-  if (z) {
-    return {
-      date: new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss || '0'))),
-      allDay: false,
-    };
-  }
   const wall: WallClock = {
     year: Number(y),
     month: Number(m),
@@ -153,14 +210,15 @@ function parseIcsDate(
     minute: Number(mm),
     second: Number(ss || '0'),
   };
+  validWallClock(wall, label);
+  if (z) {
+    return { date: utcDateFrom(wall, label), allDay: false };
+  }
   if (timeZone) {
     const zoned = zonedToDate(wall, timeZone);
     if (zoned) return { date: zoned, allDay: false };
   }
-  return {
-    date: new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second),
-    allDay: false,
-  };
+  return { date: localDateFrom(wall, label), allDay: false };
 }
 
 function formatLocal(date: Date, allDay: boolean): string {
@@ -184,7 +242,8 @@ function parseUntil(value: string): string | null {
   if (!v) return null;
   try {
     if (/^\d{8}$/.test(v)) {
-      return `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+      const { date } = parseIcsDate(v, null, 'UNTIL');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     }
     const { date } = parseIcsDate(v, null, 'UNTIL');
     if (/Z$/i.test(v)) {
@@ -312,6 +371,12 @@ function buildDraft(props: Prop[], index: number, errors: string[]): ItemDraft {
   let dayShift = 0;
   if (freq === 'weekly' && byDay.length) {
     if (byDay.length > 1) {
+      // The model holds one weekday per rule. A COUNT over several weekdays
+      // cannot be projected honestly, so the event is refused instead of
+      // silently importing a series that repeats on one day only.
+      if (count > 0) {
+        throw new Error(`COUNT with ${byDay.length} BYDAY weekdays is not supported`);
+      }
       errors.push(`event ${index + 1}: BYDAY names ${byDay.length} weekdays, only the first one was kept`);
     }
     const current = start.getDay();
@@ -322,12 +387,10 @@ function buildDraft(props: Prop[], index: number, errors: string[]): ItemDraft {
   const endProp = get('DTEND');
   let end: Date | null = null;
   if (endProp) {
-    try {
-      end = parseIcsDate(endProp.value, extractTzid(endProp.params), 'DTEND date').date;
-    } catch {
-      end = null;
-    }
-    if (end && dayShift) end.setDate(end.getDate() + dayShift);
+    // An invalid DTEND is an error of the event, the same as an invalid
+    // DTSTART: swallowing it used to import an endless event with no notice.
+    end = parseIcsDate(endProp.value, extractTzid(endProp.params), 'DTEND date').date;
+    if (dayShift) end.setDate(end.getDate() + dayShift);
   }
 
   let endLocal: string | null = null;

@@ -197,3 +197,19 @@ test('Shift+F10 on a nested button opens the row menu instead of a native menu',
   assert.deepEqual(opened, ['c']);
   await view.unmount();
 });
+
+test('the arrows move from the focused row instead of the selection', async () => {
+  const view = await mount(<List />);
+  await press('ArrowDown');
+  await press('ArrowDown');
+  assert.equal(selectedText(), 'b');
+  // Focus moves to the first row without changing the selection; the next
+  // arrow has to start from the focused row, not from the selected one.
+  const first = document.querySelector<HTMLElement>('[data-id="a"]');
+  assert.ok(first);
+  first.focus();
+  await press('ArrowDown');
+  assert.equal(selectedText(), 'b');
+  assert.equal(document.activeElement?.getAttribute('data-id'), 'b');
+  await view.unmount();
+});

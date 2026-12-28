@@ -170,6 +170,51 @@ const icon = readPng(fs.readFileSync(path.join(pub, 'icon.png')));
 fs.writeFileSync(path.join(pub, 'tray.png'), encodePng(32, resize(icon, 32)));
 console.log(`tray icon written from the ${icon.width}x${icon.height} icon`);
 
+/**
+ * The attention frame of the tray icon.
+ *
+ * The badge is a filled circle in the corner that the drawing leaves empty,
+ * with a white ring around it so it reads on both the dark square and the
+ * desktop behind it. The colour is the danger red of the app theme, which is
+ * the one the suite uses for something that asks for a reply.
+ */
+function badgeFrame(size, rgba) {
+  // A badge is a corner mark, not a second icon: it takes about a third of
+  // the width and leaves the drawing it covers readable.
+  const radius = Math.round(size * 0.17);
+  const cx = size - radius - 1;
+  const cy = size - radius - 1;
+  const ring = Math.max(1, Math.round(size * 0.04));
+  const badge = Buffer.from(rgba);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - cx;
+      const dy = y + 0.5 - cy;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance > radius) continue;
+      const target = (y * size + x) * 4;
+      // The white ring sits just outside the red disc, so the badge reads on
+      // the dark square and on the desktop behind it alike.
+      if (distance <= radius - ring) {
+        badge[target] = 0xff;
+        badge[target + 1] = 0x4d;
+        badge[target + 2] = 0x4d;
+      } else {
+        badge[target] = 0xff;
+        badge[target + 1] = 0xff;
+        badge[target + 2] = 0xff;
+      }
+      badge[target + 3] = 255;
+    }
+  }
+  return badge;
+}
+
+const traySize = 32;
+const trayPixels = resize(icon, traySize);
+fs.writeFileSync(path.join(pub, 'tray-alert.png'), encodePng(traySize, badgeFrame(traySize, trayPixels)));
+console.log('tray attention frame written');
+
 const rate = 44100;
 const seconds = 1.02;
 const n = Math.floor(rate * seconds);

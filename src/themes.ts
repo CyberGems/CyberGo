@@ -91,9 +91,12 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
       '--shadow-lg': '0 26px 70px rgba(0,0,0,0.42)',
       '--danger': '#f87171',
       '--danger-dim': 'rgba(248,113,113,0.16)',
-      '--warning': '#d1d5db',
-      '--success': '#d1d5db',
-      '--kind-task': '#d1d5db',
+      // Gray keeps its own semantic tones instead of collapsing warning,
+      // success and task into the accent-light neutral: each one clears 4.5:1
+      // on #161616 and #242424, so state stays readable without colour alone.
+      '--warning': '#f59e0b',
+      '--success': '#22c55e',
+      '--kind-task': '#f2b34c',
     },
   },
   {

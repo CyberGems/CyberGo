@@ -8,7 +8,6 @@ import path from 'node:path';
 // build provenance, SBOM and reusable-workflow pins must stay in place.
 execFileSync(process.execPath, ['scripts/check-release-workflow.mjs'], { stdio: 'inherit' });
 
-const APP = path.basename(process.cwd());
 const CHECKS = {
   "CyberClock": {
     "files": [
@@ -151,6 +150,16 @@ const CHECKS = {
     ]
   }
 };
+// The package name identifies the app, so the check works from a checkout in
+// any directory; the folder name is only a fallback for repos without one.
+const packageName = (() => {
+  try {
+    return String(JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')).name ?? '').toLowerCase();
+  } catch {
+    return '';
+  }
+})();
+const APP = Object.keys(CHECKS).find((key) => key.toLowerCase() === packageName) ?? path.basename(process.cwd());
 const cfg = CHECKS[APP];
 if (!cfg) {
   console.error(`No smoke config for ${APP}`);
@@ -307,18 +316,19 @@ console.log('SMOKE PASS CyberGo installer and login startup wiring');
 // the tray kept the old one. Both are checked from the files themselves.
 const iconProblems = [];
 const iconPath = path.resolve('public/icon.png');
+// A PNG header carries its size in the IHDR chunk, which is enough here and
+// avoids pulling an image library into a smoke check.
+const pngSize = (buffer) => {
+  if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+};
+
 const trayPath = path.resolve('public/tray.png');
 const icoPath = path.resolve('build/icon.ico');
 for (const file of [iconPath, trayPath, icoPath]) {
   if (!fs.existsSync(file)) iconProblems.push(`missing icon file: ${path.relative(process.cwd(), file)}`);
 }
 if (!iconProblems.length) {
-  // A PNG header carries its size in the IHDR chunk, which is enough here and
-  // avoids pulling an image library into a smoke check.
-  const pngSize = (buffer) => {
-    if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
-    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
-  };
   const icon = pngSize(fs.readFileSync(iconPath));
   const tray = pngSize(fs.readFileSync(trayPath));
   if (!icon) iconProblems.push('public/icon.png is not a PNG');
@@ -349,6 +359,42 @@ if (iconProblems.length) {
   process.exit(1);
 }
 console.log('SMOKE PASS CyberGo icon set (tray derived, ico at six sizes)');
+
+// The tray blink: the attention frame has to exist next to the calm one, and
+// the wiring has to refresh it when a reminder is waiting and when the last
+// one is answered.
+const trayAlertPath = path.resolve('public/tray-alert.png');
+const trayAttentionPath = path.resolve('electron/tray-attention.ts');
+const trayAttentionTestPath = path.resolve('electron/tray-attention.test.ts');
+const attentionProblems = [];
+if (!fs.existsSync(trayAttentionPath)) attentionProblems.push('electron/tray-attention.ts is missing');
+if (!fs.existsSync(trayAttentionTestPath)) attentionProblems.push('electron/tray-attention.test.ts is missing');
+if (!fs.existsSync(trayAlertPath)) attentionProblems.push('public/tray-alert.png is missing');
+else {
+  const alert = pngSize(fs.readFileSync(trayAlertPath));
+  if (!alert) attentionProblems.push('public/tray-alert.png is not a PNG');
+  else if (alert.width !== 32 || alert.height !== 32) {
+    attentionProblems.push(`public/tray-alert.png is ${alert.width}x${alert.height}, expected 32x32`);
+  }
+}
+const attentionSource = fs.readFileSync(path.resolve('electron/main.ts'), 'utf8');
+for (const anchor of [
+  'createTrayAttention',
+  'tray-alert.png',
+  'refreshTrayAttention',
+  'trayAttention.stop()',
+]) {
+  if (!attentionSource.includes(anchor)) attentionProblems.push(`electron/main.ts is missing ${anchor}`);
+}
+if (!attentionSource.includes('isDue(item, Date.now())')) {
+  attentionProblems.push('electron/main.ts does not wait for the reminders that are due');
+}
+if (attentionProblems.length) {
+  console.error('SMOKE FAIL CyberGo tray attention blink');
+  for (const problem of attentionProblems) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log('SMOKE PASS CyberGo tray attention blink (alert frame, pending list, refresh)');
 
 // Renderer isolation: every BrowserWindow must set sandbox: true and
 // webSecurity: true explicitly. Relying on Electron's default is not

@@ -16,6 +16,16 @@ test('a password stays free text and needs 4 characters', () => {
   assert.equal(normalizeAuthSecret('abc', 'password'), null);
 });
 
+test('a password has a ceiling and refuses control characters', () => {
+  assert.equal(normalizeAuthSecret('a'.repeat(128), 'password'), 'a'.repeat(128));
+  assert.equal(normalizeAuthSecret('a'.repeat(129), 'password'), null);
+  assert.equal(normalizeAuthSecret('ab\n12', 'password'), null);
+  assert.equal(normalizeAuthSecret('ab\u000012', 'password'), null);
+  assert.equal(normalizeAuthSecret('ab\u007f12', 'password'), null);
+  // Spaces are part of a password and stay untouched.
+  assert.equal(normalizeAuthSecret(' a b ', 'password'), ' a b ');
+});
+
 test('a secret is verified against its own hash', async () => {
   const hash = await hashSecret('hunter2');
   assert.equal(await verifySecret('hunter2', hash), true);

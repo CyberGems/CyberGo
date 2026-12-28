@@ -282,3 +282,42 @@ test('a byte order mark is ignored', () => {
   assert.equal(rows[0].title, 'Bom');
   assert.equal(rows[0].kind, 'event');
 });
+
+test('a formula hidden behind leading spaces is neutralised and read back', () => {
+  const csv = toCsv([row({ title: 'Safe', notes: ' =cmd|calc' })]);
+  assert.match(csv, /' =cmd\|calc/);
+  const rows = parseCsv(csv);
+  const { draft } = rowToDraft(rows[0], []);
+  assert.equal(draft.notes, ' =cmd|calc');
+});
+
+test('a stray quote in the middle of a plain cell stays text', () => {
+  const rows = parseCsv('kind,title,start_at\nevent,5" screen,2026-09-07 10:30\n');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, '5" screen');
+  assert.equal(rows[0].start_at, '2026-09-07 10:30');
+});
+
+test('a legacy recurrence in the other shipped languages is understood', () => {
+  const rows = parseCsv('start date,subject,group\n2026-09-07,Reunion,Work\nevent,Reunion,Work\n');
+  assert.equal(rows.length, 2);
+  for (const [text, freq] of [
+    ['every 2 days', 'daily'],
+    ['cada 2 dias', 'daily'],
+    ['alle 2 Tage', 'daily'],
+    ['tous les 2 jours', 'daily'],
+    ['ogni 2 giorni', 'daily'],
+    ['a cada 2 dias', 'daily'],
+  ] as const) {
+    const legacy = parseCsv(`start date,subject,group,recurrence\n2026-09-07,${text},Work,${text}\n`);
+    const { draft } = rowToDraft(legacy[0], []);
+    assert.equal(draft.recurrence?.freq, freq, text);
+  }
+});
+
+test('a malformed end date in a legacy recurrence does not reject the row', () => {
+  const legacy = parseCsv('start date,subject,group,recurrence\n2026-09-07,Reunion,Work,every day until 2026-13-45\n');
+  const { draft } = rowToDraft(legacy[0], []);
+  assert.equal(draft.recurrence?.freq, 'daily');
+  assert.equal(draft.recurrence?.until, null);
+});

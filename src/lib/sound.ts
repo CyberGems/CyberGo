@@ -1,7 +1,9 @@
 let audio: HTMLAudioElement | null = null;
 
 export function fileUrl(filePath: string): string {
-  if (filePath.startsWith('file:') || filePath.startsWith('http')) return filePath;
+  // Only a real URL passes through. A bare `startsWith('http')` accepted
+  // anything such as `httpx://`, which the audio element could not load.
+  if (filePath.startsWith('file:') || /^https?:\/\//i.test(filePath)) return filePath;
   const normalized = filePath.replace(/\\/g, '/');
   return encodeURI(normalized.startsWith('/') ? `file://${normalized}` : `file:///${normalized}`);
 }

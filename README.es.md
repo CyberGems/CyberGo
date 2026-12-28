@@ -134,6 +134,7 @@ Muchas agendas encierran tu planificación tras una cuenta y una nube, o te enti
 - El registro de acceso se puede desactivar y borrar desde Ajustes de seguridad.
 - Los datos de la aplicación se guardan localmente. CyberGo no requiere cuenta ni envía datos de la agenda a un servidor.
 - Las copias de seguridad manuales, su restauración y una copia automática diaria están disponibles en Ajustes de copia de datos.
+- Las contraseñas y los códigos de recuperación se guardan como hashes scrypt en la base de datos local. El archivo de la base de datos no está cifrado, así que protege tu cuenta de Windows y tus copias con el mismo cuidado que la aplicación.
 
 ### Datos y experiencia
 

@@ -23,3 +23,24 @@ test('the tray tooltip is capped at 63 characters with an ellipsis', () => {
   assert.ok(tooltip.endsWith('…'));
   assert.ok(tooltip.startsWith('CyberGo · '));
 });
+
+test('the attention line takes the segment while something is waiting', () => {
+  assert.equal(formatTrayTooltip('Alt+G', 'Pending events or tasks'), 'CyberGo · Pending events or tasks');
+});
+
+test('the attention line falls back to the shortcut when it is blank', () => {
+  assert.equal(formatTrayTooltip('Alt+G', ''), 'CyberGo · Alt+G');
+  assert.equal(formatTrayTooltip('Alt+G', '   '), 'CyberGo · Alt+G');
+  assert.equal(formatTrayTooltip('Alt+G', null), 'CyberGo · Alt+G');
+  assert.equal(formatTrayTooltip('Alt+G', undefined), 'CyberGo · Alt+G');
+});
+
+test('the attention line alone still carries the app name', () => {
+  assert.equal(formatTrayTooltip(null, 'Pending events or tasks'), 'CyberGo · Pending events or tasks');
+});
+
+test('a long attention line is capped like every other segment', () => {
+  const tooltip = formatTrayTooltip('Alt+G', 'X'.repeat(80));
+  assert.equal(tooltip.length, TRAY_TOOLTIP_MAX_LENGTH);
+  assert.ok(tooltip.endsWith('…'));
+});
