@@ -219,10 +219,16 @@ export function useListSelection<T extends { id: string }>({
       const focusedId = document.activeElement?.getAttribute('data-id');
       const focusedIndex = focusedId ? ids.indexOf(focusedId) : -1;
       const selectedIndex = current.length ? ids.indexOf(current[current.length - 1]) : -1;
-      const index = focusedIndex >= 0 ? focusedIndex : selectedIndex;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const delta = event.key === 'ArrowDown' ? 1 : -1;
+        // With nothing selected the first arrow marks the row that already has
+        // the focus, or the first row when the focus is not on a row.
+        if (current.length === 0 && focusedIndex >= 0 && focusedId) {
+          select(focusedId, false, event.shiftKey);
+          return;
+        }
+        const index = focusedIndex >= 0 ? focusedIndex : selectedIndex;
         const base = index < 0 ? (delta > 0 ? -1 : 0) : index;
         const next = ids[Math.max(0, Math.min(ids.length - 1, base + delta))];
         select(next, false, event.shiftKey);
