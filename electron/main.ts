@@ -1280,6 +1280,7 @@ function buildTrayMenuState(resetView: boolean) {
   const settings = db.readSettings(lang);
   return {
     version: app.getVersion(),
+    dev: !app.isPackaged,
     lang,
     htmlLang: htmlLang(lang),
     theme: settings.theme,
@@ -1581,8 +1582,8 @@ function updateCustomTrayMenuState() {
 const CYBERGO_TOGGLE_SHORTCUT = 'Alt+G';
 
 function createTray() {
-  const image = nativeImage.createFromPath(fromPublic('tray.png'));
-  const alert = nativeImage.createFromPath(fromPublic('tray-alert.png'));
+  const image = nativeImage.createFromPath(fromPublic(app.isPackaged ? 'tray.png' : 'tray-dev.png'));
+  const alert = nativeImage.createFromPath(fromPublic(app.isPackaged ? 'tray-alert.png' : 'tray-alert-dev.png'));
   trayNormalImage = image.isEmpty() ? nativeImage.createEmpty() : image;
   trayAlertImage = alert.isEmpty() ? trayNormalImage : alert;
   tray = new Tray(trayNormalImage);
