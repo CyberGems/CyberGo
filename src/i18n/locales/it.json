@@ -198,6 +198,10 @@
     "silver": "Argento"
   },
   "tintHint": "Scegli il colore principale che definisce il tono generale",
+  "intensity": "Intensità colore",
+  "intensityHint": "Intensità del colore d’accento nell’interfaccia.",
+  "intensitySoft": "Tenue",
+  "intensityMax": "Originale",
   "startWithWindows": "Avvia con Windows",
   "showSuiteRecommendations": "Mostra altre app CyberGems nel menu della barra delle applicazioni",
   "showSuiteRecommendationsHint": "Disattivata, il menu della barra delle applicazioni nasconde il pannello « Altro da CyberGems » che collega le altre app della suite.",

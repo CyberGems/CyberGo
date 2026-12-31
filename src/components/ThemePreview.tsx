@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { ThemeId } from '@shared/types';
 import { THEMES } from '../themes';
-import { tintVars, type TintId } from '../lib/tints';
+import { DEFAULT_COLOR_INTENSITY, tintVars, type TintId } from '../lib/tints';
 
 /**
  * A miniature of one theme with the live accent tint painted in.
@@ -11,7 +11,7 @@ import { tintVars, type TintId } from '../lib/tints';
  * chip and the rail pip from the tint the user has selected. Purely
  * decorative: the card's own label is the accessible name.
  */
-export default function ThemePreview({ theme, tint }: { theme: ThemeId; tint: TintId }) {
+export default function ThemePreview({ theme, tint, intensity = DEFAULT_COLOR_INTENSITY }: { theme: ThemeId; tint: TintId; intensity?: number }) {
   const vars = THEMES.find((entry) => entry.id === theme)?.vars ?? {};
   const style = {
     '--preview-bg': vars['--bg-app'],
@@ -19,7 +19,7 @@ export default function ThemePreview({ theme, tint }: { theme: ThemeId; tint: Ti
     '--preview-text': vars['--text-primary'],
     '--preview-subtext': vars['--text-secondary'],
     '--preview-border': vars['--border'],
-    '--preview-accent': tintVars(tint, theme)['--accent'],
+    '--preview-accent': tintVars(tint, theme, intensity)['--accent'],
   } as CSSProperties;
 
   return (

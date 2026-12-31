@@ -197,6 +197,10 @@
     "silver": "Silber"
   },
   "tintHint": "Wähle die Hauptfarbe, die den Gesamtton bestimmt",
+  "intensity": "Farbintensität",
+  "intensityHint": "Stärke der Akzentfarbe in der Oberfläche.",
+  "intensitySoft": "Sanft",
+  "intensityMax": "Original",
   "startWithWindows": "Mit Windows starten",
   "showSuiteRecommendations": "Andere CyberGems-Apps im Infobereich-Menü zeigen",
   "showSuiteRecommendationsHint": "Ausgeblendet wird das Flyout „Mehr von CyberGems“, das zu den anderen Suite-Apps verlinkt, wenn die Option deaktiviert ist.",

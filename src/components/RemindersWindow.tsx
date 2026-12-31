@@ -108,7 +108,7 @@ export default function RemindersWindow() {
     setSettings(boot.settings);
     setLocked(boot.locked);
     setHasPassword(boot.hasPassword);
-    applyTheme(boot.settings.theme, boot.settings.tint);
+    applyTheme(boot.settings.theme, boot.settings.tint, boot.settings.colorIntensity);
     setSelectedIds((previous) => {
       const valid = previous.filter((id) => due.some((item) => item.id === id));
       const pulsed = pulseIds.filter((id) => due.some((item) => item.id === id));
@@ -149,7 +149,7 @@ export default function RemindersWindow() {
       setSelectedIds(payload.items[0] ? [payload.items[0].id] : []);
       setPulse([]);
       stopAlert();
-      applyTheme(payload.settings.theme, payload.settings.tint);
+      applyTheme(payload.settings.theme, payload.settings.tint, payload.settings.colorIntensity);
     });
     void reloadRef.current();
     return () => {

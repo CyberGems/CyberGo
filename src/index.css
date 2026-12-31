@@ -1311,6 +1311,21 @@ body.pointer-reset .settings-header-close:hover {
 .tint-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .tint-card:disabled { cursor: not-allowed; opacity: 0.45; }
 .tint-card:disabled i { background: var(--text-muted); }
+/* Accent intensity: one slider under the tint row. 100% is the certified
+   tint for the face and lower values mute its saturation. */
+.intensity-row { display: flex; align-items: center; gap: 12px; }
+.field .intensity-row input[type="range"] {
+  flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent;
+  accent-color: var(--accent); cursor: pointer;
+}
+.field .intensity-row input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+}
+.intensity-value {
+  min-width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.intensity-scale { display: flex; justify-content: space-between; margin-top: -2px; color: var(--text-muted); font-size: 11px; }
 .backup-row {
   display: flex; justify-content: space-between; gap: 8px; align-items: center;
   padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;

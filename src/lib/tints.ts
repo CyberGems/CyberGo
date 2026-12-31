@@ -21,7 +21,7 @@
  * Kept free of DOM access: the app and the tests both import it.
  */
 
-import { contrast, parseHex } from '../../shared/palette';
+import { contrast, hslToRgb, luminance, parseHex, type Rgb } from '../../shared/palette';
 
 export const TINT_IDS = [
   'cyan',
@@ -217,6 +217,76 @@ export const TINTS: readonly Tint[] = [
 
 export const DEFAULT_TINT: TintId = 'cyan';
 
+/** Current intensity scale: 100 is the certified tint and the slider only mutes it. */
+export const COLOR_INTENSITY_SCALE = '2';
+export const DEFAULT_COLOR_INTENSITY = 100;
+/** Softest saturation multiplier at intensity 0. Provisional floor, pending visual review. */
+export const MIN_COLOR_INTENSITY_MULTIPLIER = 0.35;
+
+export function normalizeColorIntensity(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(parsed)) return DEFAULT_COLOR_INTENSITY;
+  return Math.max(0, Math.min(100, Math.round(parsed / 5) * 5));
+}
+
+function intensityMultiplier(intensity: number): number {
+  return MIN_COLOR_INTENSITY_MULTIPLIER + (normalizeColorIntensity(intensity) / 100) * (1 - MIN_COLOR_INTENSITY_MULTIPLIER);
+}
+
+function rgbToHsl([r, g, b]: readonly [number, number, number]): { h: number; s: number; l: number } {
+  const red = r / 255;
+  const green = g / 255;
+  const blue = b / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l: l * 100 };
+  const delta = max - min;
+  const s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  let h: number;
+  if (max === red) h = ((green - blue) / delta + (green < blue ? 6 : 0)) * 60;
+  else if (max === green) h = ((blue - red) / delta + 2) * 60;
+  else h = ((red - green) / delta + 4) * 60;
+  return { h, s: s * 100, l: l * 100 };
+}
+
+function rgbToHex(rgb: readonly [number, number, number]): string {
+  return `#${rgb.map((channel) => Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Mutes a colour by scaling its HSL saturation while keeping its relative
+ * luminance. WCAG contrast depends on luminance alone, so every certified
+ * text and fill ratio survives any intensity unchanged.
+ */
+function muteRgb(rgb: Rgb, multiplier: number): Rgb {
+  if (multiplier === 1) return rgb;
+  const hsl = rgbToHsl(rgb);
+  if (hsl.s === 0) return rgb;
+  const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+  const target = luminance(rgb);
+  let low = 0;
+  let high = 100;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    if (luminance(hslToRgb(hsl.h, newS, middle)) < target) low = middle;
+    else high = middle;
+  }
+  return hslToRgb(hsl.h, newS, (low + high) / 2);
+}
+
+/** Mutes a hex or rgba colour, never above the certified value. */
+function muteColor(value: string, multiplier: number): string {
+  if (multiplier === 1) return value;
+  if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+    return rgbToHex(muteRgb(parseHex(value)!, multiplier));
+  }
+  const match = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
+  if (!match) return value;
+  const [r, g, b] = muteRgb([Number(match[1]), Number(match[2]), Number(match[3])], multiplier);
+  return `rgba(${r},${g},${b},${match[4]})`;
+}
+
 /**
  * Read a stored tint.
  *
@@ -313,16 +383,19 @@ function onAccentFor(base: string): string {
   return dark > white ? '#111111' : '#ffffff';
 }
 
-export function trayAccentForSurface(id: unknown, themeId: string): { accent: string; accentLight: string; rgbComma: string; onAccent: string } {
+export function trayAccentForSurface(id: unknown, themeId: string, intensity: number = DEFAULT_COLOR_INTENSITY): { accent: string; accentLight: string; rgbComma: string; onAccent: string } {
   const tint = getTint(id);
   const face = themeId === 'light' ? tint.light : tint.cybergo;
-  const clean = face.base.replace('#', '');
+  const multiplier = intensityMultiplier(intensity);
+  const accent = muteColor(face.base, multiplier);
+  const accentLight = muteColor(face.light, multiplier);
+  const clean = accent.replace('#', '');
   const n = Number.parseInt(clean, 16);
   return {
-    accent: face.base,
-    accentLight: face.light,
+    accent,
+    accentLight,
     rgbComma: `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`,
-    onAccent: onAccentFor(face.base),
+    onAccent: onAccentFor(accent),
   };
 }
 
@@ -334,17 +407,19 @@ export function trayAccentForSurface(id: unknown, themeId: string): { accent: st
  * theme's own dark ink is kept. `--logo-glow` is not written here: each theme
  * carries its own calibrated glow, and a tint must not overwrite it.
  */
-export function tintVars(id: unknown, themeId: string): Record<string, string> {
+export function tintVars(id: unknown, themeId: string, intensity: number = DEFAULT_COLOR_INTENSITY): Record<string, string> {
   const tint = getTint(id);
   const face = themeId === 'light' ? tint.light : tint.cybergo;
   const brand = brandPaletteForSurface(tint.id, themeId);
+  const multiplier = intensityMultiplier(intensity);
+  const accent = muteColor(face.base, multiplier);
   return {
-    '--accent': face.base,
-    '--accent-light': face.light,
-    '--border-focus': face.base,
-    '--accent-dim': face.dim,
-    '--accent-glow': face.glow,
-    '--text-on-accent': onAccentFor(face.base),
+    '--accent': accent,
+    '--accent-light': muteColor(face.light, multiplier),
+    '--border-focus': accent,
+    '--accent-dim': muteColor(face.dim, multiplier),
+    '--accent-glow': muteColor(face.glow, multiplier),
+    '--text-on-accent': onAccentFor(accent),
     '--brand-base': brand.base,
     '--brand-mid': brand.mid,
     '--brand-bright': brand.bright,

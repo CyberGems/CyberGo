@@ -136,6 +136,8 @@ export interface PublicSettings {
   theme: ThemeId;
   /** Accent tint. Unknown or missing values fall back to the default. */
   tint: TintId;
+  /** Accent intensity, 0 to 100. 100 is the certified tint and the slider only mutes it. */
+  colorIntensity: number;
   language: Lang;
   soundEnabled: boolean;
   soundPath: string;

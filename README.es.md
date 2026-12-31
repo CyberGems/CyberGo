@@ -143,6 +143,7 @@ Muchas agendas encierran tu planificación tras una cuenta y una nube, o te enti
 - Una base de datos local dañada ya no impide el arranque: se restaura la copia utilizable más reciente, el archivo dañado se aparta y un aviso te cuenta lo que hubo que hacer.
 - La base de datos local registra su propia versión, para que una actualización futura pueda añadir campos sin romper una instalación existente.
 - Temas oscuro, gris y claro, con un tema oscuro de menor contraste, y tintes de acento (Cian, Azul, Violeta, Fucsia, Rosa, Rojo, Coral, Ámbar, Verde y Plata) que también colorean el tema Gris.
+- Intensidad de acento del 0 al 100 %: el 100 % es el tinte certificado y los valores menores lo atenúan en todos los temas sin cambiar las superficies.
 - Interfaz en inglés, español, alemán, francés, italiano y portugués (Brasil), incluidos el panel de ajustes, la ventana de avisos y el menú de la bandeja. Agregado rápido lee frases en lenguaje natural en los seis idiomas.
 - Panel de ajustes organizado como un cajón con navegación por iconos, encabezados de sección y un campo de búsqueda que filtra todas las pestañas (Ctrl+F).
 - Iniciar con Windows puede abrir la app minimizada en la bandeja, mientras que una apertura manual muestra la ventana.

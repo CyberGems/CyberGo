@@ -11,12 +11,15 @@ import { AA_NORMAL, contrast, parseHex } from '../../shared/palette';
 import fs from 'node:fs';
 import {
   BRAND_ICON_PALETTES,
+  DEFAULT_COLOR_INTENSITY,
   DEFAULT_TINT,
   TINT_IDS,
   TINTS,
   brandPaletteForSurface,
+  normalizeColorIntensity,
   normalizeTintId,
   tintVars,
+  trayAccentForSurface,
 } from './tints';
 
 const ratio = (a: string, b: string) => contrast(parseHex(a)!, parseHex(b)!);
@@ -185,6 +188,46 @@ describe('accent tints', () => {
   it('leaves the per-theme logo glow alone', () => {
     for (const themeId of ['cybergo', 'gray', 'light']) {
       assert.equal('--logo-glow' in tintVars('blue', themeId), false, `${themeId} tint must not override --logo-glow`);
+    }
+  });
+
+  it('defaults intensity to 100 and rounds or clamps stored values to the five point step', () => {
+    assert.equal(DEFAULT_COLOR_INTENSITY, 100);
+    assert.equal(normalizeColorIntensity(undefined), 100);
+    assert.equal(normalizeColorIntensity('62'), 60);
+    assert.equal(normalizeColorIntensity(140), 100);
+    assert.equal(normalizeColorIntensity(-5), 0);
+  });
+
+  it('keeps 100 as the certified identity and only mutes the accent below it', () => {
+    for (const themeId of ['cybergo', 'gray', 'light']) {
+      for (const tint of TINTS) {
+        const base = tintVars(tint.id, themeId);
+        const full = tintVars(tint.id, themeId, 100);
+        const soft = tintVars(tint.id, themeId, 0);
+        assert.deepEqual(full, base, `${themeId}/${tint.id} at 100 must equal the certified tint`);
+        assert.notEqual(soft['--accent'], full['--accent'], `${themeId}/${tint.id} must mute at 0`);
+        assert.equal(soft['--brand-base'], full['--brand-base'], 'brand tokens never scale');
+        const trayFull = trayAccentForSurface(tint.id, themeId, 100);
+        assert.equal(trayFull.accent, base['--accent']);
+        assert.equal(trayAccentForSurface(tint.id, themeId, 0).accent, soft['--accent']);
+      }
+    }
+  });
+
+  it('keeps text and fill contrast readable at every intensity', () => {
+    for (const themeId of ['cybergo', 'gray', 'light']) {
+      for (const tint of TINTS) {
+        for (const intensity of [0, 50, 100]) {
+          const vars = tintVars(tint.id, themeId, intensity);
+          const ink = ratio(vars['--text-on-accent'], vars['--accent']);
+          assert.ok(ink >= AA_NORMAL, `${themeId}/${tint.id}/${intensity} ink on accent is ${ink.toFixed(2)}:1`);
+          const text = themeId === 'light'
+            ? worstOn(vars['--accent-light'], LIGHT_SURFACES)
+            : worstOn(vars['--accent-light'], themeId === 'gray' ? GRAY_SURFACES : DARK_SURFACES);
+          assert.ok(text >= AA_NORMAL, `${themeId}/${tint.id}/${intensity} accent text is ${text.toFixed(2)}:1`);
+        }
+      }
     }
   });
 

@@ -109,7 +109,7 @@ test('the light theme is built on cyan and keeps its contrast', () => {
   const onboarding = fs.readFileSync(path.join(root, 'src', 'components', 'OnboardingModal.tsx'), 'utf8');
   assert.match(
     onboarding,
-    /<ThemePreview theme=\{theme\.id\} tint=\{settings\.tint\} \/>/,
+    /<ThemePreview theme=\{theme\.id\} tint=\{settings\.tint\} intensity=\{settings\.colorIntensity\} \/>/,
     'the onboarding previews must come from ThemePreview',
   );
   assert.doesNotMatch(css, /\.onboarding-swatch/, 'the onboarding still paints a hand-copied theme swatch');

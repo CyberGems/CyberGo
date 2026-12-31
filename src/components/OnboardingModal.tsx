@@ -52,7 +52,7 @@ export default function OnboardingModal({
         // The wizard renders before the app's own reload runs, so the click has
         // to repaint here: waiting for the broadcast leaves the old palette on
         // screen while the choice is already saved.
-        if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint);
+        if (partial.theme || partial.tint) applyTheme(saved.theme, saved.tint, saved.colorIntensity);
         setSaveError(false);
       } catch (error) {
         console.error('CyberGo could not save onboarding setting', error);
@@ -170,7 +170,7 @@ export default function OnboardingModal({
                       className={`theme-card onboarding-theme-card ${settings.theme === theme.id ? 'on' : ''}`}
                       onClick={() => void patch({ theme: theme.id })}
                     >
-                      <ThemePreview theme={theme.id} tint={settings.tint} />
+                      <ThemePreview theme={theme.id} tint={settings.tint} intensity={settings.colorIntensity} />
                       <strong>{theme.label}</strong>
                     </button>
                   ))}

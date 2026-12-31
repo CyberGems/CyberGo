@@ -1,5 +1,5 @@
 import { isSupportedLanguage } from '../shared/languages';
-import { normalizeTintId } from '../src/lib/tints';
+import { normalizeColorIntensity, normalizeTintId } from '../src/lib/tints';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -722,6 +722,7 @@ export function readSettings(locale: Lang): PublicSettings {
   return {
     theme: theme === 'gray' || theme === 'light' || theme === 'cybergo' ? theme : 'cybergo',
     tint: normalizeTintId(get('tint')),
+    colorIntensity: normalizeColorIntensity(get('color_intensity')),
     language: isSupportedLanguage(language) ? (language as Lang) : locale,
     soundEnabled: bool('sound_enabled', true),
     soundPath: get('sound_path') ?? '',
@@ -1121,6 +1122,7 @@ export function applySettingsPatch(patch: Partial<PublicSettings>) {
   const map: Record<string, string | undefined> = {
     theme: patch.theme,
     tint: patch.tint,
+    color_intensity: patch.colorIntensity == null ? undefined : String(normalizeColorIntensity(patch.colorIntensity)),
     language: patch.language,
     sound_enabled: patch.soundEnabled == null ? undefined : patch.soundEnabled ? '1' : '0',
     sound_path: patch.soundPath,

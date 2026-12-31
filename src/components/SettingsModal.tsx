@@ -182,6 +182,12 @@ export default function SettingsModal({
   const [dataBusy, setDataBusy] = useState<DataBusy | null>(null);
   const [dataNotice, setDataNotice] = useState<DataNotice | null>(null);
   const [query, setQuery] = useState('');
+  const [intensityDraft, setIntensityDraft] = useState(settings.colorIntensity);
+  const intensityCommitted = useRef(settings.colorIntensity);
+  useEffect(() => {
+    setIntensityDraft(settings.colorIntensity);
+    intensityCommitted.current = settings.colorIntensity;
+  }, [settings.colorIntensity]);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -296,7 +302,9 @@ export default function SettingsModal({
   async function patch(partial: Partial<PublicSettings>) {
     try {
       const saved = await api.patchSettings(partial);
-      if (saved && (partial.theme || partial.tint)) applyTheme(saved.theme, saved.tint);
+      if (saved && (partial.theme || partial.tint || partial.colorIntensity != null)) {
+        applyTheme(saved.theme, saved.tint, saved.colorIntensity);
+      }
     } catch (err) {
       // The session may have been locked while the panel was open.
       console.error('CyberGo could not save the setting', err);
@@ -305,6 +313,12 @@ export default function SettingsModal({
     }
     if (partial.accessLogEnabled != null) void refreshAccessLog();
     showSaved();
+  }
+
+  function commitIntensity(value: number) {
+    if (value === intensityCommitted.current) return;
+    intensityCommitted.current = value;
+    void patch({ colorIntensity: value });
   }
 
   async function previewReminderPlacement(
@@ -597,7 +611,7 @@ export default function SettingsModal({
                 </select>
               </label>
             )}
-            {(visible('general.theme') || visible('general.tint')) && (
+            {(visible('general.theme') || visible('general.tint') || visible('general.intensity')) && (
               <div className="appearance-card">
                 {visible('general.theme') && (
                   <div className="field" data-settings-search-unit="general.theme">
@@ -612,7 +626,7 @@ export default function SettingsModal({
                           className={`theme-card ${settings.theme === id ? 'on' : ''}`}
                           onClick={() => void patch({ theme: id })}
                         >
-                          <ThemePreview theme={id} tint={settings.tint} />
+                          <ThemePreview theme={id} tint={settings.tint} intensity={intensityDraft} />
                           <strong>{label}</strong>
                         </button>
                       ))}
@@ -650,6 +664,32 @@ export default function SettingsModal({
                           </button>
                         </Tooltip>
                       ))}
+                    </div>
+                  </div>
+                )}
+                {visible('general.intensity') && (
+                  <div className="field" data-settings-search-unit="general.intensity">
+                    <span>{copy.intensity}</span>
+                    <p className="hint">{copy.intensityHint}</p>
+                    <div className="intensity-row">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={intensityDraft}
+                        aria-label={copy.intensity}
+                        aria-valuetext={`${intensityDraft}%`}
+                        onChange={(e) => setIntensityDraft(Number(e.target.value))}
+                        onPointerUp={(e) => commitIntensity(Number((e.target as HTMLInputElement).value))}
+                        onKeyUp={(e) => commitIntensity(Number((e.target as HTMLInputElement).value))}
+                        onBlur={(e) => commitIntensity(Number((e.target as HTMLInputElement).value))}
+                      />
+                      <output className="intensity-value">{intensityDraft}%</output>
+                    </div>
+                    <div className="intensity-scale" aria-hidden="true">
+                      <small>{copy.intensitySoft}</small>
+                      <small>{copy.intensityMax}</small>
                     </div>
                   </div>
                 )}

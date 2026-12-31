@@ -13,6 +13,7 @@ const copy = copyOf('en');
 const baseSettings: PublicSettings = {
   theme: 'cybergo',
   tint: 'coral',
+  colorIntensity: 100,
   language: 'en',
   soundEnabled: false,
   soundPath: '',

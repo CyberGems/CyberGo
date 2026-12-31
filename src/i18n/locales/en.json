@@ -197,6 +197,10 @@
     "silver": "Silver"
   },
   "tintHint": "Choose the main color that defines the overall tone",
+  "intensity": "Color Intensity",
+  "intensityHint": "Strength of the accent color across the interface.",
+  "intensitySoft": "Soft",
+  "intensityMax": "Original",
   "startWithWindows": "Start with Windows",
   "showSuiteRecommendations": "Show other CyberGems apps in the tray menu",
   "showSuiteRecommendationsHint": "When off, the tray menu hides the “More from CyberGems” flyout that links to the other suite apps.",

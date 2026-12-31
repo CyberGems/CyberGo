@@ -198,6 +198,10 @@
     "silver": "Plata"
   },
   "tintHint": "Elige el color principal que define el tono general",
+  "intensity": "Intensidad de color",
+  "intensityHint": "Intensidad del color de acento en la interfaz.",
+  "intensitySoft": "Suave",
+  "intensityMax": "Original",
   "startWithWindows": "Iniciar con Windows",
   "showSuiteRecommendations": "Mostrar otras aplicaciones de CyberGems en el menú de la bandeja",
   "showSuiteRecommendationsHint": "Al desactivarla, el menú de la bandeja oculta el panel «Más de CyberGems» que enlaza con las demás aplicaciones de la suite.",
