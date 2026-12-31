@@ -1851,14 +1851,57 @@ function trayAnchorDisplay(): Electron.Display {
 
 function positionTrayPinTip(win: BrowserWindow, height: number): void {
   const area = trayAnchorDisplay().workArea;
-  const width = 380;
-  const clampedH = Math.max(240, Math.min(440, Math.round(height)));
-  const x = area.x + area.width - width - 12;
-  const y = area.y + area.height - clampedH - 8;
+  const width = 444;
+  const clampedH = Math.max(240, Math.min(528, Math.round(height)));
+  // The card keeps 44 px of transparent bleed inside the window, so offset the
+  // window by that bleed to keep the card 12 px from the side and 8 px above
+  // the work area edge.
+  const x = area.x + area.width - width + 32;
+  const y = area.y + area.height - clampedH + 36;
   win.setBounds({ x, y, width, height: clampedH });
 }
 
+// The window keeps 44 px of transparent bleed for the card shadow. Electron
+// hit-tests the whole window, so the bleed would block the tray icons below it.
+// Watch the cursor while the tip is visible: inside the card the tip takes the
+// mouse, outside it lets the click pass through to the windows below.
+const TRAY_PIN_TIP_BLEED = 44;
+let trayPinTipInteractive = false;
+let trayPinTipHoverTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopTrayPinTipHoverWatch(): void {
+  if (trayPinTipHoverTimer) {
+    clearInterval(trayPinTipHoverTimer);
+    trayPinTipHoverTimer = null;
+  }
+  trayPinTipInteractive = false;
+}
+
+function updateTrayPinTipHover(): void {
+  const win = trayPinTipWin;
+  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  const b = win.getBounds();
+  const p = screen.getCursorScreenPoint();
+  const inCard =
+    p.x >= b.x + TRAY_PIN_TIP_BLEED &&
+    p.x <= b.x + b.width - TRAY_PIN_TIP_BLEED &&
+    p.y >= b.y + TRAY_PIN_TIP_BLEED &&
+    p.y <= b.y + b.height - TRAY_PIN_TIP_BLEED;
+  if (inCard === trayPinTipInteractive) return;
+  trayPinTipInteractive = inCard;
+  win.setIgnoreMouseEvents(!inCard, { forward: true });
+}
+
+function startTrayPinTipHoverWatch(): void {
+  const win = trayPinTipWin;
+  if (!win || win.isDestroyed()) return;
+  trayPinTipInteractive = false;
+  win.setIgnoreMouseEvents(true, { forward: true });
+  if (!trayPinTipHoverTimer) trayPinTipHoverTimer = setInterval(updateTrayPinTipHover, 60);
+}
+
 function closeTrayPinTip(): void {
+  stopTrayPinTipHoverWatch();
   if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
     trayPinTipWin.close();
   }
@@ -1874,13 +1917,14 @@ function showTrayPinTip(automatic: boolean): void {
   if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
     trayPinTipWin.webContents.send('tray-pin-tip-state', buildTrayPinTipState(automatic));
     if (!trayPinTipWin.isVisible()) {
+      startTrayPinTipHoverWatch();
       trayPinTipWin.showInactive();
     }
     return;
   }
 
   const win = new BrowserWindow({
-    width: 380,
+    width: 444,
     height: 360,
     show: false,
     frame: false,
@@ -1904,6 +1948,7 @@ function showTrayPinTip(automatic: boolean): void {
   trayPinTipWin = win;
   lockNavigation(win);
   win.setAlwaysOnTop(true, 'pop-up-menu');
+  win.setIgnoreMouseEvents(true, { forward: true });
   positionTrayPinTip(win, 360);
 
   win.loadFile(fromPublic('tray/tray-pin-tip.html')).catch((error) => {
@@ -1912,7 +1957,10 @@ function showTrayPinTip(automatic: boolean): void {
   });
 
   win.on('closed', () => {
-    if (trayPinTipWin === win) trayPinTipWin = null;
+    if (trayPinTipWin === win) {
+      stopTrayPinTipHoverWatch();
+      trayPinTipWin = null;
+    }
   });
 }
 
@@ -1940,6 +1988,7 @@ ipcMain.on('tray-pin-tip-ready', (event, payload: { height?: number }) => {
   const h = typeof payload?.height === 'number' && Number.isFinite(payload.height) ? payload.height : 360;
   positionTrayPinTip(trayPinTipWin, h);
   if (!trayPinTipWin.isVisible()) {
+    startTrayPinTipHoverWatch();
     trayPinTipWin.showInactive();
   }
 });
@@ -2805,6 +2854,7 @@ app.on('before-quit', (event) => {
   quitting = true;
   if (trayMenuPrewarmTimer) { clearTimeout(trayMenuPrewarmTimer); trayMenuPrewarmTimer = null; }
   if (trayPinTipTimer) { clearTimeout(trayPinTipTimer); trayPinTipTimer = null; }
+  stopTrayPinTipHoverWatch();
   if (trayPinTipWin && !trayPinTipWin.isDestroyed()) { trayPinTipWin.destroy(); trayPinTipWin = null; }
 });
 

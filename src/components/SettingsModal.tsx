@@ -184,8 +184,14 @@ export default function SettingsModal({
   const [query, setQuery] = useState('');
   const [intensityDraft, setIntensityDraft] = useState(settings.colorIntensity);
   const intensityCommitted = useRef(settings.colorIntensity);
-  useEffect(() => {
+  // Follow the stored value during render instead of an effect that would
+  // cascade an extra render when the setting changes.
+  const [syncedIntensity, setSyncedIntensity] = useState(settings.colorIntensity);
+  if (syncedIntensity !== settings.colorIntensity) {
+    setSyncedIntensity(settings.colorIntensity);
     setIntensityDraft(settings.colorIntensity);
+  }
+  useEffect(() => {
     intensityCommitted.current = settings.colorIntensity;
   }, [settings.colorIntensity]);
   const panelRef = useRef<HTMLDivElement>(null);
