@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Archive,
   BellRing,
+  Check,
   CheckCircle2,
   CircleAlert,
   Download,
@@ -40,7 +41,7 @@ import type {
 } from '@shared/types';
 import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
-import { TINTS, tintRadioKeys } from '../lib/tints';
+import { TINTS, tintRadioKeys, tintSwatchColor } from '../lib/tints';
 import ThemePreview from './ThemePreview';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
 import { matchSettingsSearch, settingsSearchResultsText } from '../lib/settingsSearch';
@@ -662,11 +663,11 @@ export default function SettingsModal({
                           >
                             <i
                               style={{
-                                background:
-                                  settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                                background: tintSwatchColor(tint.id, settings.theme, intensityDraft),
                               }}
                               aria-hidden="true"
                             />
+                            {settings.tint === tint.id && <Check size={14} className="tint-check" aria-hidden="true" />}
                           </button>
                         </Tooltip>
                       ))}

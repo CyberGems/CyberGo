@@ -197,7 +197,7 @@
     "silver": "Silver"
   },
   "tintHint": "Choose the main color that defines the overall tone",
-  "intensity": "Color Intensity",
+  "intensity": "Accent Intensity",
   "intensityHint": "Strength of the accent color across the interface.",
   "intensitySoft": "Soft",
   "intensityMax": "Original",

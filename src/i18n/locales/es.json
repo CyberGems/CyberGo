@@ -198,7 +198,7 @@
     "silver": "Plata"
   },
   "tintHint": "Elige el color principal que define el tono general",
-  "intensity": "Intensidad de color",
+  "intensity": "Intensidad de acento",
   "intensityHint": "Intensidad del color de acento en la interfaz.",
   "intensitySoft": "Suave",
   "intensityMax": "Original",

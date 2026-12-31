@@ -1302,11 +1302,16 @@ body.pointer-reset .settings-header-close:hover {
    lives in the tooltip, so the colour is the whole control. */
 .tints { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .tint-card {
+  position: relative;
   display: grid; place-items: center; width: 34px; height: 34px; padding: 3px;
   border: 1px solid var(--border); background: var(--bg-input); border-radius: 50%;
   font-family: inherit; cursor: pointer;
 }
 .tint-card i { width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); }
+.tint-check {
+  position: absolute; inset: 0; margin: auto; z-index: 1; pointer-events: none;
+  color: var(--text-primary); background: var(--bg-surface); border-radius: 50%;
+}
 .tint-card:hover:not(:disabled) { border-color: var(--border-strong); }
 .tint-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .tint-card:disabled { cursor: not-allowed; opacity: 0.45; }
@@ -4048,6 +4053,7 @@ button, input, select, textarea { transition: border-color var(--transition), ba
 /* The tint row: the same swatches as Settings, on the onboarding grid. */
 .onboarding-tints { display: flex; flex-wrap: wrap; gap: 10px; }
 .onboarding-tint {
+  position: relative;
   display: grid; place-items: center; width: 34px; height: 34px; padding: 3px;
   border: 1px solid var(--border); background: var(--bg-input); border-radius: 50%;
   font-family: inherit; cursor: pointer;

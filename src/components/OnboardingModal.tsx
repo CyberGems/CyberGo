@@ -4,7 +4,7 @@ import type { Copy } from '../i18n';
 import type { PublicSettings, ReminderPosition, ThemeId } from '@shared/types';
 import { LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
-import { TINTS, tintRadioKeys } from '../lib/tints';
+import { TINTS, tintRadioKeys, tintSwatchColor } from '../lib/tints';
 import DialogPanel from './Dialog';
 import { EnterGlyph, EscHint, useModalKeys } from './ModalKeys';
 import Tooltip from './Tooltip';
@@ -199,10 +199,11 @@ export default function OnboardingModal({
                       >
                         <i
                           style={{
-                            background: settings.theme === 'light' ? tint.light.base : tint.cybergo.base,
+                            background: tintSwatchColor(tint.id, settings.theme, settings.colorIntensity),
                           }}
                           aria-hidden="true"
                         />
+                        {settings.tint === tint.id && <Check size={14} className="tint-check" aria-hidden="true" />}
                       </button>
                     </Tooltip>
                   ))}
