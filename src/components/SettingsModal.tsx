@@ -190,8 +190,10 @@ export default function SettingsModal({
   if (syncedIntensity !== settings.colorIntensity) {
     setSyncedIntensity(settings.colorIntensity);
     setIntensityDraft(settings.colorIntensity);
-    intensityCommitted.current = settings.colorIntensity;
   }
+  useEffect(() => {
+    intensityCommitted.current = settings.colorIntensity;
+  }, [settings.colorIntensity]);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
