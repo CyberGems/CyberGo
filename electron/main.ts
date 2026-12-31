@@ -1853,8 +1853,11 @@ function positionTrayPinTip(win: BrowserWindow, height: number): void {
   const area = trayAnchorDisplay().workArea;
   const width = 444;
   const clampedH = Math.max(240, Math.min(528, Math.round(height)));
-  const x = area.x + area.width - width - 12;
-  const y = area.y + area.height - clampedH - 8;
+  // The card keeps 44 px of transparent bleed inside the window, so offset the
+  // window by that bleed to keep the card 12 px from the side and 8 px above
+  // the work area edge.
+  const x = area.x + area.width - width + 32;
+  const y = area.y + area.height - clampedH + 36;
   win.setBounds({ x, y, width, height: clampedH });
 }
 
