@@ -1,5 +1,5 @@
 import type { ThemeId } from '@shared/types';
-import { normalizeTintId, tintVars } from './lib/tints';
+import { DEFAULT_COLOR_INTENSITY, normalizeColorIntensity, normalizeTintId, tintVars } from './lib/tints';
 
 export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
   {
@@ -164,6 +164,7 @@ export const THEMES: { id: ThemeId; vars: Record<string, string> }[] = [
 
 let appliedThemeId: string | null = null;
 let appliedTintId: string | null = null;
+let appliedIntensity: number | null = null;
 
 /**
  * Applies a theme, and the tint on top of it.
@@ -173,23 +174,26 @@ let appliedTintId: string | null = null;
  * Rewriting every custom property invalidates the whole style tree, so a
  * switch that only changes the tint writes five values, not the whole palette.
  */
-export function applyTheme(id: string, tintId?: string) {
+export function applyTheme(id: string, tintId?: string, intensity: number = DEFAULT_COLOR_INTENSITY) {
   const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
   const tint = normalizeTintId(tintId);
-  if (appliedThemeId === theme.id && appliedTintId === tint) return;
+  const normalizedIntensity = normalizeColorIntensity(intensity);
+  if (appliedThemeId === theme.id && appliedTintId === tint && appliedIntensity === normalizedIntensity) return;
   const paletteChanged =
     appliedThemeId !== theme.id || !document.documentElement.style.getPropertyValue('--bg-app');
   appliedThemeId = theme.id;
   appliedTintId = tint;
+  appliedIntensity = normalizedIntensity;
   if (paletteChanged) {
     for (const [key, value] of Object.entries(theme.vars)) {
       document.documentElement.style.setProperty(key, value);
     }
   }
-  for (const [key, value] of Object.entries(tintVars(tint, theme.id))) {
+  for (const [key, value] of Object.entries(tintVars(tint, theme.id, normalizedIntensity))) {
     document.documentElement.style.setProperty(key, value);
   }
   document.documentElement.style.colorScheme = theme.id === 'light' ? 'light' : 'dark';
   localStorage.setItem('cybergo-theme', theme.id);
   localStorage.setItem('cybergo-tint', tint);
+  localStorage.setItem('cybergo-intensity', String(normalizedIntensity));
 }

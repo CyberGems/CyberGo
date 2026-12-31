@@ -11,7 +11,8 @@ import './index.css';
 
 const saved = localStorage.getItem('cybergo-theme');
 const savedTint = localStorage.getItem('cybergo-tint');
-if (saved) applyTheme(saved, savedTint ?? undefined);
+const savedIntensity = localStorage.getItem('cybergo-intensity');
+if (saved) applyTheme(saved, savedTint ?? undefined, savedIntensity != null ? Number(savedIntensity) : undefined);
 
 function detectCopy(): Copy {
   return copyOf(resolveLanguage(navigator.language));

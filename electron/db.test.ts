@@ -116,8 +116,11 @@ test('access log can be disabled, cleared, and is retained to 100 entries', asyn
   try {
     await db.initDatabase(database, wasm, 'en');
     assert.equal(db.readSettings('en').accessLogEnabled, true);
+    assert.equal(db.readSettings('en').colorIntensity, 100);
     assert.equal(db.readSettings('en').reminderDisplayId, -1);
     assert.equal(db.readSettings('en').reminderPosition, 'bottom-right');
+    db.applySettingsPatch({ colorIntensity: 62 });
+    assert.equal(db.readSettings('en').colorIntensity, 60);
     db.applySettingsPatch({
       reminderDisplayId: 2,
       reminderDisplayBounds: { x: 1536, y: 0, width: 1280, height: 720 },

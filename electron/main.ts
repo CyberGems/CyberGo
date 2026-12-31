@@ -1285,7 +1285,7 @@ function buildTrayMenuState(resetView: boolean) {
     htmlLang: htmlLang(lang),
     theme: settings.theme,
     tint: settings.tint,
-    accentPalette: trayAccentForSurface(settings.tint, settings.theme),
+    accentPalette: trayAccentForSurface(settings.tint, settings.theme, settings.colorIntensity),
     brandPalette: brandPaletteForSurface(settings.tint, settings.theme),
     isVisible: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()),
     shortcut: 'Alt+G',

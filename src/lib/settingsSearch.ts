@@ -57,6 +57,11 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     texts: (copy) => [copy.tint, copy.tintHint, ...Object.values(copy.tints)],
   },
   {
+    id: 'general.intensity',
+    tab: 'general',
+    texts: (copy) => [copy.intensity, copy.intensityHint, copy.intensitySoft, copy.intensityMax],
+  },
+  {
     id: 'general.startWithWindows',
     tab: 'general',
     texts: (copy) => [copy.startWithWindows, copy.trayHint],
