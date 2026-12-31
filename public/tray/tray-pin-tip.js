@@ -43,11 +43,41 @@
     });
   }
 
+  /** Transparent bleed around the card in tray-pin-tip.css; the window height
+      is the card height plus this bleed on both sides. */
+  var SHELL_PADDING = 44;
+  var STAGE_ICON_SRC = '../icon.png';
+
+  /** Hold the choreography until the app icon is decoded, then let it start
+      from the top so the first run never shows an empty source cell. */
+  function warmAnimationIcon() {
+    var stageEl = document.querySelector('.tray-pin-anim-stage');
+    if (!stageEl) return;
+    var settled = false;
+    var markReady = function () {
+      if (settled) return;
+      settled = true;
+      stageEl.classList.add('is-ready');
+    };
+    if (typeof Image === 'undefined') {
+      markReady();
+      return;
+    }
+    var probe = new Image();
+    probe.onload = markReady;
+    probe.onerror = markReady;
+    probe.src = STAGE_ICON_SRC;
+    if (typeof probe.decode === 'function') {
+      probe.decode().then(markReady).catch(markReady);
+    }
+    setTimeout(markReady, 1500);
+  }
+
   function notifyHeight() {
     if (!window.trayPinTip || !cardEl) return;
     requestAnimationFrame(function () {
       var rect = cardEl.getBoundingClientRect();
-      var totalHeight = Math.ceil(rect.height) + 24;
+      var totalHeight = Math.ceil(rect.height) + SHELL_PADDING * 2;
       window.trayPinTip.ready(totalHeight);
     });
   }
@@ -174,6 +204,8 @@
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') dismiss();
   });
+
+  warmAnimationIcon();
 
   if (window.trayPinTip) {
     window.trayPinTip.onState(applyState);

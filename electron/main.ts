@@ -1851,8 +1851,8 @@ function trayAnchorDisplay(): Electron.Display {
 
 function positionTrayPinTip(win: BrowserWindow, height: number): void {
   const area = trayAnchorDisplay().workArea;
-  const width = 380;
-  const clampedH = Math.max(240, Math.min(440, Math.round(height)));
+  const width = 444;
+  const clampedH = Math.max(240, Math.min(528, Math.round(height)));
   const x = area.x + area.width - width - 12;
   const y = area.y + area.height - clampedH - 8;
   win.setBounds({ x, y, width, height: clampedH });
@@ -1880,7 +1880,7 @@ function showTrayPinTip(automatic: boolean): void {
   }
 
   const win = new BrowserWindow({
-    width: 380,
+    width: 444,
     height: 360,
     show: false,
     frame: false,
