@@ -18,11 +18,21 @@ import {
   brandPaletteForSurface,
   normalizeColorIntensity,
   normalizeTintId,
+  tintSwatchColor,
   tintVars,
   trayAccentForSurface,
 } from './tints';
 
 const ratio = (a: string, b: string) => contrast(parseHex(a)!, parseHex(b)!);
+
+const hslSaturation = (hex: string) => {
+  const [r, g, b] = parseHex(hex)!;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === min) return 0;
+  const lightness = (max + min) / 2 / 255;
+  return (max - min) / 255 / (1 - Math.abs(2 * lightness - 1));
+};
 
 /**
  * The surfaces each face paints behind ink, read from `src/themes.ts` by hand:
@@ -204,14 +214,86 @@ describe('accent tints', () => {
       for (const tint of TINTS) {
         const base = tintVars(tint.id, themeId);
         const full = tintVars(tint.id, themeId, 100);
+        const mid = tintVars(tint.id, themeId, 50);
         const soft = tintVars(tint.id, themeId, 0);
         assert.deepEqual(full, base, `${themeId}/${tint.id} at 100 must equal the certified tint`);
-        assert.notEqual(soft['--accent'], full['--accent'], `${themeId}/${tint.id} must mute at 0`);
+        if (tint.id === 'silver') {
+          assert.ok(
+            hslSaturation(soft['--accent']) <= hslSaturation(full['--accent']),
+            `${themeId}/silver stays neutral as intensity drops`,
+          );
+          assert.ok(hslSaturation(soft['--accent']) < 0.15, `${themeId}/silver stays achromatic`);
+        } else {
+          assert.notEqual(mid['--accent'], full['--accent'], `${themeId}/${tint.id} must mute at 50`);
+          assert.notEqual(soft['--accent'], full['--accent'], `${themeId}/${tint.id} must mute at 0`);
+          assert.notEqual(soft['--accent'], mid['--accent'], `${themeId}/${tint.id} must keep muting toward 0`);
+          assert.ok(
+            hslSaturation(soft['--accent']) < hslSaturation(full['--accent']),
+            `${themeId}/${tint.id} saturation must drop at 0`,
+          );
+        }
         assert.equal(soft['--brand-base'], full['--brand-base'], 'brand tokens never scale');
+        for (const key of Object.keys(full)) {
+          assert.ok(
+            !/^--(?:bg-|surface|input|border$|text-primary|text-secondary|text-muted|danger|warning|success|kind-|switch-)/.test(key),
+            `${themeId}/${tint.id} tint must not own ${key}`,
+          );
+        }
         const trayFull = trayAccentForSurface(tint.id, themeId, 100);
         assert.equal(trayFull.accent, base['--accent']);
         assert.equal(trayAccentForSurface(tint.id, themeId, 0).accent, soft['--accent']);
       }
+    }
+  });
+
+  it('paints swatches with the active theme and live intensity', () => {
+    for (const themeId of ['cybergo', 'gray', 'light']) {
+      for (const tint of TINTS) {
+        for (const intensity of [0, 50, 100]) {
+          assert.equal(
+            tintSwatchColor(tint.id, themeId, intensity),
+            tintVars(tint.id, themeId, intensity)['--accent'],
+            `${themeId}/${tint.id}/${intensity} swatch must match the rendered accent`,
+          );
+        }
+        const full = tintSwatchColor(tint.id, themeId, 100);
+        const mid = tintSwatchColor(tint.id, themeId, 50);
+        const soft = tintSwatchColor(tint.id, themeId, 0);
+        if (tint.id === 'silver') {
+          assert.ok(hslSaturation(soft) <= hslSaturation(full), `${themeId}/silver swatch stays neutral`);
+          assert.ok(hslSaturation(soft) < 0.15, `${themeId}/silver swatch stays achromatic`);
+        } else {
+          assert.notEqual(mid, full, `${themeId}/${tint.id} swatch mutes at 50`);
+          assert.notEqual(soft, mid, `${themeId}/${tint.id} swatch mutes at 0`);
+          assert.ok(hslSaturation(soft) < hslSaturation(full), `${themeId}/${tint.id} swatch saturation drops`);
+        }
+      }
+    }
+  });
+
+  it('paints picker swatches at the live intensity and checks the selected tint', () => {
+    const settingsModal = fs.readFileSync(new URL('../components/SettingsModal.tsx', import.meta.url), 'utf8');
+    const onboardingModal = fs.readFileSync(new URL('../components/OnboardingModal.tsx', import.meta.url), 'utf8');
+    const css = fs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    assert.match(settingsModal, /tintSwatchColor\(tint\.id, settings\.theme, intensityDraft\)/);
+    assert.match(settingsModal, /settings\.tint === tint\.id && <Check size=\{14\} className="tint-check"/);
+    assert.match(onboardingModal, /tintSwatchColor\(tint\.id, settings\.theme, settings\.colorIntensity\)/);
+    assert.match(onboardingModal, /settings\.tint === tint\.id && <Check size=\{14\} className="tint-check"/);
+    assert.match(css, /\.tint-check\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*margin:\s*auto;/);
+  });
+
+  it('titles the intensity control Accent intensity in every shipped catalog', () => {
+    const expected: Record<string, string> = {
+      en: 'Accent Intensity',
+      es: 'Intensidad de acento',
+      de: 'Akzentintensität',
+      fr: 'Intensité de l’accent',
+      it: 'Intensità dell’accento',
+      pt: 'Intensidade do acento',
+    };
+    for (const [language, title] of Object.entries(expected)) {
+      const catalog = JSON.parse(fs.readFileSync(new URL(`../i18n/locales/${language}.json`, import.meta.url), 'utf8'));
+      assert.equal(catalog.intensity, title, `${language} intensity title`);
     }
   });
 

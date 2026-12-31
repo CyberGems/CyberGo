@@ -62,7 +62,7 @@ test('searches every tab and reports each matching tab', () => {
 test('indexes labels, help text, option labels, buttons and tab names', () => {
   assert.equal(ids('language').includes('general.language'), true);
   assert.equal(ids('silver').includes('general.tint'), true);
-  assert.equal(ids('color intensity').includes('general.intensity'), true);
+  assert.equal(ids('accent intensity').includes('general.intensity'), true);
   assert.equal(ids('soft').includes('security.lockLevel'), true);
   assert.equal(ids('restore').includes('data.backupList'), true);
   assert.equal(ids('position').includes('notifications.display'), true);

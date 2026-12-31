@@ -220,7 +220,7 @@ export const DEFAULT_TINT: TintId = 'cyan';
 /** Current intensity scale: 100 is the certified tint and the slider only mutes it. */
 export const COLOR_INTENSITY_SCALE = '2';
 export const DEFAULT_COLOR_INTENSITY = 100;
-/** Softest saturation multiplier at intensity 0. Provisional floor, pending visual review. */
+/** Softest saturation multiplier at intensity 0: the reviewed suite floor. */
 export const MIN_COLOR_INTENSITY_MULTIPLIER = 0.35;
 
 export function normalizeColorIntensity(value: unknown): number {
@@ -427,6 +427,18 @@ export function tintVars(id: unknown, themeId: string, intensity: number = DEFAU
     '--brand-line': brand.line,
     '--brand-wordmark-suffix': `color-mix(in srgb, ${brand.bright} 55%, var(--text-primary))`,
   };
+}
+
+/**
+ * Swatch colour for the active theme at the live intensity: the accent the
+ * theme renders at the current slider position.
+ */
+export function tintSwatchColor(
+  id: unknown,
+  themeId: string,
+  intensity: number = DEFAULT_COLOR_INTENSITY,
+): string {
+  return tintVars(id, themeId, intensity)['--accent'];
 }
 
 /**

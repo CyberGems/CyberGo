@@ -198,7 +198,7 @@
     "silver": "Argento"
   },
   "tintHint": "Scegli il colore principale che definisce il tono generale",
-  "intensity": "Intensità colore",
+  "intensity": "Intensità dell’accento",
   "intensityHint": "Intensità del colore d’accento nell’interfaccia.",
   "intensitySoft": "Tenue",
   "intensityMax": "Originale",

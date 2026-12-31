@@ -197,7 +197,7 @@
     "silver": "Silber"
   },
   "tintHint": "Wähle die Hauptfarbe, die den Gesamtton bestimmt",
-  "intensity": "Farbintensität",
+  "intensity": "Akzentintensität",
   "intensityHint": "Stärke der Akzentfarbe in der Oberfläche.",
   "intensitySoft": "Sanft",
   "intensityMax": "Original",
