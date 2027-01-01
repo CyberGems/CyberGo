@@ -13,6 +13,8 @@
   var dontShowText = document.getElementById('dontShowText');
   var gotItBtn = document.getElementById('gotItBtn');
   var openSettingsBtn = document.getElementById('openSettingsBtn');
+  var gotItLabel = document.getElementById('gotItLabel');
+  var openSettingsLabel = document.getElementById('openSettingsLabel');
 
   var currentState = { lang: 'en', theme: 'cybergo', tint: 'cyan', automatic: true };
   var prevAutomatic = null;
@@ -179,8 +181,8 @@
       dontShowCheck.checked = currentState.automatic;
     }
     prevAutomatic = currentState.automatic;
-    if (gotItBtn) gotItBtn.textContent = c.gotIt;
-    if (openSettingsBtn) openSettingsBtn.textContent = c.openSettings;
+    if (gotItLabel) gotItLabel.textContent = c.gotIt;
+    if (openSettingsLabel) openSettingsLabel.textContent = c.openSettings;
 
     notifyHeight();
   }
