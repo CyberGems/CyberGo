@@ -672,6 +672,59 @@ async function checkHelpMenus(app, page) {
   );
 }
 
+async function checkAppearancePeekDrag(page, profile) {
+  const opener = page.locator('button.icon-btn[aria-label="Settings"]').first();
+  await opener.waitFor({ state: "visible", timeout: 15000 });
+  await opener.click();
+  const overlay = page.locator(".panel-overlay");
+  await overlay.waitFor({ state: "visible", timeout: 15000 });
+  const slider = overlay.locator(
+    '[data-settings-search-unit="general.intensity"] input[type="range"]',
+  );
+  await slider.waitFor({ state: "visible", timeout: 15000 });
+  await slider.scrollIntoViewIfNeeded();
+  const box = await slider.boundingBox();
+  assert(box, "CyberGo intensity slider has no bounding box");
+
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    box.x + box.width * 0.65,
+    box.y + box.height / 2,
+    { steps: 5 },
+  );
+  await page.waitForTimeout(1500);
+  assert(
+    await overlay.evaluate((el) => el.classList.contains("is-peeking")),
+    "CyberGo backdrop stays hidden while the intensity slider is held past the idle timeout",
+  );
+  await page.mouse.up();
+  await page.waitForTimeout(220);
+  assert(
+    !(await overlay.evaluate((el) => el.classList.contains("is-peeking"))),
+    "CyberGo releasing the intensity slider restores the backdrop",
+  );
+
+  await page.mouse.click(
+    box.x + box.width - 2,
+    box.y + box.height / 2,
+  );
+  await page.waitForTimeout(250);
+  assert(
+    (await slider.inputValue()) === "100",
+    "CyberGo clicking the right edge restores intensity 100",
+  );
+  await waitFor(
+    () => readSetting(profile, "color_intensity") === "100",
+    "CyberGo intensity 100 to persist",
+  );
+  await overlay.locator(".settings-header-close").click();
+  await overlay.waitFor({ state: "hidden", timeout: 10000 });
+  console.log(
+    "Appearance peek: intensity drag stays revealed past the idle window and restores on release",
+  );
+}
+
 async function main() {
   const profile = createProfile();
   let app = null;
@@ -719,6 +772,7 @@ async function main() {
     );
 
     await checkHelpMenus(app, page);
+    await checkAppearancePeekDrag(page, profile);
 
     // The narrow layout hides the toolbar labels with CSS, which leaves a
     // button named only by its icon. A 1024x768 desktop (the CI runner) opens
