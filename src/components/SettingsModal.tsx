@@ -41,6 +41,7 @@ import type {
 } from '@shared/types';
 import { intlLocale, LANGUAGE_OPTIONS } from '@shared/languages';
 import { applyTheme } from '../themes';
+import { createAppearancePeek, sliderPeekHandlers } from '../lib/appearancePeek';
 import { TINTS, tintRadioKeys, tintSwatchColor } from '../lib/tints';
 import ThemePreview from './ThemePreview';
 import { builtInSoundUrl, playAlert } from '../lib/sound';
@@ -198,6 +199,8 @@ export default function SettingsModal({
   const panelRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const [appearancePeek] = useState(() => createAppearancePeek());
+  const peekHandlers = sliderPeekHandlers(appearancePeek);
 
   useFocusTrap(panelRef);
   // An empty or invalid retention field means "not changed", never 0. The
@@ -279,7 +282,8 @@ export default function SettingsModal({
   useEffect(() => { if (showingSecurity) void refreshAccessLog(); }, [showingSecurity, refreshAccessLog]);
   useEffect(() => () => {
     if (previewTimer.current) window.clearTimeout(previewTimer.current);
-  }, []);
+    appearancePeek.dispose();
+  }, [appearancePeek]);
   useEffect(() => {
     if (showingNotifications) {
       void api.listDisplays().then(setDisplays).catch(() => setDisplays([]));
@@ -631,7 +635,10 @@ export default function SettingsModal({
                           type="button"
                           aria-pressed={settings.theme === id}
                           className={`theme-card ${settings.theme === id ? 'on' : ''}`}
-                          onClick={() => void patch({ theme: id })}
+                          onClick={(e) => {
+                            appearancePeek.start(e.currentTarget);
+                            void patch({ theme: id });
+                          }}
                         >
                           <ThemePreview theme={id} tint={settings.tint} intensity={intensityDraft} />
                           <strong>{label}</strong>
@@ -659,7 +666,10 @@ export default function SettingsModal({
                             aria-checked={settings.tint === tint.id}
                             aria-label={copy.tints[tint.id]}
                             className={`tint-card ${settings.tint === tint.id ? 'on' : ''}`}
-                            onClick={() => void patch({ tint: tint.id })}
+                            onClick={(e) => {
+                              appearancePeek.start(e.currentTarget);
+                              void patch({ tint: tint.id });
+                            }}
                           >
                             <i
                               style={{
@@ -687,10 +697,19 @@ export default function SettingsModal({
                         value={intensityDraft}
                         aria-label={copy.intensity}
                         aria-valuetext={`${intensityDraft}%`}
-                        onChange={(e) => setIntensityDraft(Number(e.target.value))}
+                        onPointerDown={peekHandlers.onPointerDown}
+                        onKeyDown={peekHandlers.onKeyDown}
+                        onChange={(e) => {
+                          const value = Number(e.target.value);
+                          setIntensityDraft(value);
+                          applyTheme(settings.theme, settings.tint, value);
+                        }}
                         onPointerUp={(e) => commitIntensity(Number((e.target as HTMLInputElement).value))}
                         onKeyUp={(e) => commitIntensity(Number((e.target as HTMLInputElement).value))}
-                        onBlur={(e) => commitIntensity(Number((e.target as HTMLInputElement).value))}
+                        onBlur={(e) => {
+                          appearancePeek.stop();
+                          commitIntensity(Number((e.target as HTMLInputElement).value));
+                        }}
                       />
                       <output className="intensity-value">{intensityDraft}%</output>
                     </div>
