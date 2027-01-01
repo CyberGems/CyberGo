@@ -1851,7 +1851,7 @@ function trayAnchorDisplay(): Electron.Display {
 
 function positionTrayPinTip(win: BrowserWindow, height: number): void {
   const area = trayAnchorDisplay().workArea;
-  const width = 444;
+  const width = 468;
   const clampedH = Math.max(240, Math.min(528, Math.round(height)));
   // The card keeps 44 px of transparent bleed inside the window, so offset the
   // window by that bleed to keep the card 12 px from the side and 8 px above
@@ -1924,7 +1924,7 @@ function showTrayPinTip(automatic: boolean): void {
   }
 
   const win = new BrowserWindow({
-    width: 444,
+    width: 468,
     height: 360,
     show: false,
     frame: false,
