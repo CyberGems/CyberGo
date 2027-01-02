@@ -1050,7 +1050,7 @@ function createMain() {
 
 /**
  * Fallback suite catalog when `suite/suite.json` is unavailable: the
- * canonical ten apps, in manifest order, with their display names.
+ * canonical apps, in manifest order, with their display names.
  */
 const SUITE_APPS_FALLBACK = [
   { slug: 'cyberclock', name: 'CyberClock' },
@@ -1059,6 +1059,7 @@ const SUITE_APPS_FALLBACK = [
   { slug: 'cybermanager', name: 'CyberManager' },
   { slug: 'cybernotes', name: 'CyberNotes' },
   { slug: 'cyberpaste', name: 'CyberPaste' },
+  { slug: 'cyberpdf', name: 'CyberPDF' },
   { slug: 'cybersnap', name: 'CyberSnap' },
   { slug: 'cybertray', name: 'CyberTray' },
   { slug: 'cyberviewer', name: 'CyberViewer' },
