@@ -7,10 +7,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const revision = '80266c5b4ad7fa4c5768e2543a4c7c7a461fc8f7';
+const revision = 'f2d1d8996030ae8a4edc269c20634fd5a005ac2e';
 const sources = [
   ['Sync-SuiteIcons.ps1', 'b34b355d9cf8d522cbbb1cb2ac02fe31fc9fd7b5d9c1043264d2062822a7fbf0'],
-  ['SuiteIconSources.json', '79ce8a6786e01ac205a26bc6f71f679a7e1e849c7d2638cabff3d5d8cd0b7778'],
+  ['SuiteIconSources.json', '28bb094040da28c5f705c0756f0226cc577688a778b419595a4c735ba4bdd7a4'],
 ];
 const scratch = await mkdtemp(path.join(tmpdir(), 'CyberGo-suite-icons-'));
 try {

@@ -6,6 +6,7 @@ export const suiteApps = [
   { slug: 'cybermanager', name: 'CyberManager', site: 'https://cybergems.org/apps/cybermanager/' },
   { slug: 'cybernotes', name: 'CyberNotes', site: 'https://cybergems.org/apps/cybernotes/' },
   { slug: 'cyberpaste', name: 'CyberPaste', site: 'https://cybergems.org/apps/cyberpaste/' },
+  { slug: 'cyberpdf', name: 'CyberPDF', site: 'https://cybergems.org/apps/cyberpdf/' },
   { slug: 'cybersnap', name: 'CyberSnap', site: 'https://cybergems.org/apps/cybersnap/' },
   { slug: 'cybertray', name: 'CyberTray', site: 'https://cybergems.org/apps/cybertray/' },
   { slug: 'cyberviewer', name: 'CyberViewer', site: 'https://cybergems.org/apps/cyberviewer/' },
